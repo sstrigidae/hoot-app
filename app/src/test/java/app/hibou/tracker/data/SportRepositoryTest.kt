@@ -2,6 +2,9 @@ package app.hibou.tracker.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import app.hibou.tracker.AppContainer
+import app.hibou.tracker.data.catalog.CatalogExercise
+import app.hibou.tracker.data.catalog.CatalogName
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.ExerciseType
@@ -14,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,7 +25,16 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class SportRepositoryTest {
     private val database = AppDatabase.open(ApplicationProvider.getApplicationContext<Context>())
-    private val repository = SportRepository(database.sportDao())
+    private val catalog = listOf(
+        CatalogExercise(
+            id = "sample",
+            type = ExerciseType.HOLD,
+            name = CatalogName(uk = "Приклад", en = "Sample"),
+            zones = mapOf(MuscleZone.CORE to Involvement.PRIMARY),
+        ),
+    )
+    private var language = "uk"
+    private val repository = SportRepository(database.sportDao(), catalog) { language }
     private val at = Instant.parse("2020-01-01T08:00:00Z")
 
     @After
@@ -84,6 +97,26 @@ class SportRepositoryTest {
             repository.customExercises.first(),
         )
         assertEquals("custom:", id.take(7))
+    }
+
+    @Test
+    fun catalogAndCustomExercisesAreMerged() = runBlocking {
+        val zones = mapOf(MuscleZone.LATS to Involvement.PRIMARY)
+        val id = repository.addCustomExercise("Sample pull", ExerciseType.BODYWEIGHT_REPS, zones)
+
+        assertEquals(
+            listOf("Приклад" to "sample", "Sample pull" to id),
+            repository.exercises.first().map { it.name to it.id },
+        )
+        language = "en"
+        assertEquals(listOf("Sample", "Sample pull"), repository.exercises.first().map { it.name })
+    }
+
+    @Test
+    fun appLoadsBundledCatalog() = runBlocking {
+        val container = AppContainer(ApplicationProvider.getApplicationContext<Context>())
+
+        assertTrue(container.sportRepository.exercises.first().any { it.id == "pull_up" })
     }
 
     @Test
