@@ -1,0 +1,28 @@
+package app.hibou.tracker.domain.sport
+
+import java.time.Instant
+
+enum class MuscleZone {
+    CHEST, FRONT_DELT, SIDE_DELT, REAR_DELT, TRAPS, LATS, LOWER_BACK, BICEPS, TRICEPS, FOREARMS,
+    CORE, GLUTES, QUADS, HAMSTRINGS, CALVES,
+}
+
+enum class Involvement(val weight: Double) { PRIMARY(1.0), SECONDARY(0.5), MINOR(0.25) }
+
+enum class ExerciseType { WEIGHT_REPS, BODYWEIGHT_REPS, HOLD }
+
+data class Exercise(
+    val id: String,
+    val name: String,
+    val type: ExerciseType,
+    val zones: Map<MuscleZone, Involvement>,
+)
+
+data class WorkoutSet(
+    val id: Long = 0,
+    val exerciseId: String,
+    val at: Instant,
+    val weightKg: Double? = null,
+    val reps: Int? = null,
+    val seconds: Int? = null,
+)
