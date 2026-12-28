@@ -4,7 +4,12 @@ import android.content.Context
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.data.SportRepository
+import app.hibou.tracker.data.catalog.CatalogExercise
+import app.hibou.tracker.data.catalog.CatalogName
 import app.hibou.tracker.data.db.AppDatabase
+import app.hibou.tracker.domain.sport.ExerciseType
+import app.hibou.tracker.domain.sport.Involvement
+import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.WorkoutSet
 import java.time.Instant
 import java.time.LocalDateTime
@@ -24,7 +29,15 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class TodayViewModelTest {
     private val database = AppDatabase.open(ApplicationProvider.getApplicationContext<Context>())
-    private val repository = SportRepository(database.sportDao(), emptyList())
+    private val catalog = listOf(
+        CatalogExercise(
+            id = "sample",
+            type = ExerciseType.BODYWEIGHT_REPS,
+            name = CatalogName(uk = "Приклад", en = "Sample"),
+            zones = mapOf(MuscleZone.LATS to Involvement.PRIMARY),
+        ),
+    )
+    private val repository = SportRepository(database.sportDao(), catalog)
     private val scope = CoroutineScope(Dispatchers.Unconfined)
 
     private fun at(time: String): Instant =
@@ -48,15 +61,44 @@ class TodayViewModelTest {
         assertEquals(count, viewModel.data.value?.workouts?.size)
     }
 
+    private fun waitForMinutes(minutes: Long) {
+        repeat(500) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (viewModel.data.value?.minutes == minutes) return
+            Thread.sleep(10)
+        }
+        assertEquals(minutes, viewModel.data.value?.minutes)
+    }
+
     @Test
     fun refreshAfterFourStartsANewDay() {
         runBlocking { repository.addSet(WorkoutSet(exerciseId = "sample", at = at("2020-01-02T03:00:00"), reps = 8)) }
         viewModel.data.launchIn(scope)
         waitForWorkouts(1)
+        val row = viewModel.data.value!!.workouts.single().exercises.single()
+        assertEquals("sample", row.exercise.id)
+        assertEquals(listOf(8), row.sets.map { it.reps })
 
         now = at("2020-01-02T04:00:00")
         viewModel.refresh()
 
         waitForWorkouts(0)
+    }
+
+    @Test
+    fun deletingASetUpdatesTheListAndDuration() {
+        val first = WorkoutSet(exerciseId = "sample", at = at("2020-01-02T03:00:00"), reps = 8)
+        val last = first.copy(at = at("2020-01-02T03:10:00"), reps = 6)
+        val lastId = runBlocking {
+            repository.addSet(first)
+            repository.addSet(last)
+        }
+        viewModel.data.launchIn(scope)
+        waitForMinutes(13)
+
+        runBlocking { repository.deleteSet(last.copy(id = lastId)) }
+
+        waitForMinutes(3)
+        assertEquals(listOf(8), viewModel.data.value!!.workouts.single().exercises.single().sets.map { it.reps })
     }
 }

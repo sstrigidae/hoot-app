@@ -68,6 +68,18 @@ class AddSetViewModelTest {
     }
 
     @Test
+    fun tapsAreIgnoredFor500MillisAfterTheEditPanelCloses() {
+        viewModel.ignoreTaps()
+        passMillis(499)
+        viewModel.add(exercise, texts)
+        assertEquals(emptyList<WorkoutSet>(), saved(0))
+
+        passMillis(1)
+        viewModel.add(exercise, texts)
+        assertEquals(1, saved(1).size)
+    }
+
+    @Test
     fun valuesThatCannotBeSavedAreIgnored() {
         viewModel.add(exercise, mapOf(SetField.REPS to "0"))
 

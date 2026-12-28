@@ -27,6 +27,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -43,6 +46,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.domain.sport.WorkoutSet
+import app.hibou.tracker.ui.sport.addset.EditSetSheet
+import app.hibou.tracker.ui.sport.addset.EditSetViewModel
+import app.hibou.tracker.ui.sport.addset.UndoDelete
 import app.hibou.tracker.ui.sport.setValue
 import java.util.Locale
 
@@ -54,9 +61,11 @@ fun TodayScreen(
     onExercise: (String) -> Unit,
     actions: @Composable () -> Unit,
     viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory),
+    editViewModel: EditSetViewModel = viewModel(factory = EditSetViewModel.Factory),
 ) {
     val data by viewModel.data.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
+    var editedId by rememberSaveable { mutableStateOf<Long?>(null) }
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose {}
@@ -79,7 +88,7 @@ fun TodayScreen(
             actions = { actions() },
         )
         Box(Modifier.weight(1f)) {
-            data?.let { SetList(it, locale, bottomBar, onExercise) }
+            data?.let { SetList(it, locale, bottomBar, onExercise, onSet = { set -> editedId = set.id }) }
             val background = MaterialTheme.colorScheme.background
             Box(
                 Modifier
@@ -88,13 +97,26 @@ fun TodayScreen(
                     .height(bottomBar + 24.dp)
                     .background(Brush.verticalGradient(0f to background.copy(alpha = 0f), 0.65f to background)),
             )
+            UndoDelete(editViewModel, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBar))
+        }
+    }
+
+    data?.workouts?.flatMap { it.exercises }?.forEach { group ->
+        group.sets.find { it.id == editedId }?.let { set ->
+            EditSetSheet(group.exercise, set, editViewModel, onClose = { editedId = null })
         }
     }
 }
 
 // No item keys: with them a new exercise on top would appear above the visible part of the list.
 @Composable
-private fun SetList(today: Today, locale: Locale, bottomBar: Dp, onExercise: (String) -> Unit) {
+private fun SetList(
+    today: Today,
+    locale: Locale,
+    bottomBar: Dp,
+    onExercise: (String) -> Unit,
+    onSet: (WorkoutSet) -> Unit,
+) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -131,6 +153,7 @@ private fun SetList(today: Today, locale: Locale, bottomBar: Dp, onExercise: (St
                     first = index == 0,
                     last = index == workout.exercises.lastIndex,
                     onExercise,
+                    onSet,
                 )
             }
         }
@@ -144,6 +167,7 @@ private fun ExerciseRow(
     first: Boolean,
     last: Boolean,
     onExercise: (String) -> Unit,
+    onSet: (WorkoutSet) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val top = if (first) 24.dp else 8.dp
@@ -174,7 +198,11 @@ private fun ExerciseRow(
             }
             group.sets.forEach { set ->
                 Box(
-                    modifier = Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp).padding(horizontal = 10.dp),
+                    modifier = Modifier
+                        .widthIn(min = 48.dp)
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button) { onSet(set) }
+                        .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

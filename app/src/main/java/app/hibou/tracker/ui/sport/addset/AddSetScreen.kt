@@ -2,9 +2,12 @@ package app.hibou.tracker.ui.sport.addset
 
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -25,7 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -33,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.MAX_VALUE
 import app.hibou.tracker.domain.sport.SetField
 import app.hibou.tracker.domain.sport.WorkoutSet
@@ -64,10 +72,12 @@ import java.util.Date
 fun AddSetScreen(
     onBack: () -> Unit,
     viewModel: AddSetViewModel = viewModel(factory = AddSetViewModel.Factory),
+    editViewModel: EditSetViewModel = viewModel(factory = EditSetViewModel.Factory),
 ) {
     val data by viewModel.data.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
     val separator = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+    var editedId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(
@@ -87,25 +97,26 @@ fun AddSetScreen(
         val loaded = data ?: return@Column
         val exercise = loaded.exercise
         // Filled from the last set only once; what the user types is kept after that.
-        val inputs: Map<SetField, TextFieldState> = exercise.type.fields.associateWith { field ->
-            key(field) {
-                rememberTextFieldState(loaded.last?.let { field.valueOf(it) }?.toFieldText(separator).orEmpty())
-            }
-        }
+        val inputs = rememberSetInputs(exercise.type, loaded.last, separator)
         val texts = inputs.mapValues { (_, input) -> input.text }
         val focusManager = LocalFocusManager.current
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            inputs.forEach { (field, input) ->
-                key(field) { SetInput(field, input, separator) }
+        Box(Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                inputs.forEach { (field, input) ->
+                    key(field) { SetInput(field, input, separator) }
+                }
+                TodaySets(loaded.today, onSet = { editedId = it.id }) {
+                    setValue(exercise.type, it, locale, stringResource(R.string.seconds_value))
+                }
             }
-            TodaySets(loaded.today) { setValue(exercise.type, it, locale, stringResource(R.string.seconds_value)) }
+            UndoDelete(editViewModel, Modifier.align(Alignment.BottomCenter))
         }
 
         Button(
@@ -122,11 +133,32 @@ fun AddSetScreen(
         ) {
             Text(stringResource(R.string.add_set), fontSize = 22.sp, textAlign = TextAlign.Center)
         }
+
+        loaded.today.find { it.id == editedId }?.let { set ->
+            EditSetSheet(
+                exercise,
+                set,
+                editViewModel,
+                onClose = {
+                    viewModel.ignoreTaps()
+                    editedId = null
+                },
+            )
+        }
     }
 }
 
+/** The fields of a set, filled from [from] when first shown. */
 @Composable
-private fun SetInput(field: SetField, input: TextFieldState, separator: Char) {
+internal fun rememberSetInputs(type: ExerciseType, from: WorkoutSet?, separator: Char): Map<SetField, TextFieldState> =
+    type.fields.associateWith { field ->
+        key(field) {
+            rememberTextFieldState(from?.let { field.valueOf(it) }?.toFieldText(separator).orEmpty())
+        }
+    }
+
+@Composable
+internal fun SetInput(field: SetField, input: TextFieldState, separator: Char) {
     fun button(sign: String, delta: BigDecimal) = Step(sign + delta.abs().toFieldText(separator)) {
         input.setTextAndPlaceCursorAtEnd(field.stepped(input.text, delta).toFieldText(separator))
     }
@@ -149,7 +181,11 @@ private fun SetInput(field: SetField, input: TextFieldState, separator: Char) {
 }
 
 @Composable
-private fun TodaySets(sets: List<WorkoutSet>, value: @Composable (WorkoutSet) -> String) {
+private fun TodaySets(
+    sets: List<WorkoutSet>,
+    onSet: (WorkoutSet) -> Unit,
+    value: @Composable (WorkoutSet) -> String,
+) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val timeFormat = remember(context, LocalConfiguration.current) { DateFormat.getTimeFormat(context) }
@@ -165,7 +201,7 @@ private fun TodaySets(sets: List<WorkoutSet>, value: @Composable (WorkoutSet) ->
             ) {
                 Row(
                     modifier = Modifier
-                        .semantics(mergeDescendants = true) {}
+                        .clickable(role = Role.Button) { onSet(set) }
                         .heightIn(min = 64.dp)
                         .padding(horizontal = 20.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,

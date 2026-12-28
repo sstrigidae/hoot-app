@@ -18,6 +18,7 @@ import app.hibou.tracker.domain.sport.dayOf
 import app.hibou.tracker.domain.sport.typedSet
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -51,16 +52,24 @@ class AddSetViewModel(
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** True for a moment after adding, so a double tap gives one set. */
+    /** True for a moment after adding or after the edit panel closes, so a double tap adds no extra set. */
     var justAdded by mutableStateOf(false)
         private set
+
+    private var unblock: Job? = null
 
     fun add(exercise: Exercise, texts: Map<SetField, CharSequence>) {
         if (justAdded) return
         val set = typedSet(exercise, texts, now()) ?: return
-        justAdded = true
+        ignoreTaps()
         viewModelScope.launch { repository.addSet(set) }
-        viewModelScope.launch {
+    }
+
+    /** The closing edit panel uncovers "Add set" under the finger. */
+    fun ignoreTaps() {
+        justAdded = true
+        unblock?.cancel()
+        unblock = viewModelScope.launch {
             delay(DOUBLE_TAP_MILLIS)
             justAdded = false
         }
