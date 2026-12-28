@@ -4,7 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,7 +20,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,8 +39,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -68,21 +76,7 @@ fun AppNav() {
         Box {
             NavHost(navController, startDestination = Tab.SPORT.route) {
                 composable(Tab.SPORT.route) {
-                    Box(Modifier.fillMaxSize()) {
-                        EmptyScreen(R.string.today, actions = { SettingsButton(openSettings) })
-                        // Temporary until the Today screen (task 9).
-                        Button(
-                            onClick = { navController.navigate(PICKER) { launchSingleTop = true } },
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .navigationBarsPadding()
-                                .padding(start = 12.dp, end = 12.dp, bottom = 92.dp)
-                                .fillMaxWidth()
-                                .heightIn(min = 72.dp),
-                        ) {
-                            Text(stringResource(R.string.add_set))
-                        }
-                    }
+                    EmptyScreen(R.string.today, actions = { SettingsButton(openSettings) })
                 }
                 composable(Tab.ADDICTION.route) {
                     EmptyScreen(R.string.tab_addiction, actions = { SettingsButton(openSettings) })
@@ -103,22 +97,64 @@ fun AppNav() {
                 }
             }
             if (currentTab != null) {
-                TabBar(
-                    selected = currentTab,
-                    onSelect = { tab ->
-                        navController.navigate(tab.route) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
+                Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(bottom = 8.dp),
-                )
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TabBar(
+                        selected = currentTab,
+                        onSelect = { tab ->
+                            navController.navigate(tab.route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                    )
+                    if (currentTab == Tab.SPORT) {
+                        AddSetButton(
+                            onClick = { navController.navigate(PICKER) { launchSingleTop = true } },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun AddSetButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(72.dp),
+        shape = RoundedCornerShape(32.dp),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp),
+    ) {
+        ButtonLabel(stringResource(R.string.add_set))
+    }
+}
+
+/** One line, or one word per line when that does not fit; shrinks rather than cutting a word. */
+@Composable
+private fun ButtonLabel(label: String) {
+    val style = MaterialTheme.typography.labelLarge.copy(lineHeight = 1.2.em, textAlign = TextAlign.Center)
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val fits = measurer.measure(label, style, softWrap = false).size.width <= constraints.maxWidth
+        Text(
+            if (fits) label else label.replace(' ', '\n'),
+            style = style,
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
+            softWrap = false,
+            maxLines = if (fits) 1 else 2,
+        )
     }
 }
 

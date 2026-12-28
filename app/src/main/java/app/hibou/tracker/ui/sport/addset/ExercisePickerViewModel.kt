@@ -12,6 +12,8 @@ import app.hibou.tracker.domain.sport.RecentAndFrequent
 import app.hibou.tracker.domain.sport.WorkoutSet
 import app.hibou.tracker.domain.sport.lastSets
 import app.hibou.tracker.domain.sport.recentAndFrequent
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -24,7 +26,8 @@ data class PickerData(
 
 class ExercisePickerViewModel(repository: SportRepository) : ViewModel() {
     val data = combine(repository.exercises, repository.sets) { exercises, sets ->
-        PickerData(exercises, recentAndFrequent(exercises, sets), lastSets(sets))
+        val groups = recentAndFrequent(exercises, sets, Instant.now(), ZoneId.systemDefault())
+        PickerData(exercises, groups, lastSets(sets))
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

@@ -336,14 +336,6 @@
     "level": null
   },
   {
-    "id": "skin_the_cat",
-    "type": "BODYWEIGHT_REPS",
-    "name": { "uk": "Прокрутка на перекладині", "en": "Skin the cat" },
-    "zones": { "LATS": "PRIMARY", "CORE": "SECONDARY", "FRONT_DELT": "SECONDARY", "BICEPS": "MINOR", "CHEST": "MINOR", "FOREARMS": "MINOR" },
-    "family": null,
-    "level": null
-  },
-  {
     "id": "lat_pulldown",
     "type": "WEIGHT_REPS",
     "name": { "uk": "Тяга верхнього блока до грудей", "en": "Lat pulldown" },

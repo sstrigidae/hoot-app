@@ -11,4 +11,16 @@
     <string name="recent">Недавні</string>
     <string name="frequent">Часті</string>
     <string name="seconds_value">%1$d с</string>
+    <string name="category_chest">Груди</string>
+    <string name="category_back">Спина</string>
+    <string name="category_shoulders">Плечі</string>
+    <string name="category_arms">Руки</string>
+    <string name="category_abs">Прес</string>
+    <string name="category_legs">Ноги</string>
+    <string name="type_weight">Вага</string>
+    <string name="type_bodyweight">Вага тіла</string>
+    <string name="type_hold">Утримання</string>
+    <string name="clear">Очистити</string>
+    <string name="picker_hint">Вибери категорію або знайди вправу</string>
+    <string name="nothing_found">Нічого не знайдено</string>
 </resources>

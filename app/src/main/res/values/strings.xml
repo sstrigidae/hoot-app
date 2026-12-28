@@ -11,4 +11,16 @@
     <string name="recent">Recent</string>
     <string name="frequent">Frequent</string>
     <string name="seconds_value">%1$d s</string>
+    <string name="category_chest">Chest</string>
+    <string name="category_back">Back</string>
+    <string name="category_shoulders">Shoulders</string>
+    <string name="category_arms">Arms</string>
+    <string name="category_abs">Abs</string>
+    <string name="category_legs">Legs</string>
+    <string name="type_weight">Weight</string>
+    <string name="type_bodyweight">Bodyweight</string>
+    <string name="type_hold">Hold</string>
+    <string name="clear">Clear</string>
+    <string name="picker_hint">Pick a category or search for an exercise</string>
+    <string name="nothing_found">Nothing found</string>
 </resources>

@@ -1,25 +1,27 @@
 package app.hibou.tracker.ui.sport.addset
 
 import android.icu.text.Collator
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,24 +37,30 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.domain.sport.Category
 import app.hibou.tracker.domain.sport.Exercise
+import app.hibou.tracker.domain.sport.ExerciseType
+import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.alphabetical
-import app.hibou.tracker.domain.sport.matches
+import app.hibou.tracker.domain.sport.categories
+import app.hibou.tracker.domain.sport.mainZones
+import app.hibou.tracker.domain.sport.search
 import app.hibou.tracker.domain.sport.searchWords
+import app.hibou.tracker.ui.sport.MuscleMark
 import app.hibou.tracker.ui.sport.setValue
 
 @Composable
@@ -64,31 +71,53 @@ fun ExercisePickerScreen(
 ) {
     val data by viewModel.data.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
-    val listState = rememberLazyListState()
-    val focusRequester = remember { FocusRequester() }
+    var category by rememberSaveable { mutableStateOf<Category?>(null) }
+    // Each view has its own position, so the start view comes back where it was left.
+    val startState = rememberLazyListState()
+    val categoryState = rememberLazyListState()
+    val searchState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    val searching = searchWords(query).isNotEmpty()
 
     // Read from the configuration, so names follow a system language change.
     val locale = LocalConfiguration.current.locales[0]
     val language = locale.language
+
+    val stepBack = {
+        when {
+            query.isNotEmpty() -> query = ""
+            category != null -> category = null
+            else -> onBack()
+        }
+    }
+    BackHandler(enabled = query.isNotEmpty() || category != null) { stepBack() }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(
             modifier = Modifier.padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = stepBack) {
                 Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
             }
             TextField(
                 value = query,
                 onValueChange = {
                     query = it
-                    listState.requestScrollToItem(0)
+                    searchState.requestScrollToItem(0)
                 },
-                modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                modifier = Modifier.weight(1f),
                 placeholder = { Text(stringResource(R.string.search_exercise)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+                trailingIcon = if (query.isEmpty()) {
+                    null
+                } else {
+                    {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.clear))
+                        }
+                    }
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
@@ -102,74 +131,162 @@ fun ExercisePickerScreen(
             )
         }
 
+        if (!searching) {
+            CategoryRow(category) {
+                focusManager.clearFocus()
+                category = if (it == category) null else it
+                categoryState.requestScrollToItem(0)
+            }
+        }
+
         val loaded = data ?: return@Column
         val catalog = remember(loaded.exercises, locale) {
             alphabetical(loaded.exercises, language, Collator.getInstance(locale))
         }
-        val searching = searchWords(query).isNotEmpty()
-        val found = if (searching) catalog.filter { it.matches(query) } else catalog
 
         val secondsPattern = stringResource(R.string.seconds_value)
         val value: (Exercise) -> String? = { exercise ->
             loaded.lastSets[exercise.id]?.let { setValue(exercise.type, it, locale, secondsPattern) }
         }
-        val recentTitle = stringResource(R.string.recent)
-        val frequentTitle = stringResource(R.string.frequent)
-
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            if (!searching) {
-                group("recent", recentTitle, loaded.groups.recent, language, value, onSelect)
-                group("frequent", frequentTitle, loaded.groups.frequent, language, value, onSelect)
-                if (loaded.groups.recent.isNotEmpty()) item("gap") { Spacer(Modifier.height(16.dp)) }
+        val muscleRow: @Composable (Exercise, RoundedCornerShape) -> Unit = { exercise, shape ->
+            ExerciseRow(AnnotatedString(exercise.name(language)), value(exercise), shape, { onSelect(exercise.id) }) {
+                ExerciseMuscleMark(exercise)
             }
-            group("all", null, found, language, value, onSelect)
+        }
+        val selected = category
+
+        when {
+            searching -> {
+                val found = remember(catalog, query, language, loaded.lastSets) {
+                    search(catalog, query, language, loaded.lastSets.keys)
+                }
+                if (found.isEmpty()) Message(R.string.nothing_found)
+                ExerciseList(searchState) {
+                    group("found", null, found, { it.exercise.id }) { result, shape ->
+                        val exercise = result.exercise
+                        val shown = exercise.name(language)
+                        ExerciseRow(
+                            name = if (result.otherName == null) underlined(shown, result.ranges) else AnnotatedString(shown),
+                            value = value(exercise),
+                            shape = shape,
+                            onClick = { onSelect(exercise.id) },
+                            otherName = result.otherName?.let { underlined(it, result.ranges) },
+                        ) {
+                            ExerciseMuscleMark(exercise)
+                        }
+                    }
+                }
+            }
+            selected != null -> {
+                val byType = remember(catalog, selected) {
+                    catalog.filter { selected in it.categories() }.groupBy { it.type }
+                }
+                val titles = ExerciseType.entries.associateWith { stringResource(it.label) }
+                ExerciseList(categoryState) {
+                    ExerciseType.entries.forEach { type ->
+                        group(type.name, titles.getValue(type), byType[type].orEmpty(), Exercise::id) { exercise, shape ->
+                            ExerciseRow(AnnotatedString(exercise.name(language)), value(exercise), shape, { onSelect(exercise.id) }) {
+                                TypeMark(exercise)
+                            }
+                        }
+                    }
+                }
+            }
+            loaded.groups.recent.isEmpty() -> Message(R.string.picker_hint)
+            else -> {
+                val recentTitle = stringResource(R.string.recent)
+                val frequentTitle = stringResource(R.string.frequent)
+                ExerciseList(startState) {
+                    group("recent", recentTitle, loaded.groups.recent, Exercise::id, muscleRow)
+                    group("frequent", frequentTitle, loaded.groups.frequent, Exercise::id, muscleRow)
+                }
+            }
         }
     }
 }
 
-private fun LazyListScope.group(
-    key: String,
-    title: String?,
-    exercises: List<Exercise>,
-    language: String,
-    value: (Exercise) -> String?,
-    onSelect: (String) -> Unit,
+@Composable
+private fun ExerciseList(
+    state: LazyListState,
+    content: LazyListScope.() -> Unit,
 ) {
-    if (exercises.isEmpty()) return
-    if (title != null) {
-        item(key) {
-            Text(
-                title,
-                Modifier
-                    .padding(start = 8.dp, top = 12.dp, bottom = 4.dp)
-                    .semantics { heading() },
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.titleSmall,
-            )
-        }
+    LazyColumn(
+        state = state,
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun Message(@StringRes text: Int) {
+    Text(
+        stringResource(text),
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 28.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
+private fun ExerciseMuscleMark(exercise: Exercise) {
+    val zones = exercise.mainZones()
+    MuscleMark(zones, zones.first(), 46.dp)
+}
+
+private val Category.label: Int
+    get() = when (this) {
+        Category.CHEST -> R.string.category_chest
+        Category.BACK -> R.string.category_back
+        Category.SHOULDERS -> R.string.category_shoulders
+        Category.ARMS -> R.string.category_arms
+        Category.ABS -> R.string.category_abs
+        Category.LEGS -> R.string.category_legs
     }
-    // The same exercise can be in two groups, so the group is part of the key.
-    itemsIndexed(exercises, key = { _, exercise -> "$key:${exercise.id}" }) { index, exercise ->
-        val top = if (index == 0) 24.dp else 8.dp
-        val bottom = if (index == exercises.lastIndex) 24.dp else 8.dp
-        Surface(
-            onClick = { onSelect(exercise.id) },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ) {
-            Row(
-                modifier = Modifier.heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+
+/** The zone the category's cut-out is centred on. */
+private val Category.focus: MuscleZone
+    get() = when (this) {
+        Category.CHEST -> MuscleZone.CHEST
+        Category.BACK -> MuscleZone.LATS
+        Category.SHOULDERS -> MuscleZone.FRONT_DELT
+        Category.ARMS -> MuscleZone.BICEPS
+        Category.ABS -> MuscleZone.CORE
+        Category.LEGS -> MuscleZone.QUADS
+    }
+
+@Composable
+private fun CategoryRow(selected: Category?, onClick: (Category) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Category.entries.forEach { category ->
+            val isSelected = category == selected
+            Surface(
+                selected = isSelected,
+                onClick = { onClick(category) },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(24.dp),
+                color = if (isSelected) colors.primary else colors.surfaceContainer,
+                contentColor = if (isSelected) colors.onPrimary else colors.onSurface,
             ) {
-                Text(exercise.name(language), Modifier.weight(1f))
-                value(exercise)?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+                Column(
+                    modifier = Modifier.heightIn(min = 88.dp).padding(horizontal = 2.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
+                ) {
+                    MuscleMark(category.zones, category.focus, 48.dp)
+                    // Six in a row leave little width, so a long name or a large font shrinks.
+                    Text(
+                        stringResource(category.label),
+                        autoSize = TextAutoSize.StepBased(minFontSize = 4.sp, maxFontSize = 14.sp),
+                        maxLines = 1,
+                        softWrap = false,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                }
             }
         }
     }

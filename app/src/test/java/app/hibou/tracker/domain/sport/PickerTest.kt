@@ -2,6 +2,9 @@ package app.hibou.tracker.domain.sport
 
 import android.icu.text.Collator
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,28 +28,92 @@ class PickerTest {
 
     private val benchPress = exercise("bench_press", "Жим штанги лежачи", "Barbell bench press")
 
+    private fun Exercise.matches(query: String) =
+        matchRanges(nameUk, query) != null || matchRanges(nameEn, query) != null
+
     private fun collator(language: String) = Collator.getInstance(Locale.forLanguageTag(language))
+
+    private val zone = ZoneId.of("Europe/Kyiv")
+    private val today = LocalDate.of(2020, 6, 30)
+
+    private fun at(daysAgo: Long, time: String = "12:00") =
+        today.minusDays(daysAgo).atTime(LocalTime.parse(time)).atZone(zone).toInstant()
+
+    private fun setAgo(id: String, daysAgo: Long, time: String = "12:00") =
+        WorkoutSet(exerciseId = id, at = at(daysAgo, time), reps = 1)
+
+    // Ten newer exercises, so the ones under test do not fit into the recent group.
+    private val fillers = (1..10).map { exercise("r$it") }
+    private val fillerSets = (1..10).map { setAgo("r$it", 0, "%02d:00".format(it)) }
+
+    private fun frequent(vararg sets: WorkoutSet) =
+        recentAndFrequent(exercises + fillers, fillerSets + sets, at(0, "23:00"), zone).frequent.map { it.id }
 
     @Test
     fun noSetsMeansNoGroups() {
-        assertEquals(RecentAndFrequent(emptyList(), emptyList()), recentAndFrequent(exercises, emptyList()))
+        assertEquals(
+            RecentAndFrequent(emptyList(), emptyList()),
+            recentAndFrequent(exercises, emptyList(), at(0), zone),
+        )
     }
 
     @Test
-    fun recentIsNewestFirstAndFrequentDoesNotRepeatIt() {
-        // e1..e12 used in this order; e2 has 3 sets, e4 has 2, e12 has many but is already recent.
-        val sets = (1..12).map { set("e$it", it.toLong()) } +
-            listOf(set("e2", 0), set("e2", 0), set("e4", 0)) + List(9) { set("e12", 0) }
+    fun recentIsTheTenNewest() {
+        val sets = (1..12).map { setAgo("e$it", 13L - it) }
 
-        val groups = recentAndFrequent(exercises, sets.shuffled())
+        val groups = recentAndFrequent(exercises, sets.shuffled(), at(0), zone)
 
-        assertEquals(listOf("e12", "e11", "e10", "e9", "e8"), groups.recent.map { it.id })
-        assertEquals(listOf("e2", "e4", "e7", "e6", "e5"), groups.frequent.map { it.id })
+        assertEquals((12 downTo 3).map { "e$it" }, groups.recent.map { it.id })
+        assertEquals(emptyList<Exercise>(), groups.frequent)
+    }
+
+    @Test
+    fun recentIsNotRepeatedInFrequent() {
+        val sets = (1..3).flatMap { listOf(setAgo("e1", it.toLong())) }
+
+        val groups = recentAndFrequent(exercises, sets, at(0), zone)
+
+        assertEquals(listOf("e1"), groups.recent.map { it.id })
+        assertEquals(emptyList<Exercise>(), groups.frequent)
+    }
+
+    @Test
+    fun frequentNeedsTwoDifferentDays() {
+        val tenSetsOfOneDay = Array(10) { setAgo("e1", 3) }
+        // 03:59 still belongs to the day before, so this is one day too.
+        val aroundMidnight = arrayOf(setAgo("e2", 4, "22:00"), setAgo("e2", 3, "03:59"))
+        val twoDays = arrayOf(setAgo("e3", 4, "22:00"), setAgo("e3", 3, "04:00"))
+
+        assertEquals(listOf("e3"), frequent(*tenSetsOfOneDay, *aroundMidnight, *twoDays))
+    }
+
+    @Test
+    fun frequentCountsTodayAndThe59DaysBefore() {
+        val inside = arrayOf(setAgo("e1", 59, "04:00"), setAgo("e1", 1))
+        val outside = arrayOf(setAgo("e2", 59, "03:59"), setAgo("e2", 1))
+
+        assertEquals(listOf("e1"), frequent(*inside, *outside))
+    }
+
+    @Test
+    fun moreDaysGoFirstThenTheOneDoneLater() {
+        val threeDays = arrayOf(setAgo("e1", 30), setAgo("e1", 20), setAgo("e1", 10))
+        val older = arrayOf(setAgo("e2", 9), setAgo("e2", 8))
+        val newer = arrayOf(setAgo("e3", 9), setAgo("e3", 7))
+
+        assertEquals(listOf("e1", "e3", "e2"), frequent(*older, *threeDays, *newer))
+    }
+
+    @Test
+    fun weeklyExerciseStaysAndThereIsNoLimit() {
+        val weekly = exercises.flatMap { listOf(setAgo(it.id, 7), setAgo(it.id, 14)) }
+
+        assertEquals(exercises.size, frequent(*weekly.toTypedArray()).size)
     }
 
     @Test
     fun unknownExercisesAreSkipped() {
-        val groups = recentAndFrequent(exercises, listOf(set("gone", 2), set("e1", 1)))
+        val groups = recentAndFrequent(exercises, listOf(set("gone", 2), set("e1", 1)), at(0), zone)
 
         assertEquals(listOf("e1"), groups.recent.map { it.id })
     }
@@ -133,5 +200,49 @@ class PickerTest {
         for (query in listOf("bench–press", "bench — press")) {
             assertTrue(query, benchPress.matches(query))
         }
+    }
+
+    @Test
+    fun aWordDoesNotMatchAcrossTheMiddleOfTwoWords() {
+        val facePull = exercise("face_pull", "Тяга каната до обличчя", "Face pull")
+        assertFalse(facePull.matches("гак"))
+        assertFalse(facePull.matches("ґак"))
+        assertFalse(facePull.matches("cepull"))
+        assertTrue(facePull.matches("тягаканата"))
+        assertTrue(facePull.matches("facepull"))
+    }
+
+    @Test
+    fun matchRangesPointIntoTheOriginalName() {
+        assertEquals(listOf(8..12, 14..18), matchRanges("Barbell bench press", "bench-press"))
+        assertEquals(listOf(8..18), matchRanges("Barbell bench press", "benchpress"))
+        assertEquals(listOf(0..6), matchRanges("Pull-up", "pullup"))
+        assertEquals(listOf(9..14), matchRanges("Згинання зап’ясть", "запяс"))
+        assertEquals(null, matchRanges("Pull-up", "dip"))
+    }
+
+    @Test
+    fun otherNameIsGivenOnlyWhenTheShownOneDoesNotMatch() {
+        assertEquals(
+            listOf(SearchResult(benchPress, "Barbell bench press", listOf(8..12))),
+            search(listOf(benchPress), "bench", "uk", emptySet()),
+        )
+        assertEquals(
+            listOf(SearchResult(benchPress, "Жим штанги лежачи", listOf(0..2))),
+            search(listOf(benchPress), "жим", "en", emptySet()),
+        )
+        assertEquals(
+            listOf(SearchResult(benchPress, null, listOf(0..2))),
+            search(listOf(benchPress), "жим", "uk", emptySet()),
+        )
+    }
+
+    @Test
+    fun doneExercisesGoFirstAndEachPartKeepsTheOrder() {
+        val catalog = listOf("a", "b", "c", "d").map { exercise(it, en = "dip $it") }
+
+        val found = search(catalog, "dip", "en", setOf("d", "b"))
+
+        assertEquals(listOf("b", "d", "a", "c"), found.map { it.exercise.id })
     }
 }
