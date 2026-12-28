@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Трекер</string>
+    <string name="tab_sport">Спорт</string>
+    <string name="tab_addiction">Залежність</string>
+    <string name="today">Сьогодні</string>
+    <string name="settings">Налаштування</string>
+    <string name="back">Назад</string>
 </resources>
