@@ -128,6 +128,14 @@
     "level": null
   },
   {
+    "id": "straight_bar_dip",
+    "type": "BODYWEIGHT_REPS",
+    "name": { "uk": "Віджимання на перекладині", "en": "Straight bar dip" },
+    "zones": { "CHEST": "PRIMARY", "TRICEPS": "PRIMARY", "FRONT_DELT": "SECONDARY", "CORE": "MINOR" },
+    "family": null,
+    "level": null
+  },
+  {
     "id": "pull_up",
     "type": "BODYWEIGHT_REPS",
     "name": { "uk": "Підтягування", "en": "Pull-up" },
@@ -156,6 +164,22 @@
     "type": "BODYWEIGHT_REPS",
     "name": { "uk": "Підтягування нейтральним хватом", "en": "Neutral-grip pull-up" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "FOREARMS": "MINOR" },
+    "family": null,
+    "level": null
+  },
+  {
+    "id": "archer_pull_up",
+    "type": "BODYWEIGHT_REPS",
+    "name": { "uk": "Підтягування лучника", "en": "Archer pull-up" },
+    "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "FOREARMS": "MINOR" },
+    "family": null,
+    "level": null
+  },
+  {
+    "id": "one_arm_pull_up",
+    "type": "BODYWEIGHT_REPS",
+    "name": { "uk": "Підтягування на одній руці", "en": "One-arm pull-up" },
+    "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "FOREARMS": "SECONDARY", "CORE": "MINOR" },
     "family": null,
     "level": null
   },
@@ -412,6 +436,30 @@
     "type": "HOLD",
     "name": { "uk": "Планш", "en": "Planche" },
     "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "SECONDARY", "CORE": "SECONDARY", "TRICEPS": "MINOR", "BICEPS": "MINOR", "FOREARMS": "MINOR" },
+    "family": null,
+    "level": null
+  },
+  {
+    "id": "tuck_planche",
+    "type": "HOLD",
+    "name": { "uk": "Планш у групуванні", "en": "Tuck planche" },
+    "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "SECONDARY", "CORE": "SECONDARY", "TRICEPS": "MINOR", "BICEPS": "MINOR", "FOREARMS": "MINOR" },
+    "family": null,
+    "level": null
+  },
+  {
+    "id": "straddle_planche",
+    "type": "HOLD",
+    "name": { "uk": "Планш ноги нарізно", "en": "Straddle planche" },
+    "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "SECONDARY", "CORE": "SECONDARY", "TRICEPS": "MINOR", "BICEPS": "MINOR", "FOREARMS": "MINOR" },
+    "family": null,
+    "level": null
+  },
+  {
+    "id": "pseudo_planche_push_up",
+    "type": "BODYWEIGHT_REPS",
+    "name": { "uk": "Псевдопланш-віджимання", "en": "Pseudo planche push-up" },
+    "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "PRIMARY", "TRICEPS": "SECONDARY", "CORE": "SECONDARY", "FOREARMS": "MINOR" },
     "family": null,
     "level": null
   },
@@ -696,10 +744,34 @@
     "level": null
   },
   {
+    "id": "v_sit",
+    "type": "HOLD",
+    "name": { "uk": "V-подібний куточок", "en": "V-sit" },
+    "zones": { "CORE": "PRIMARY", "TRICEPS": "SECONDARY", "QUADS": "SECONDARY", "FRONT_DELT": "MINOR", "FOREARMS": "MINOR" },
+    "family": null,
+    "level": null
+  },
+  {
     "id": "front_lever",
     "type": "HOLD",
     "name": { "uk": "Передній вис", "en": "Front lever" },
     "zones": { "LATS": "PRIMARY", "CORE": "PRIMARY", "REAR_DELT": "SECONDARY", "TRICEPS": "MINOR", "FOREARMS": "MINOR" },
+    "family": null,
+    "level": null
+  },
+  {
+    "id": "tuck_front_lever",
+    "type": "HOLD",
+    "name": { "uk": "Передній вис у групуванні", "en": "Tuck front lever" },
+    "zones": { "LATS": "PRIMARY", "CORE": "PRIMARY", "REAR_DELT": "SECONDARY", "TRICEPS": "MINOR", "FOREARMS": "MINOR" },
+    "family": null,
+    "level": null
+  },
+  {
+    "id": "front_lever_pull_up",
+    "type": "BODYWEIGHT_REPS",
+    "name": { "uk": "Підтягування в передньому висі", "en": "Front lever pull-up" },
+    "zones": { "LATS": "PRIMARY", "CORE": "PRIMARY", "BICEPS": "SECONDARY", "REAR_DELT": "SECONDARY", "FOREARMS": "MINOR" },
     "family": null,
     "level": null
   },
@@ -788,6 +860,38 @@
     "type": "BODYWEIGHT_REPS",
     "name": { "uk": "Підйом ніг у висі", "en": "Hanging leg raise" },
     "zones": { "CORE": "PRIMARY", "QUADS": "MINOR", "FOREARMS": "MINOR", "LATS": "MINOR" },
+    "family": null,
+    "level": null
+  },
+  {
+    "id": "toes_to_bar",
+    "type": "BODYWEIGHT_REPS",
+    "name": { "uk": "Носки до перекладини", "en": "Toes-to-bar" },
+    "zones": { "CORE": "PRIMARY", "LATS": "SECONDARY", "FOREARMS": "MINOR", "QUADS": "MINOR" },
+    "family": null,
+    "level": null
+  },
+  {
+    "id": "dragon_flag",
+    "type": "BODYWEIGHT_REPS",
+    "name": { "uk": "Прапор дракона", "en": "Dragon flag" },
+    "zones": { "CORE": "PRIMARY", "LATS": "SECONDARY", "LOWER_BACK": "MINOR", "GLUTES": "MINOR", "TRICEPS": "MINOR" },
+    "family": null,
+    "level": null
+  },
+  {
+    "id": "human_flag",
+    "type": "HOLD",
+    "name": { "uk": "Прапорець", "en": "Human flag" },
+    "zones": { "CORE": "PRIMARY", "LATS": "PRIMARY", "SIDE_DELT": "SECONDARY", "TRICEPS": "SECONDARY", "TRAPS": "MINOR", "FOREARMS": "MINOR" },
+    "family": null,
+    "level": null
+  },
+  {
+    "id": "elbow_lever",
+    "type": "HOLD",
+    "name": { "uk": "Горизонт на ліктях", "en": "Elbow lever" },
+    "zones": { "CORE": "PRIMARY", "LOWER_BACK": "SECONDARY", "FOREARMS": "SECONDARY", "GLUTES": "MINOR", "TRICEPS": "MINOR" },
     "family": null,
     "level": null
   },
