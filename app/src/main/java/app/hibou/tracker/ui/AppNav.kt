@@ -1,5 +1,6 @@
 package app.hibou.tracker.ui
 
+import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +52,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.sport.addset.AddSetScreen
+import app.hibou.tracker.ui.sport.addset.EXERCISE_ID
 import app.hibou.tracker.ui.sport.addset.ExercisePickerScreen
 
 internal enum class Tab(
@@ -64,6 +67,7 @@ internal enum class Tab(
 
 private const val SETTINGS = "settings"
 private const val PICKER = "picker"
+private const val ADD_SET = "set/{$EXERCISE_ID}"
 
 @Composable
 fun AppNav() {
@@ -84,9 +88,13 @@ fun AppNav() {
                 composable(PICKER) {
                     ExercisePickerScreen(
                         onBack = { navController.popBackStack(PICKER, inclusive = true) },
-                        // Task 8 opens the set screen here.
-                        onSelect = {},
+                        onSelect = { id ->
+                            navController.navigate("set/${Uri.encode(id)}") { launchSingleTop = true }
+                        },
                     )
+                }
+                composable(ADD_SET) {
+                    AddSetScreen(onBack = { navController.popBackStack(ADD_SET, inclusive = true) })
                 }
                 composable(SETTINGS) {
                     EmptyScreen(
@@ -103,7 +111,7 @@ fun AppNav() {
                         .navigationBarsPadding()
                         .fillMaxWidth()
                         .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TabBar(

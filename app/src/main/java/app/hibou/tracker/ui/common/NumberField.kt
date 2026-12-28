@@ -1,0 +1,258 @@
+package app.hibou.tracker.ui.common
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterIsInstance
+
+/** A +/− button: its written step and what it does. */
+class Step(val label: String, val onStep: () -> Unit)
+
+// In dp: the number is the largest thing on the screen already, so the system font size must not clip it.
+private val NUMBER_SIZE = 100.dp
+
+private const val MAX_LENGTH = 7
+
+/** A card with a large number that can be typed, and buttons that change it. */
+@Composable
+fun NumberField(
+    state: TextFieldState,
+    unit: String,
+    placeholder: String,
+    decimal: Boolean,
+    less: Step,
+    more: Step,
+    fineLess: Step?,
+    fineMore: Step?,
+    error: String?,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surfaceContainer,
+        contentColor = colors.onSurface,
+    ) {
+        Column(
+            // The number has room of its own above the digits, so the top needs less padding.
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BigStepButton(less, CircleShape)
+                Box(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                    NumberInput(state, unit, placeholder, decimal)
+                }
+                BigStepButton(more, RoundedCornerShape(28.dp))
+            }
+            // The small buttons sit under the big ones. Cards without them are just as tall.
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (fineLess != null) SmallStepButton(fineLess)
+                Text(
+                    unit,
+                    Modifier.weight(1f),
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                if (fineMore != null) SmallStepButton(fineMore)
+            }
+            if (error != null) {
+                Text(error, color = colors.error, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+/** The number shrinks to fit, so a long one is never cut or wrapped. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NumberInput(state: TextFieldState, unit: String, placeholder: String, decimal: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val focusManager = LocalFocusManager.current
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    // Closing the keyboard keeps the focus, and the next tap would then not select the number.
+    val keyboardShown = WindowInsets.isImeVisible
+    LaunchedEffect(keyboardShown) {
+        if (!keyboardShown) focusManager.clearFocus()
+    }
+    // Typing replaces the old number instead of adding to it.
+    LaunchedEffect(focused) {
+        if (focused) state.edit { selection = TextRange(0, length) }
+    }
+    val density = LocalDensity.current
+    val numberSize = with(density) { NUMBER_SIZE.toSp() }
+    val style = MaterialTheme.typography.displayLarge.copy(
+        fontSize = numberSize,
+        lineHeight = 1.1.em,
+        letterSpacing = (-0.04).em,
+        fontWeight = FontWeight.SemiBold,
+        color = colors.onSurface,
+        textAlign = TextAlign.Center,
+    )
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val shown = state.text.toString().ifEmpty { placeholder }
+        val width = measurer.measure(shown, style, softWrap = false).size.width
+        // A few pixels are left for the cursor.
+        val room = constraints.maxWidth * 0.96f
+        val fitted = if (width > room) {
+            style.copy(fontSize = with(density) { (NUMBER_SIZE * (room / width)).toSp() })
+        } else {
+            style
+        }
+        BasicTextField(
+            state = state,
+            inputTransformation = InputTransformation.maxLength(MAX_LENGTH),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = unit },
+            textStyle = fitted,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number,
+                imeAction = ImeAction.Done,
+            ),
+            onKeyboardAction = { focusManager.clearFocus() },
+            interactionSource = source,
+            cursorBrush = SolidColor(colors.primary),
+            decorator = { field ->
+                Box(contentAlignment = Alignment.Center) {
+                    if (state.text.isEmpty()) Text(placeholder, Modifier.fillMaxWidth(), style = fitted)
+                    field()
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun BigStepButton(step: Step, shape: Shape) {
+    val colors = MaterialTheme.colorScheme
+    RepeatingButton(step, Modifier.size(84.dp), shape, colors.secondaryContainer, colors.onSecondaryContainer) {
+        Text(
+            step.label,
+            Modifier.padding(horizontal = 6.dp),
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 24.sp),
+            maxLines = 1,
+            softWrap = false,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+private fun SmallStepButton(step: Step) {
+    val colors = MaterialTheme.colorScheme
+    RepeatingButton(
+        step,
+        Modifier.width(84.dp).heightIn(min = 48.dp),
+        RoundedCornerShape(24.dp),
+        colors.background,
+        colors.onSurface,
+        BorderStroke(1.5.dp, colors.secondaryContainer),
+    ) {
+        Text(step.label, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** A tap steps once; holding repeats the step, faster and faster. */
+@Composable
+private fun RepeatingButton(
+    step: Step,
+    modifier: Modifier,
+    shape: Shape,
+    color: Color,
+    contentColor: Color,
+    border: BorderStroke? = null,
+    content: @Composable () -> Unit,
+) {
+    val source = remember { MutableInteractionSource() }
+    var repeated by remember { mutableStateOf(false) }
+    val onStep by rememberUpdatedState(step.onStep)
+    LaunchedEffect(source) {
+        source.interactions.filterIsInstance<PressInteraction>().collectLatest { press ->
+            // A cancelled hold gets no click, so it has to be forgotten here.
+            if (press is PressInteraction.Cancel) repeated = false
+            if (press !is PressInteraction.Press) return@collectLatest
+            repeated = false
+            delay(500)
+            var pause = 200L
+            while (true) {
+                repeated = true
+                onStep()
+                delay(pause)
+                pause = (pause * 85 / 100).coerceAtLeast(40)
+            }
+        }
+    }
+    Surface(shape = shape, color = color, contentColor = contentColor, border = border) {
+        Box(
+            modifier = modifier
+                .clip(shape)
+                .clickable(source, ripple(), role = Role.Button) {
+                    if (!repeated) onStep()
+                    repeated = false
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
+        }
+    }
+}

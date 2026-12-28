@@ -23,4 +23,11 @@
     <string name="clear">Очистити</string>
     <string name="picker_hint">Вибери категорію або знайди вправу</string>
     <string name="nothing_found">Нічого не знайдено</string>
+    <string name="unit_kg">кг</string>
+    <string name="unit_added_kg">+ кг</string>
+    <string name="unit_reps">повторень</string>
+    <string name="unit_seconds">секунд</string>
+    <string name="error_from_one">Від 1</string>
+    <string name="error_not_below_zero">Не менше 0</string>
+    <string name="error_too_big">Не більше %1$d</string>
 </resources>
