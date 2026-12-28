@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -68,6 +70,9 @@ class Step(val label: String, val onStep: () -> Unit)
 // In dp: the number is the largest thing on the screen already, so the system font size must not clip it.
 private val NUMBER_SIZE = 100.dp
 
+// The same for every number, so a card keeps its height when the number shrinks to fit.
+private val NUMBER_HEIGHT = 100.dp
+
 private const val MAX_LENGTH = 7
 
 /** A card with a large number that can be typed, and buttons that change it. */
@@ -91,7 +96,7 @@ fun NumberField(
         contentColor = colors.onSurface,
     ) {
         Column(
-            // The number has room of its own above the digits, so the top needs less padding.
+            // The number's line is taller than the buttons, which makes up the rest of the top padding.
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -103,8 +108,8 @@ fun NumberField(
                 }
                 BigStepButton(more, RoundedCornerShape(28.dp))
             }
-            // The small buttons sit under the big ones. Cards without them are just as tall.
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The small buttons sit under the big ones.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (fineLess != null) SmallStepButton(fineLess)
                 Text(
                     unit,
@@ -142,16 +147,21 @@ private fun NumberInput(state: TextFieldState, unit: String, placeholder: String
     val numberSize = with(density) { NUMBER_SIZE.toSp() }
     val style = MaterialTheme.typography.displayLarge.copy(
         fontSize = numberSize,
-        lineHeight = 1.1.em,
+        // Not following the font size: a number that shrank to fit stays in the middle.
+        lineHeight = with(density) { (NUMBER_SIZE * 1.3f).toSp() },
+        // Digits of their own widths, so a "1" leaves no gap.
+        fontFeatureSettings = "pnum",
         letterSpacing = (-0.04).em,
         fontWeight = FontWeight.SemiBold,
         color = colors.onSurface,
         textAlign = TextAlign.Center,
     )
     val measurer = rememberTextMeasurer()
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    // A text field is as tall as its font, so the box is fixed and the field is centred over it.
+    BoxWithConstraints(Modifier.fillMaxWidth().height(NUMBER_HEIGHT)) {
         val shown = state.text.toString().ifEmpty { placeholder }
-        val width = measurer.measure(shown, style, softWrap = false).size.width
+        // Fitted as if all digits were as wide, so the size does not change from one step to the next.
+        val width = measurer.measure(shown, style.copy(fontFeatureSettings = "tnum"), softWrap = false).size.width
         // A few pixels are left for the cursor.
         val room = constraints.maxWidth * 0.96f
         val fitted = if (width > room) {
@@ -159,10 +169,23 @@ private fun NumberInput(state: TextFieldState, unit: String, placeholder: String
         } else {
             style
         }
+        // The dash of a missing value is small and dim, so it does not read as a minus.
+        val placeholderStyle = if (placeholder.any { it.isDigit() }) {
+            fitted
+        } else {
+            fitted.copy(
+                fontSize = fitted.fontSize / 2,
+                fontWeight = FontWeight.Normal,
+                color = colors.onSurfaceVariant.copy(alpha = 0.6f),
+            )
+        }
         BasicTextField(
             state = state,
             inputTransformation = InputTransformation.maxLength(MAX_LENGTH),
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = unit },
+            modifier = Modifier
+                .fillMaxWidth()
+                .wrapContentHeight(unbounded = true)
+                .semantics { contentDescription = unit },
             textStyle = fitted,
             lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(
@@ -174,7 +197,7 @@ private fun NumberInput(state: TextFieldState, unit: String, placeholder: String
             cursorBrush = SolidColor(colors.primary),
             decorator = { field ->
                 Box(contentAlignment = Alignment.Center) {
-                    if (state.text.isEmpty()) Text(placeholder, Modifier.fillMaxWidth(), style = fitted)
+                    if (state.text.isEmpty()) Text(placeholder, Modifier.fillMaxWidth(), style = placeholderStyle)
                     field()
                 }
             },

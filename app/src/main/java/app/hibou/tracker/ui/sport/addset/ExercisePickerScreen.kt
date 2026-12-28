@@ -31,6 +31,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -159,6 +160,12 @@ fun ExercisePickerScreen(
             searching -> {
                 val found = remember(catalog, query, language, loaded.lastSets) {
                     search(catalog, query, language, loaded.lastSets.keys)
+                }
+                // An exercise done for the first time moves up, above where the list was left.
+                var doneCount by rememberSaveable { mutableIntStateOf(loaded.lastSets.size) }
+                if (doneCount != loaded.lastSets.size) {
+                    doneCount = loaded.lastSets.size
+                    searchState.requestScrollToItem(0)
                 }
                 if (found.isEmpty()) Message(R.string.nothing_found)
                 ExerciseList(searchState) {
