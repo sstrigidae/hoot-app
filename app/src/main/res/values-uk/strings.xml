@@ -37,4 +37,27 @@
     <string name="delete">Видалити</string>
     <string name="set_deleted">Підхід видалено</string>
     <string name="undo">Повернути</string>
+    <string name="zone_chest">груди</string>
+    <string name="zone_front_delt">передня дельта</string>
+    <string name="zone_side_delt">середня дельта</string>
+    <string name="zone_rear_delt">задня дельта</string>
+    <string name="zone_traps">трапеції</string>
+    <string name="zone_lats">найширші</string>
+    <string name="zone_lower_back">поперек</string>
+    <string name="zone_biceps">біцепс</string>
+    <string name="zone_triceps">трицепс</string>
+    <string name="zone_forearms">передпліччя</string>
+    <string name="zone_core">кор</string>
+    <string name="zone_glutes">сідниці</string>
+    <string name="zone_quads">квадріцепс</string>
+    <string name="zone_hamstrings">задня поверхня стегна</string>
+    <string name="zone_calves">литки</string>
+    <string name="map_most_loaded">Найбільше: %1$s.</string>
+    <string name="map_not_loaded">Без навантаження: %1$s.</string>
+    <plurals name="days_value">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дні</item>
+        <item quantity="many">%1$d днів</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
 </resources>

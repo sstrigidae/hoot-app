@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -32,10 +35,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -46,7 +52,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.domain.sport.DEFAULT_PERIOD
+import app.hibou.tracker.domain.sport.MuscleZone
+import app.hibou.tracker.domain.sport.PERIODS
 import app.hibou.tracker.domain.sport.WorkoutSet
+import app.hibou.tracker.ui.sport.BodyMap
 import app.hibou.tracker.ui.sport.addset.EditSetSheet
 import app.hibou.tracker.ui.sport.addset.EditSetViewModel
 import app.hibou.tracker.ui.sport.addset.UndoDelete
@@ -88,7 +98,14 @@ fun TodayScreen(
             actions = { actions() },
         )
         Box(Modifier.weight(1f)) {
-            data?.let { SetList(it, locale, bottomBar, onExercise, onSet = { set -> editedId = set.id }) }
+            TodayList(
+                data,
+                locale,
+                bottomBar,
+                onPeriod = viewModel::selectPeriod,
+                onExercise,
+                onSet = { set -> editedId = set.id },
+            )
             val background = MaterialTheme.colorScheme.background
             Box(
                 Modifier
@@ -110,10 +127,12 @@ fun TodayScreen(
 
 // No item keys: with them a new exercise on top would appear above the visible part of the list.
 @Composable
-private fun SetList(
-    today: Today,
+private fun TodayList(
+    /** Null while loading: the map is neutral then and there is no list. */
+    today: Today?,
     locale: Locale,
     bottomBar: Dp,
+    onPeriod: (Int) -> Unit,
     onExercise: (String) -> Unit,
     onSet: (WorkoutSet) -> Unit,
 ) {
@@ -121,8 +140,10 @@ private fun SetList(
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = bottomBar + 12.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bottomBar + 12.dp),
     ) {
+        item { BodyMapCard(today?.intensity.orEmpty(), today?.period ?: DEFAULT_PERIOD, onPeriod) }
+        if (today == null) return@LazyColumn
         if (!today.hasAnySets) {
             item {
                 Text(
@@ -154,6 +175,56 @@ private fun SetList(
                     last = index == workout.exercises.lastIndex,
                     onExercise,
                     onSet,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BodyMapCard(intensity: Map<MuscleZone, Float>, period: Int, onPeriod: (Int) -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column {
+            BodyMap(intensity, Modifier.fillMaxWidth().height(392.dp).padding(top = 14.dp, bottom = 6.dp))
+            Periods(period, onPeriod)
+        }
+    }
+}
+
+@Composable
+private fun Periods(selected: Int, onSelect: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 14.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        PERIODS.forEach { days ->
+            val on = days == selected
+            val start = if (on || days == PERIODS.first()) 24.dp else 12.dp
+            val end = if (on || days == PERIODS.last()) 24.dp else 12.dp
+            val description = pluralStringResource(R.plurals.days_value, days, days)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(topStart = start, topEnd = end, bottomEnd = end, bottomStart = start))
+                    .background(if (on) colors.primary else colors.background)
+                    .selectable(selected = on, role = Role.RadioButton) { onSelect(days) }
+                    .semantics { contentDescription = description },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    days.toString(),
+                    color = if (on) colors.onPrimary else colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }

@@ -70,6 +70,15 @@ class TodayViewModelTest {
         assertEquals(minutes, viewModel.data.value?.minutes)
     }
 
+    private fun waitForLats(intensity: Float) {
+        repeat(500) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (viewModel.data.value?.intensity?.get(MuscleZone.LATS) == intensity) return
+            Thread.sleep(10)
+        }
+        assertEquals(intensity, viewModel.data.value?.intensity?.get(MuscleZone.LATS))
+    }
+
     @Test
     fun refreshAfterFourStartsANewDay() {
         runBlocking { repository.addSet(WorkoutSet(exerciseId = "sample", at = at("2020-01-02T03:00:00"), reps = 8)) }
@@ -83,6 +92,19 @@ class TodayViewModelTest {
         viewModel.refresh()
 
         waitForWorkouts(0)
+    }
+
+    @Test
+    fun theMapShowsSevenDaysUntilAnotherPeriodIsSelected() {
+        runBlocking { repository.addSet(WorkoutSet(exerciseId = "sample", at = at("2019-12-31T12:00:00"), reps = 8)) }
+        viewModel.data.launchIn(scope)
+        waitForLats(1f)
+        assertEquals(7, viewModel.data.value!!.period)
+
+        viewModel.selectPeriod(1)
+
+        waitForLats(0f)
+        assertEquals(1, viewModel.data.value!!.period)
     }
 
     @Test

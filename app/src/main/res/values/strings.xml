@@ -37,4 +37,25 @@
     <string name="delete">Delete</string>
     <string name="set_deleted">Set deleted</string>
     <string name="undo">Undo</string>
+    <string name="zone_chest">chest</string>
+    <string name="zone_front_delt">front delts</string>
+    <string name="zone_side_delt">side delts</string>
+    <string name="zone_rear_delt">rear delts</string>
+    <string name="zone_traps">traps</string>
+    <string name="zone_lats">lats</string>
+    <string name="zone_lower_back">lower back</string>
+    <string name="zone_biceps">biceps</string>
+    <string name="zone_triceps">triceps</string>
+    <string name="zone_forearms">forearms</string>
+    <string name="zone_core">core</string>
+    <string name="zone_glutes">glutes</string>
+    <string name="zone_quads">quads</string>
+    <string name="zone_hamstrings">hamstrings</string>
+    <string name="zone_calves">calves</string>
+    <string name="map_most_loaded">Most loaded: %1$s.</string>
+    <string name="map_not_loaded">Not loaded: %1$s.</string>
+    <plurals name="days_value">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
 </resources>
