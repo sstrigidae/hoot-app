@@ -1,0 +1,16 @@
+*.apk
+*.jks
+*.keystore
+local.properties
+.gradle/
+build/
+/*.csv
+
+# Локальні робочі файли, не для GitHub
+docs/
+.claude/
+AGENTS.md
+CLAUDE.md
+.idea/
+*.iml
+.kotlin/
