@@ -30,4 +30,7 @@
     <string name="error_from_one">From 1</string>
     <string name="error_not_below_zero">At least 0</string>
     <string name="error_too_big">Up to %1$d</string>
+    <string name="minutes_value">%1$d min</string>
+    <string name="workout_row">Workout %1$d, %2$s</string>
+    <string name="add_first_set">Add your first set</string>
 </resources>

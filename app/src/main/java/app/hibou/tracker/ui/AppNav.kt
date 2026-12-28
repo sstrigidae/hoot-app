@@ -33,10 +33,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,6 +60,7 @@ import app.hibou.tracker.R
 import app.hibou.tracker.ui.sport.addset.AddSetScreen
 import app.hibou.tracker.ui.sport.addset.EXERCISE_ID
 import app.hibou.tracker.ui.sport.addset.ExercisePickerScreen
+import app.hibou.tracker.ui.sport.today.TodayScreen
 
 internal enum class Tab(
     val route: String,
@@ -75,12 +81,18 @@ fun AppNav() {
     val entry by navController.currentBackStackEntryAsState()
     val currentTab = Tab.entries.find { it.route == entry?.destination?.route }
     val openSettings = { navController.navigate(SETTINGS) { launchSingleTop = true } }
+    val openSet = { id: String -> navController.navigate("set/${Uri.encode(id)}") { launchSingleTop = true } }
+    var barHeight by rememberSaveable { mutableIntStateOf(0) }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             NavHost(navController, startDestination = Tab.SPORT.route) {
                 composable(Tab.SPORT.route) {
-                    EmptyScreen(R.string.today, actions = { SettingsButton(openSettings) })
+                    TodayScreen(
+                        bottomBar = with(LocalDensity.current) { barHeight.toDp() },
+                        onExercise = openSet,
+                        actions = { SettingsButton(openSettings) },
+                    )
                 }
                 composable(Tab.ADDICTION.route) {
                     EmptyScreen(R.string.tab_addiction, actions = { SettingsButton(openSettings) })
@@ -88,9 +100,7 @@ fun AppNav() {
                 composable(PICKER) {
                     ExercisePickerScreen(
                         onBack = { navController.popBackStack(PICKER, inclusive = true) },
-                        onSelect = { id ->
-                            navController.navigate("set/${Uri.encode(id)}") { launchSingleTop = true }
-                        },
+                        onSelect = openSet,
                     )
                 }
                 composable(ADD_SET) {
@@ -108,6 +118,7 @@ fun AppNav() {
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .onSizeChanged { barHeight = it.height }
                         .navigationBarsPadding()
                         .fillMaxWidth()
                         .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),

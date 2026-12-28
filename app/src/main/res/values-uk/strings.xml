@@ -30,4 +30,7 @@
     <string name="error_from_one">Від 1</string>
     <string name="error_not_below_zero">Не менше 0</string>
     <string name="error_too_big">Не більше %1$d</string>
+    <string name="minutes_value">%1$d хв</string>
+    <string name="workout_row">Тренування %1$d, %2$s</string>
+    <string name="add_first_set">Додай перший підхід</string>
 </resources>
