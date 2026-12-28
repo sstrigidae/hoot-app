@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +43,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.sport.addset.ExercisePickerScreen
 
 internal enum class Tab(
     val route: String,
@@ -52,6 +55,7 @@ internal enum class Tab(
 }
 
 private const val SETTINGS = "settings"
+private const val PICKER = "picker"
 
 @Composable
 fun AppNav() {
@@ -64,10 +68,31 @@ fun AppNav() {
         Box {
             NavHost(navController, startDestination = Tab.SPORT.route) {
                 composable(Tab.SPORT.route) {
-                    EmptyScreen(R.string.today, actions = { SettingsButton(openSettings) })
+                    Box(Modifier.fillMaxSize()) {
+                        EmptyScreen(R.string.today, actions = { SettingsButton(openSettings) })
+                        // Temporary until the Today screen (task 9).
+                        Button(
+                            onClick = { navController.navigate(PICKER) { launchSingleTop = true } },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(start = 12.dp, end = 12.dp, bottom = 92.dp)
+                                .fillMaxWidth()
+                                .heightIn(min = 72.dp),
+                        ) {
+                            Text(stringResource(R.string.add_set))
+                        }
+                    }
                 }
                 composable(Tab.ADDICTION.route) {
                     EmptyScreen(R.string.tab_addiction, actions = { SettingsButton(openSettings) })
+                }
+                composable(PICKER) {
+                    ExercisePickerScreen(
+                        onBack = { navController.popBackStack(PICKER, inclusive = true) },
+                        // Task 8 opens the set screen here.
+                        onSelect = {},
+                    )
                 }
                 composable(SETTINGS) {
                     EmptyScreen(

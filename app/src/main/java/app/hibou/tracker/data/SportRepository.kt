@@ -10,7 +10,6 @@ import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.WorkoutSet
-import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -18,7 +17,6 @@ import kotlinx.coroutines.flow.map
 class SportRepository(
     private val dao: SportDao,
     private val catalog: List<CatalogExercise>,
-    private val language: () -> String = { Locale.getDefault().language },
 ) {
     val sets: Flow<List<WorkoutSet>> = dao.sets().map { rows ->
         rows.map { WorkoutSet(it.id, it.exerciseId, it.at, it.weightKg, it.reps, it.seconds) }
@@ -28,7 +26,8 @@ class SportRepository(
         rows.map { row ->
             Exercise(
                 id = row.exercise.id,
-                name = row.exercise.name,
+                nameUk = row.exercise.name,
+                nameEn = row.exercise.name,
                 type = row.exercise.type,
                 zones = row.zones.associate { it.zone to it.level },
             )
@@ -36,7 +35,7 @@ class SportRepository(
     }
 
     val exercises: Flow<List<Exercise>> = customExercises.map { custom ->
-        catalog.map { it.toExercise(language()) } + custom
+        catalog.map { it.toExercise() } + custom
     }
 
     suspend fun addSet(set: WorkoutSet): Long = dao.insertSet(set.toEntity())

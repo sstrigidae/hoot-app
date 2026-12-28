@@ -13,10 +13,13 @@ enum class ExerciseType { WEIGHT_REPS, BODYWEIGHT_REPS, HOLD }
 
 data class Exercise(
     val id: String,
-    val name: String,
+    val nameUk: String,
+    val nameEn: String,
     val type: ExerciseType,
     val zones: Map<MuscleZone, Involvement>,
-)
+) {
+    fun name(language: String) = if (language == "uk") nameUk else nameEn
+}
 
 data class WorkoutSet(
     val id: Long = 0,

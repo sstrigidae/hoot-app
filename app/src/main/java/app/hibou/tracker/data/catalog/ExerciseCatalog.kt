@@ -20,8 +20,7 @@ data class CatalogExercise(
     val family: String? = null,
     val level: Int? = null,
 ) {
-    fun toExercise(language: String) =
-        Exercise(id, if (language == "uk") name.uk else name.en, type, zones)
+    fun toExercise() = Exercise(id, name.uk, name.en, type, zones)
 }
 
 fun readCatalog(input: InputStream): List<CatalogExercise> =

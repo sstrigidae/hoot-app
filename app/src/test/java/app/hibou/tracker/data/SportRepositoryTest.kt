@@ -33,8 +33,7 @@ class SportRepositoryTest {
             zones = mapOf(MuscleZone.CORE to Involvement.PRIMARY),
         ),
     )
-    private var language = "uk"
-    private val repository = SportRepository(database.sportDao(), catalog) { language }
+    private val repository = SportRepository(database.sportDao(), catalog)
     private val at = Instant.parse("2020-01-01T08:00:00Z")
 
     @After
@@ -93,7 +92,7 @@ class SportRepositoryTest {
         val id = repository.addCustomExercise("Sample pull", ExerciseType.BODYWEIGHT_REPS, zones)
 
         assertEquals(
-            listOf(Exercise(id, "Sample pull", ExerciseType.BODYWEIGHT_REPS, zones)),
+            listOf(Exercise(id, "Sample pull", "Sample pull", ExerciseType.BODYWEIGHT_REPS, zones)),
             repository.customExercises.first(),
         )
         assertEquals("custom:", id.take(7))
@@ -106,10 +105,9 @@ class SportRepositoryTest {
 
         assertEquals(
             listOf("Приклад" to "sample", "Sample pull" to id),
-            repository.exercises.first().map { it.name to it.id },
+            repository.exercises.first().map { it.nameUk to it.id },
         )
-        language = "en"
-        assertEquals(listOf("Sample", "Sample pull"), repository.exercises.first().map { it.name })
+        assertEquals(listOf("Sample", "Sample pull"), repository.exercises.first().map { it.nameEn })
     }
 
     @Test

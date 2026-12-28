@@ -6,4 +6,9 @@
     <string name="today">Сьогодні</string>
     <string name="settings">Налаштування</string>
     <string name="back">Назад</string>
+    <string name="add_set">Додати підхід</string>
+    <string name="search_exercise">Пошук вправи</string>
+    <string name="recent">Недавні</string>
+    <string name="frequent">Часті</string>
+    <string name="seconds_value">%1$d с</string>
 </resources>

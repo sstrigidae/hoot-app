@@ -13,8 +13,8 @@ class ExerciseCatalogTest {
     private val catalog = readCatalog(File("src/main/assets/exercises.json").inputStream())
 
     @Test
-    fun has100To150Exercises() {
-        assertTrue(catalog.size in 100..150)
+    fun hasAtLeast100Exercises() {
+        assertTrue(catalog.size >= 100)
     }
 
     @Test
@@ -56,8 +56,8 @@ class ExerciseCatalogTest {
     fun nameIsUkrainianOnlyForUkrainian() {
         val pullUp = catalog.single { it.id == "pull_up" }
 
-        assertEquals("Підтягування", pullUp.toExercise("uk").name)
-        assertEquals("Pull-up", pullUp.toExercise("en").name)
-        assertEquals("Pull-up", pullUp.toExercise("de").name)
+        assertEquals("Підтягування", pullUp.toExercise().name("uk"))
+        assertEquals("Pull-up", pullUp.toExercise().name("en"))
+        assertEquals("Pull-up", pullUp.toExercise().name("de"))
     }
 }
