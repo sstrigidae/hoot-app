@@ -218,4 +218,25 @@
     <string name="csv_type">unknown exercise type</string>
     <string name="csv_other_type">the exercise with this name has another type</string>
     <string name="csv_values">wrong weight, reps or seconds</string>
+    <string name="insights">Conclusions</string>
+    <string name="insights_after">Conclusions appear after 5 relapses. Now %1$d</string>
+    <string name="insight_trigger">Most often: %1$s, %2$d of %3$d</string>
+    <string name="insight_hours">Time %1$s: %2$d of %3$d</string>
+    <string name="insight_risky_hours">Riskiest time: %1$s, %2$d of %3$d</string>
+    <string name="insight_day">%1$s: %2$d of %3$d</string>
+    <string name="insight_risky_day">Riskiest streak day: %1$s, %2$d of %3$d</string>
+    <string name="insight_first_day">within the first day</string>
+    <plurals name="insight_after_days">
+        <item quantity="one">after %1$d full day</item>
+        <item quantity="other">after %1$d full days</item>
+    </plurals>
+    <string name="chart_periods">Periods, days</string>
+    <string name="chart_hours">Relapses by hour of day</string>
+    <string name="chart_weekdays">Relapses by day of week</string>
+    <string name="chart_streak_days">Full days before a relapse</string>
+    <string name="chart_urges">Urges</string>
+    <string name="chart_needs_relapse">At least one relapse is needed</string>
+    <string name="chart_needs_trigger">Mark a trigger in a relapse</string>
+    <string name="chart_needs_urge">At least one urge is needed</string>
+    <string name="chart_most">Most: %1$s, %2$s</string>
 </resources>

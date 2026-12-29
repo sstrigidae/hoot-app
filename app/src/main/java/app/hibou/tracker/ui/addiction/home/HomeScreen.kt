@@ -98,6 +98,7 @@ fun HomeScreen(
     onRelapse: (addictionId: Long, relapseId: Long) -> Unit,
     onUrge: (addictionId: Long, urgeId: Long) -> Unit,
     onHistory: (addictionId: Long) -> Unit,
+    onCharts: (addictionId: Long) -> Unit,
     actions: @Composable () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
     dataViewModel: DataViewModel = viewModel(factory = DataViewModel.Factory),
@@ -148,6 +149,9 @@ fun HomeScreen(
                 if (current != null) {
                     IconButton(onClick = { onHistory(current.addiction.id) }) {
                         Icon(painterResource(R.drawable.ic_history), stringResource(R.string.history))
+                    }
+                    IconButton(onClick = { onCharts(current.addiction.id) }) {
+                        Icon(painterResource(R.drawable.ic_chart), stringResource(R.string.charts))
                     }
                 }
                 actions()

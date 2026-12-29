@@ -2,9 +2,15 @@ package app.hibou.tracker.ui.lock
 
 import android.content.Context
 import android.os.Looper
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.AppContainer
+import app.hibou.tracker.data.settings.SettingsStore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -47,9 +53,20 @@ class LockViewModelTest {
 
     @Test
     fun aNewProcessShowsNothingUntilTheSettingIsReadAndIsLockedThen(): Unit = runBlocking {
-        val lock = LockViewModel(settings) { now }
+        // A real read can finish before the constructor returns, so this one is held back.
+        val read = CompletableDeferred<Unit>()
+        val slow = object : DataStore<Preferences> {
+            override val data = flow {
+                read.await()
+                emit(emptyPreferences())
+            }
+
+            override suspend fun updateData(transform: suspend (Preferences) -> Preferences) = error("Not written")
+        }
+        val lock = LockViewModel(SettingsStore(slow)) { now }
         lock.onStart(deviceSecure = true)
         assertNull(lock.locked)
+        read.complete(Unit)
         waitUntil { lock.locked != null }
         assertEquals(true, lock.locked)
     }

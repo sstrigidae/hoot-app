@@ -30,6 +30,7 @@ import app.hibou.tracker.ui.addiction.home.HomeViewModel
 import app.hibou.tracker.ui.addiction.relapse.ADDICTION_ID
 import app.hibou.tracker.ui.addiction.relapse.RELAPSE_ID
 import app.hibou.tracker.ui.addiction.relapse.RelapseScreen
+import app.hibou.tracker.ui.addiction.stats.AddictionChartsScreen
 import app.hibou.tracker.ui.addiction.urge.URGE_ID
 import app.hibou.tracker.ui.addiction.urge.UrgeScreen
 import app.hibou.tracker.ui.settings.AddictionScreen
@@ -59,6 +60,7 @@ private const val NEW_ADDICTION = "addiction/new"
 private const val RELAPSE = "addiction/{$ADDICTION_ID}/relapse/{$RELAPSE_ID}"
 private const val URGE = "addiction/{$ADDICTION_ID}/urge/{$URGE_ID}"
 private const val HISTORY = "addiction/{$ADDICTION_ID}/history"
+private const val ADDICTION_CHARTS = "addiction/{$ADDICTION_ID}/charts"
 private const val PICKER = "picker"
 private const val CALENDAR = "calendar"
 private const val DAY = "day/{$DAY_DATE}"
@@ -135,6 +137,9 @@ fun AppNav(navController: NavHostController) {
                             onHistory = { addictionId ->
                                 navController.navigate("addiction/$addictionId/history") { launchSingleTop = true }
                             },
+                            onCharts = { addictionId ->
+                                navController.navigate("addiction/$addictionId/charts") { launchSingleTop = true }
+                            },
                             actions = { SettingsButton(openSettings) },
                         )
                     },
@@ -150,6 +155,9 @@ fun AppNav(navController: NavHostController) {
             }
             screen(HISTORY) {
                 HistoryScreen(onBack = { navController.popBackStack(HISTORY, inclusive = true) })
+            }
+            screen(ADDICTION_CHARTS) {
+                AddictionChartsScreen(onBack = { navController.popBackStack(ADDICTION_CHARTS, inclusive = true) })
             }
             screen(URGE) { entry ->
                 // The home screen's, which outlives this one and offers to undo.

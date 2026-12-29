@@ -2,6 +2,7 @@ package app.hibou.tracker.domain.addiction
 
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 
 /** A value for the last days and for the same number of days before them. */
 data class Compared<T>(val last: T, val before: T)
@@ -44,5 +45,56 @@ fun stats(startAt: Instant, relapses: List<Instant>, now: Instant): Stats {
         relapses7Days = compare(7) { it.size },
         relapses30Days = compare(30) { it.size },
         averagePeriod30Days = compare(30, ::average),
+    )
+}
+
+/** How many relapses were marked with the [trigger]. */
+data class TriggerCount(val trigger: Trigger, val relapses: Int)
+
+/** What the charts of one addiction show. */
+data class Distributions(
+    /** From the oldest, the last one still going. */
+    val periods: List<Period>,
+    /** Relapses in each of the 24 hours of the day, from midnight. */
+    val byHour: List<Int>,
+    /** Relapses on each day of the week, from Monday. */
+    val byWeekday: List<Int>,
+    /** The marked triggers only, the most frequent first. */
+    val triggers: List<TriggerCount>,
+    /** Relapses by the full days that the period they ended has lasted, in growing order of days. */
+    val byStreakDay: Map<Long, Int>,
+    val urges: Int,
+    val urgesResisted: Int,
+    val urgesRelapsed: Int,
+) {
+    val relapses get() = periods.size - 1
+}
+
+/** Hours and days of the week are those of the calendar in [zone]. */
+fun distributions(history: History, now: Instant, zone: ZoneId): Distributions {
+    val relapses = history.entries.filterIsInstance<HistoryEntry.OfRelapse>()
+    val urges = history.entries.filterIsInstance<HistoryEntry.OfUrge>()
+    val times = relapses.map { it.at }
+    val periods = periods(history.startAt, times)
+    val local = times.map { it.atZone(zone) }
+    val hours = local.groupingBy { it.hour }.eachCount()
+    val weekdays = local.groupingBy { it.dayOfWeek.value }.eachCount()
+    val outcomes = urges.map { urgeOutcome(it.at, times, now) }
+    return Distributions(
+        periods = periods,
+        byHour = List(24) { hours[it] ?: 0 },
+        byWeekday = List(7) { weekdays[it + 1] ?: 0 },
+        // The sort is stable, so equal counts keep the order of the list of triggers.
+        triggers = history.triggers
+            .map { trigger -> TriggerCount(trigger, relapses.count { trigger.id in it.triggerIds }) }
+            .filter { it.relapses > 0 }
+            .sortedByDescending { it.relapses },
+        byStreakDay = periods.filter { it.end != null }
+            .groupingBy { it.duration(now).toDays() }
+            .eachCount()
+            .toSortedMap(),
+        urges = urges.size,
+        urgesResisted = outcomes.count { it == UrgeOutcome.RESISTED },
+        urgesRelapsed = outcomes.count { it == UrgeOutcome.RELAPSED },
     )
 }

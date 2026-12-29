@@ -226,4 +226,27 @@
     <string name="csv_type">невідомий тип вправи</string>
     <string name="csv_other_type">вправа з такою назвою має інший тип</string>
     <string name="csv_values">неправильна вага, повторення чи секунди</string>
+    <string name="insights">Висновки</string>
+    <string name="insights_after">Висновки з\'являться після 5 зривів. Зараз %1$d</string>
+    <string name="insight_trigger">Найчастіше: %1$s, %2$d з %3$d</string>
+    <string name="insight_hours">Час %1$s: %2$d з %3$d</string>
+    <string name="insight_risky_hours">Найризикованіший час: %1$s, %2$d з %3$d</string>
+    <string name="insight_day">%1$s: %2$d з %3$d</string>
+    <string name="insight_risky_day">Найризикованіший день streak: %1$s, %2$d з %3$d</string>
+    <string name="insight_first_day">у першу добу</string>
+    <plurals name="insight_after_days">
+        <item quantity="one">після %1$d повної доби</item>
+        <item quantity="few">після %1$d повних діб</item>
+        <item quantity="many">після %1$d повних діб</item>
+        <item quantity="other">після %1$d повної доби</item>
+    </plurals>
+    <string name="chart_periods">Періоди, дні</string>
+    <string name="chart_hours">Зриви за годиною доби</string>
+    <string name="chart_weekdays">Зриви за днем тижня</string>
+    <string name="chart_streak_days">Повні доби до зриву</string>
+    <string name="chart_urges">Потяги</string>
+    <string name="chart_needs_relapse">Потрібен хоча б один зрив</string>
+    <string name="chart_needs_trigger">Познач тригер у зриві</string>
+    <string name="chart_needs_urge">Потрібен хоча б один потяг</string>
+    <string name="chart_most">Найбільше: %1$s, %2$s</string>
 </resources>
