@@ -35,7 +35,10 @@ data class AddSetData(
     val last: WorkoutSet?,
     /** Newest first. */
     val today: List<WorkoutSet>,
-)
+) {
+    /** Only an own exercise without sets can be changed. */
+    val editable get() = exercise.isCustom && last == null
+}
 
 class AddSetViewModel(
     private val repository: SportRepository,
@@ -57,6 +60,19 @@ class AddSetViewModel(
         private set
 
     private var unblock: Job? = null
+
+    private var editing = false
+
+    fun edit() {
+        editing = true
+    }
+
+    /** "Save" in the editor is where "Add set" appears, so a double tap there must add nothing. */
+    fun onStart() {
+        if (!editing) return
+        editing = false
+        ignoreTaps()
+    }
 
     fun add(exercise: Exercise, texts: Map<SetField, CharSequence>) {
         if (justAdded) return

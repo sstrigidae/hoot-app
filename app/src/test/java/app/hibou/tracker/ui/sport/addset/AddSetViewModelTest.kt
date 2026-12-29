@@ -80,10 +80,34 @@ class AddSetViewModelTest {
     }
 
     @Test
+    fun tapsAreIgnoredOnlyWhenTheScreenStartsAfterAnEdit() {
+        viewModel.onStart()
+        assertFalse(viewModel.justAdded)
+
+        viewModel.edit()
+        viewModel.onStart()
+        assertTrue(viewModel.justAdded)
+
+        passMillis(500)
+        viewModel.onStart()
+        assertFalse(viewModel.justAdded)
+    }
+
+    @Test
     fun valuesThatCannotBeSavedAreIgnored() {
         viewModel.add(exercise, mapOf(SetField.REPS to "0"))
 
         assertFalse(viewModel.justAdded)
         assertEquals(emptyList<WorkoutSet>(), saved(0))
+    }
+
+    @Test
+    fun onlyAnOwnExerciseWithoutSetsIsEditable() {
+        val own = exercise.copy(id = "custom:sample")
+        val set = WorkoutSet(exerciseId = own.id, at = at, reps = 5)
+
+        assertTrue(AddSetData(own, null, emptyList()).editable)
+        assertFalse(AddSetData(own, set, emptyList()).editable)
+        assertFalse(AddSetData(exercise, null, emptyList()).editable)
     }
 }

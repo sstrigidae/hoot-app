@@ -43,12 +43,18 @@ class EditSetViewModel(private val repository: SportRepository) : ViewModel() {
         viewModelScope.launch { repository.deleteSet(set) }
     }
 
+    /** The undo lives only on the screen of the deletion. */
+    fun forget() {
+        deleted = null
+        undoTimeout?.cancel()
+    }
+
     fun undo() {
         val set = deleted ?: return
         deleted = null
         undoTimeout?.cancel()
         // With its old id, so the restored set is the same in every way.
-        viewModelScope.launch { repository.addSet(set) }
+        viewModelScope.launch { repository.restoreSet(set) }
     }
 
     companion object {

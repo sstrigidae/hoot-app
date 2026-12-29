@@ -99,6 +99,59 @@ class SportRepositoryTest {
     }
 
     @Test
+    fun customExerciseWithoutSetsIsChanged() = runBlocking {
+        val id = repository.addCustomExercise(
+            "Sample pull",
+            ExerciseType.BODYWEIGHT_REPS,
+            mapOf(MuscleZone.LATS to Involvement.PRIMARY, MuscleZone.BICEPS to Involvement.SECONDARY),
+        )
+        val zones = mapOf(MuscleZone.LATS to Involvement.MINOR, MuscleZone.CORE to Involvement.PRIMARY)
+
+        assertTrue(repository.updateCustomExercise(id, "Sample hang", ExerciseType.HOLD, zones))
+
+        assertEquals(
+            listOf(Exercise(id, "Sample hang", "Sample hang", ExerciseType.HOLD, zones)),
+            repository.customExercises.first(),
+        )
+    }
+
+    @Test
+    fun customExerciseWithSetsIsNotChangedUntilTheyAreAllDeleted() = runBlocking {
+        val zones = mapOf(MuscleZone.LATS to Involvement.PRIMARY)
+        val id = repository.addCustomExercise("Sample pull", ExerciseType.BODYWEIGHT_REPS, zones)
+        val before = repository.customExercises.first()
+        val set = WorkoutSet(exerciseId = id, at = at, reps = 5)
+        val added = set.copy(id = repository.addSet(set))
+        val newZones = mapOf(MuscleZone.CORE to Involvement.PRIMARY)
+
+        assertFalse(repository.updateCustomExercise(id, "Sample hang", ExerciseType.HOLD, newZones))
+        assertEquals(before, repository.customExercises.first())
+        assertEquals(listOf(added), repository.sets.first())
+
+        repository.deleteSet(added)
+
+        assertTrue(repository.updateCustomExercise(id, "Sample hang", ExerciseType.HOLD, newZones))
+        assertEquals("Sample hang", repository.customExercises.first().single().nameEn)
+    }
+
+    @Test
+    fun deletedSetIsNotRestoredAfterTheTypeNoLongerFitsIt() = runBlocking {
+        val zones = mapOf(MuscleZone.CORE to Involvement.PRIMARY)
+        val id = repository.addCustomExercise("Sample hold", ExerciseType.HOLD, zones)
+        val set = WorkoutSet(exerciseId = id, at = at, seconds = 30)
+        val added = set.copy(id = repository.addSet(set))
+        repository.deleteSet(added)
+
+        repository.updateCustomExercise(id, "Sample pull", ExerciseType.BODYWEIGHT_REPS, zones)
+        repository.restoreSet(added)
+        assertEquals(emptyList<WorkoutSet>(), repository.sets.first())
+
+        repository.updateCustomExercise(id, "Sample hold", ExerciseType.HOLD, zones)
+        repository.restoreSet(added)
+        assertEquals(listOf(added), repository.sets.first())
+    }
+
+    @Test
     fun catalogAndCustomExercisesAreMerged() = runBlocking {
         val zones = mapOf(MuscleZone.LATS to Involvement.PRIMARY)
         val id = repository.addCustomExercise("Sample pull", ExerciseType.BODYWEIGHT_REPS, zones)

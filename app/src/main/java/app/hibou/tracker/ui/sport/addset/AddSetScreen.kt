@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
@@ -71,6 +72,7 @@ import java.util.Date
 @Composable
 fun AddSetScreen(
     onBack: () -> Unit,
+    onEdit: (exerciseId: String) -> Unit,
     viewModel: AddSetViewModel = viewModel(factory = AddSetViewModel.Factory),
     editViewModel: EditSetViewModel = viewModel(factory = EditSetViewModel.Factory),
 ) {
@@ -78,6 +80,10 @@ fun AddSetScreen(
     val locale = LocalConfiguration.current.locales[0]
     val separator = DecimalFormatSymbols.getInstance(locale).decimalSeparator
     var editedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    LifecycleStartEffect(viewModel) {
+        viewModel.onStart()
+        onStopOrDispose {}
+    }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(
@@ -89,9 +95,21 @@ fun AddSetScreen(
             }
             Text(
                 data?.exercise?.name(locale.language).orEmpty(),
-                Modifier.padding(start = 4.dp).semantics { heading() },
+                Modifier.weight(1f).padding(start = 4.dp).semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
             )
+            data?.takeIf { it.editable }?.let {
+                IconButton(
+                    onClick = {
+                        // A set brought back after the type is changed would not fit the exercise.
+                        editViewModel.forget()
+                        viewModel.edit()
+                        onEdit(it.exercise.id)
+                    },
+                ) {
+                    Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.edit_exercise))
+                }
+            }
         }
 
         val loaded = data ?: return@Column

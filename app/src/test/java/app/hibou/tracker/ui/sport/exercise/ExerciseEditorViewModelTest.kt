@@ -43,12 +43,16 @@ class ExerciseEditorViewModelTest {
         withTimeout(5_000) { repository.customExercises.first { it.isNotEmpty() } }
     }
 
-    private fun savedId(): String {
+    private fun await(done: () -> Boolean) {
         val deadline = System.currentTimeMillis() + 5_000
-        while (viewModel.savedId == null && System.currentTimeMillis() < deadline) {
+        while (!done() && System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(10)
         }
+    }
+
+    private fun savedId(): String {
+        await { viewModel.savedId != null }
         return checkNotNull(viewModel.savedId)
     }
 
@@ -77,6 +81,23 @@ class ExerciseEditorViewModelTest {
         val intensity = zoneIntensity(exercises, repository.sets.first(), 7, at, ZoneOffset.UTC)
         assertEquals(1f, intensity[MuscleZone.LATS])
         assertEquals(0.5f, intensity[MuscleZone.BICEPS])
+    }
+
+    @Test
+    fun editorStartsFromTheExerciseAndChangesIt() {
+        val id = runBlocking { repository.addCustomExercise("Sample pull", ExerciseType.HOLD, zones) }
+        val editor = ExerciseEditorViewModel(repository, "", id)
+        await { editor.initial != null }
+        assertEquals(ExerciseDraft("Sample pull", ExerciseType.HOLD, zones), editor.initial)
+
+        editor.save(" Sample hang ", ExerciseType.BODYWEIGHT_REPS, zones)
+        await { editor.savedId != null }
+
+        assertEquals(id, editor.savedId)
+        assertEquals(
+            listOf(Exercise(id, "Sample hang", "Sample hang", ExerciseType.BODYWEIGHT_REPS, zones)),
+            saved(),
+        )
     }
 
     @Test

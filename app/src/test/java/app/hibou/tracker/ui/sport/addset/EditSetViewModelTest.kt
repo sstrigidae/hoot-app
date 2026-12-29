@@ -106,6 +106,20 @@ class EditSetViewModelTest {
     }
 
     @Test
+    fun undoIsGoneAfterLeavingTheScreen() {
+        val set = add(WorkoutSet(exerciseId = "sample", at = at, seconds = 30))
+
+        viewModel.delete(set)
+        awaitSets(emptyList())
+        viewModel.forget()
+        viewModel.undo()
+        passMillis(0)
+
+        assertNull(viewModel.deleted)
+        assertEquals(emptyList<WorkoutSet>(), runBlocking { repository.sets.first() })
+    }
+
+    @Test
     fun aSecondDeletionGetsItsOwnFiveSeconds() {
         val first = add(WorkoutSet(exerciseId = "sample", at = at, seconds = 20))
         val second = add(WorkoutSet(exerciseId = "sample", at = at.plusSeconds(60), seconds = 30))

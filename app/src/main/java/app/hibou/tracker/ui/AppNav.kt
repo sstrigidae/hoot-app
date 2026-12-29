@@ -58,6 +58,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.settings.CustomExercisesScreen
+import app.hibou.tracker.ui.settings.SettingsScreen
 import app.hibou.tracker.ui.sport.addset.AddSetScreen
 import app.hibou.tracker.ui.sport.addset.EXERCISE_ID
 import app.hibou.tracker.ui.sport.addset.ExercisePickerScreen
@@ -78,6 +80,8 @@ private const val SETTINGS = "settings"
 private const val PICKER = "picker"
 private const val ADD_SET = "set/{$EXERCISE_ID}"
 private const val NEW_EXERCISE = "exercise/new?$EXERCISE_NAME={$EXERCISE_NAME}"
+private const val EDIT_EXERCISE = "exercise/edit/{$EXERCISE_ID}"
+private const val CUSTOM_EXERCISES = "settings/exercises"
 
 @Composable
 fun AppNav() {
@@ -86,6 +90,9 @@ fun AppNav() {
     val currentTab = Tab.entries.find { it.route == entry?.destination?.route }
     val openSettings = { navController.navigate(SETTINGS) { launchSingleTop = true } }
     val openSet = { id: String -> navController.navigate("set/${Uri.encode(id)}") { launchSingleTop = true } }
+    val editExercise = { id: String ->
+        navController.navigate("exercise/edit/${Uri.encode(id)}") { launchSingleTop = true }
+    }
     var barHeight by rememberSaveable { mutableIntStateOf(0) }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -133,13 +140,28 @@ fun AppNav() {
                     )
                 }
                 screen(ADD_SET) {
-                    AddSetScreen(onBack = { navController.popBackStack(ADD_SET, inclusive = true) })
+                    AddSetScreen(
+                        onBack = { navController.popBackStack(ADD_SET, inclusive = true) },
+                        onEdit = editExercise,
+                    )
+                }
+                screen(EDIT_EXERCISE) {
+                    val close: () -> Unit = { navController.popBackStack(EDIT_EXERCISE, inclusive = true) }
+                    ExerciseEditorScreen(onBack = close, onSaved = { close() })
                 }
                 screen(SETTINGS) {
-                    EmptyScreen(
-                        R.string.settings,
+                    SettingsScreen(
                         // Unlike a plain pop, this does nothing on a second tap during the transition.
                         onBack = { navController.popBackStack(SETTINGS, inclusive = true) },
+                        onCustomExercises = {
+                            navController.navigate(CUSTOM_EXERCISES) { launchSingleTop = true }
+                        },
+                    )
+                }
+                screen(CUSTOM_EXERCISES) {
+                    CustomExercisesScreen(
+                        onBack = { navController.popBackStack(CUSTOM_EXERCISES, inclusive = true) },
+                        onEdit = editExercise,
                     )
                 }
             }
@@ -215,24 +237,12 @@ private fun ButtonLabel(label: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EmptyScreen(
-    @StringRes title: Int,
-    onBack: (() -> Unit)? = null,
-    actions: @Composable () -> Unit = {},
-) {
+private fun EmptyScreen(@StringRes title: Int, actions: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = {
-                // TopAppBar insets a title by 16 dp; without a back button the text edge is 20 dp.
-                val extraStart = if (onBack == null) 4.dp else 0.dp
-                Text(stringResource(title), Modifier.padding(start = extraStart))
-            },
-            navigationIcon = {
-                if (onBack != null) {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
-                    }
-                }
+                // TopAppBar insets a title by 16 dp; the text edge is 20 dp.
+                Text(stringResource(title), Modifier.padding(start = 4.dp))
             },
             actions = { actions() },
         )

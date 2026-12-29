@@ -76,3 +76,10 @@ fun typedSet(exercise: Exercise, texts: Map<SetField, CharSequence>, at: Instant
         seconds = values[SetField.SECONDS]?.toInt(),
     )
 }
+
+/** Whether the values of a saved set are those an exercise of [type] records. */
+fun WorkoutSet.fits(type: ExerciseType) = when (type) {
+    ExerciseType.WEIGHT_REPS -> weightKg != null && reps != null && seconds == null
+    ExerciseType.BODYWEIGHT_REPS -> reps != null && seconds == null
+    ExerciseType.HOLD -> seconds != null && reps == null
+}

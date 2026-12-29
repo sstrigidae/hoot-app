@@ -15,14 +15,41 @@ import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.canSave
+import app.hibou.tracker.ui.sport.addset.EXERCISE_ID
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 internal const val EXERCISE_NAME = "name"
 
+/** What the editor shows before anything is changed. */
+data class ExerciseDraft(
+    val name: String,
+    val type: ExerciseType = ExerciseType.WEIGHT_REPS,
+    val zones: Map<MuscleZone, Involvement> = emptyMap(),
+)
+
 class ExerciseEditorViewModel(
     private val repository: SportRepository,
-    val initialName: String,
+    initialName: String,
+    /** The exercise that is edited, or null for a new one. */
+    private val exerciseId: String? = null,
 ) : ViewModel() {
+    val isNew = exerciseId == null
+
+    /** Null while the edited exercise is being read. */
+    var initial by mutableStateOf(if (isNew) ExerciseDraft(initialName) else null)
+        private set
+
+    init {
+        if (exerciseId != null) {
+            viewModelScope.launch {
+                initial = repository.customExercises.first()
+                    .find { it.id == exerciseId }
+                    ?.let { ExerciseDraft(it.nameEn, it.type, it.zones) }
+            }
+        }
+    }
+
     /** Set once the exercise is in the database. */
     var savedId by mutableStateOf<String?>(null)
         private set
@@ -32,15 +59,25 @@ class ExerciseEditorViewModel(
     fun save(name: String, type: ExerciseType, zones: Map<MuscleZone, Involvement>) {
         if (saving || !canSave(name, zones)) return
         saving = true
-        viewModelScope.launch { savedId = repository.addCustomExercise(name.trim(), type, zones) }
+        viewModelScope.launch {
+            savedId = if (exerciseId == null) {
+                repository.addCustomExercise(name.trim(), type, zones)
+            } else {
+                // A refused change is not offered by any screen; the editor just closes then.
+                repository.updateCustomExercise(exerciseId, name.trim(), type, zones)
+                exerciseId
+            }
+        }
     }
 
     companion object {
         val Factory = viewModelFactory {
             initializer {
+                val arguments = createSavedStateHandle()
                 ExerciseEditorViewModel(
                     (this[APPLICATION_KEY] as App).container.sportRepository,
-                    createSavedStateHandle().get<String>(EXERCISE_NAME).orEmpty(),
+                    arguments.get<String>(EXERCISE_NAME).orEmpty(),
+                    arguments[EXERCISE_ID],
                 )
             }
         }

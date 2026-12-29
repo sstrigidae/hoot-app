@@ -5,11 +5,13 @@ import app.hibou.tracker.data.db.CustomExerciseEntity
 import app.hibou.tracker.data.db.CustomExerciseZoneEntity
 import app.hibou.tracker.data.db.SportDao
 import app.hibou.tracker.data.db.WorkoutSetEntity
+import app.hibou.tracker.domain.sport.CUSTOM_PREFIX
 import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.WorkoutSet
+import app.hibou.tracker.domain.sport.fits
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -40,18 +42,31 @@ class SportRepository(
 
     suspend fun addSet(set: WorkoutSet): Long = dao.insertSet(set.toEntity())
 
+    /** Puts a deleted set back, unless its own exercise has got another type that it does not fit. */
+    suspend fun restoreSet(set: WorkoutSet) =
+        // A catalog exercise has no own type here and never changes it.
+        dao.insertSetIf(set.toEntity()) { type -> type == null || set.fits(type) }
+
     suspend fun updateSet(set: WorkoutSet) = dao.updateSet(set.toEntity())
 
     suspend fun deleteSet(set: WorkoutSet) = dao.deleteSet(set.toEntity())
 
     suspend fun addCustomExercise(name: String, type: ExerciseType, zones: Map<MuscleZone, Involvement>): String {
-        val id = "custom:${UUID.randomUUID()}"
-        dao.insertExerciseWithZones(
-            CustomExerciseEntity(id, name, type),
-            zones.map { (zone, level) -> CustomExerciseZoneEntity(id, zone, level) },
-        )
+        val id = "$CUSTOM_PREFIX${UUID.randomUUID()}"
+        dao.insertExerciseWithZones(CustomExerciseEntity(id, name, type), zones.toEntities(id))
         return id
     }
+
+    /** Returns false and changes nothing if the exercise has sets: they were recorded for the old one. */
+    suspend fun updateCustomExercise(
+        id: String,
+        name: String,
+        type: ExerciseType,
+        zones: Map<MuscleZone, Involvement>,
+    ): Boolean = dao.updateExerciseWithoutSets(CustomExerciseEntity(id, name, type), zones.toEntities(id))
+
+    private fun Map<MuscleZone, Involvement>.toEntities(id: String) =
+        map { (zone, level) -> CustomExerciseZoneEntity(id, zone, level) }
 
     private fun WorkoutSet.toEntity() = WorkoutSetEntity(id, exerciseId, at, weightKg, reps, seconds)
 }

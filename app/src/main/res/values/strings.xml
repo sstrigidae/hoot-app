@@ -69,6 +69,9 @@
     <string name="discard">Discard</string>
     <string name="stay">Stay</string>
     <string name="create_named">Create “%1$s”</string>
+    <string name="custom_exercises">Custom exercises</string>
+    <string name="no_custom_exercises">No custom exercises</string>
+    <string name="edit_exercise">Edit exercise</string>
     <plurals name="days_value">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>

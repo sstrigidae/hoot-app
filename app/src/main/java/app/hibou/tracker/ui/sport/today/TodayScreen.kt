@@ -1,5 +1,6 @@
 package app.hibou.tracker.ui.sport.today
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,6 +81,13 @@ fun TodayScreen(
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose {}
+    }
+    // Every way off this screen ends the undo; a rotation does not.
+    val activity = LocalActivity.current
+    DisposableEffect(editViewModel) {
+        onDispose {
+            if (activity?.isChangingConfigurations != true) editViewModel.forget()
+        }
     }
 
     Column(Modifier.fillMaxSize()) {

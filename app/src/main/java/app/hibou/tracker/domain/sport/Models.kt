@@ -11,6 +11,8 @@ enum class Involvement(val weight: Double) { PRIMARY(1.0), SECONDARY(0.5), MINOR
 
 enum class ExerciseType { WEIGHT_REPS, BODYWEIGHT_REPS, HOLD }
 
+const val CUSTOM_PREFIX = "custom:"
+
 data class Exercise(
     val id: String,
     val nameUk: String,
@@ -18,6 +20,8 @@ data class Exercise(
     val type: ExerciseType,
     val zones: Map<MuscleZone, Involvement>,
 ) {
+    val isCustom get() = id.startsWith(CUSTOM_PREFIX)
+
     fun name(language: String) = if (language == "uk") nameUk else nameEn
 }
 

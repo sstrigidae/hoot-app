@@ -73,13 +73,14 @@ fun ExerciseEditorScreen(
     onSaved: (exerciseId: String) -> Unit,
     viewModel: ExerciseEditorViewModel = viewModel(factory = ExerciseEditorViewModel.Factory),
 ) {
-    var name by rememberSaveable { mutableStateOf(viewModel.initialName) }
-    var type by rememberSaveable { mutableStateOf(ExerciseType.WEIGHT_REPS) }
-    var zones by rememberSaveable { mutableStateOf(emptyMap<MuscleZone, Involvement>()) }
+    val initial = viewModel.initial ?: return
+    var name by rememberSaveable { mutableStateOf(initial.name) }
+    var type by rememberSaveable { mutableStateOf(initial.type) }
+    var zones by rememberSaveable { mutableStateOf(initial.zones) }
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     // A name filled in from the search is not a change yet.
-    val changed = name != viewModel.initialName || type != ExerciseType.WEIGHT_REPS || zones.isNotEmpty()
+    val changed = ExerciseDraft(name, type, zones) != initial
     val leave = {
         focusManager.clearFocus()
         if (changed) askDiscard = true else onBack()
@@ -97,7 +98,7 @@ fun ExerciseEditorScreen(
                 Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
             }
             Text(
-                stringResource(R.string.new_exercise),
+                stringResource(if (viewModel.isNew) R.string.new_exercise else R.string.edit_exercise),
                 Modifier.padding(start = 4.dp).semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
             )
