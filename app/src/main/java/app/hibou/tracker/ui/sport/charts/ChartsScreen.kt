@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.MuscleZone
+import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.BarChart
 import app.hibou.tracker.ui.common.ChartBar
 import app.hibou.tracker.ui.sport.weightText
@@ -59,19 +59,7 @@ fun ChartsScreen(
     val locale = LocalConfiguration.current.locales[0]
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(
-            modifier = Modifier.heightIn(min = 56.dp).padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
-            }
-            Text(
-                stringResource(R.string.charts),
-                Modifier.weight(1f).padding(start = 4.dp).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
-        }
+        BackBar(stringResource(R.string.charts), onBack)
 
         val loaded = data ?: return@Column
         Column(

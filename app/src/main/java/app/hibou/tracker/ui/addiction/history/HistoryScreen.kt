@@ -40,9 +40,9 @@ import app.hibou.tracker.domain.addiction.Trigger
 import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.ui.addiction.home.hoursMinutes
 import app.hibou.tracker.ui.addiction.triggerLabel
+import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.UndoSnackbar
 import app.hibou.tracker.ui.common.momentText
-import app.hibou.tracker.ui.sport.calendar.ScreenHeader
 import java.time.Duration
 
 @Composable
@@ -64,7 +64,7 @@ fun HistoryScreen(
     val triggers = history?.triggers.orEmpty()
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        ScreenHeader(stringResource(R.string.history), onBack)
+        BackBar(stringResource(R.string.history), onBack)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (history != null && entries.isEmpty()) {
                 Text(
@@ -143,7 +143,7 @@ private fun RelapseRow(
         ) {
             Text(momentText(LocalContext.current, entry.at), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.period_length, periodText(entry.period)), color = muted)
-            if (names.isNotEmpty()) Text(names.joinToString(", "))
+            if (names.isNotEmpty()) Text(names.joinToString(", "), color = muted)
             entry.relapse.note?.let {
                 Text(it, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }

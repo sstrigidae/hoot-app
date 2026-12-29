@@ -14,6 +14,8 @@ data class ExtraColors(
     val zoneIdle: Color,
     val heatLow: Color,
     val heatHigh: Color,
+    /** The background of a bottom panel that holds cards. */
+    val sheet: Color,
 )
 
 internal val LightColors = colors(
@@ -48,6 +50,7 @@ internal val LightExtraColors = ExtraColors(
     zoneIdle = Color(0xFFF0D5D2),
     heatLow = Color(0xFFFE8F5B),
     heatHigh = Color(0xFFC1001E),
+    sheet = Color(0xFFFEF6F5),
 )
 
 internal val DarkExtraColors = ExtraColors(
@@ -56,6 +59,7 @@ internal val DarkExtraColors = ExtraColors(
     zoneIdle = Color(0xFFCABEBC),
     heatLow = Color(0xFFEC794A),
     heatHigh = Color(0xFFC8041C),
+    sheet = Color(0xFF171413),
 )
 
 // Also sets roles the design does not name, to keep default purple out of common components.
@@ -88,7 +92,7 @@ private fun colors(
     onBackground = ink,
     surface = background,
     onSurface = ink,
-    surfaceVariant = surface,
+    surfaceVariant = background,
     onSurfaceVariant = muted,
     surfaceTint = primary,
     inverseSurface = ink,

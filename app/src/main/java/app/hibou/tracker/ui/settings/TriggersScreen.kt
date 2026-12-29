@@ -16,11 +16,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,6 +50,11 @@ import app.hibou.tracker.domain.addiction.Trigger
 import app.hibou.tracker.domain.addiction.TriggerNameError
 import app.hibou.tracker.ui.addiction.builtinTriggerNames
 import app.hibou.tracker.ui.addiction.triggerLabel
+import app.hibou.tracker.ui.common.BackBar
+import app.hibou.tracker.ui.common.PrimaryButton
+import app.hibou.tracker.ui.common.bottomFade
+import app.hibou.tracker.ui.common.groupShape
+import app.hibou.tracker.ui.theme.LocalExtraColors
 
 /** Stands for a new trigger; the ids in the database start at 1. */
 private const val NEW = 0L
@@ -83,8 +86,8 @@ fun TriggersScreen(
                 .fillMaxSize(),
         ) {
             LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                modifier = Modifier.weight(1f).bottomFade(),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
             ) {
                 itemsIndexed(loaded, key = { _, trigger -> trigger.id }) { index, trigger ->
                     val label = triggerLabel(trigger)
@@ -98,13 +101,11 @@ fun TriggersScreen(
                     )
                 }
             }
-            Button(
+            PrimaryButton(
                 onClick = { edit(NEW, "") },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)
-                    .heightIn(min = 72.dp),
-                shape = MaterialTheme.shapes.extraLarge,
+                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             ) {
                 Text(stringResource(R.string.add_trigger), textAlign = TextAlign.Center)
             }
@@ -135,11 +136,9 @@ private fun TriggerRow(
     onRename: () -> Unit,
     onHidden: (Boolean) -> Unit,
 ) {
-    val top = if (first) 24.dp else 8.dp
-    val bottom = if (last) 24.dp else 8.dp
     Surface(
         modifier = Modifier.fillMaxWidth().padding(bottom = 3.dp),
-        shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom),
+        shape = groupShape(first, last),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -179,7 +178,7 @@ private fun NameSheet(
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = LocalExtraColors.current.sheet,
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             OutlinedTextField(
@@ -196,11 +195,10 @@ private fun NameSheet(
                 ),
                 keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) onSave() }),
             )
-            Button(
+            PrimaryButton(
                 onClick = onSave,
                 enabled = name.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().padding(12.dp).heightIn(min = 72.dp),
-                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
             ) {
                 Text(stringResource(R.string.save), textAlign = TextAlign.Center)
             }

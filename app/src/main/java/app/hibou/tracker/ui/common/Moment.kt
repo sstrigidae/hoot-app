@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerLayoutType
 import androidx.compose.material3.rememberDatePickerState
@@ -38,9 +37,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
 import java.util.Date
 
 /** The date with the year and the time, in 12 or 24 hours as the phone is set. */
@@ -123,14 +122,14 @@ fun MomentPicker(initial: Instant, onPick: (Instant) -> Unit, onDismiss: () -> U
     val time = rememberTimePickerState(local.hour, local.minute)
     var dateChosen by rememberSaveable { mutableStateOf(false) }
     val cancel: @Composable () -> Unit = {
-        TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        AppTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
     }
 
     if (!dateChosen) {
         DatePickerDialog(
             onDismissRequest = onDismiss,
             confirmButton = {
-                TextButton(onClick = { dateChosen = true }, enabled = date.selectedDateMillis != null) {
+                AppTextButton(onClick = { dateChosen = true }, enabled = date.selectedDateMillis != null) {
                     Text(stringResource(android.R.string.ok))
                 }
             },
@@ -142,7 +141,7 @@ fun MomentPicker(initial: Instant, onPick: (Instant) -> Unit, onDismiss: () -> U
         AlertDialog(
             onDismissRequest = onDismiss,
             confirmButton = {
-                TextButton(
+                AppTextButton(
                     onClick = {
                         date.selectedDateMillis?.let {
                             onPick(pickedMoment(it, time.hour, time.minute, ZoneId.systemDefault()))

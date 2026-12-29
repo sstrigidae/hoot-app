@@ -20,15 +20,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,8 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -52,6 +48,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.data.settings.WEEKLY_GOAL_RANGE
+import app.hibou.tracker.ui.common.BackBar
+import app.hibou.tracker.ui.common.groupShape
 import app.hibou.tracker.ui.lock.isDeviceSecure
 
 @Composable
@@ -74,36 +72,39 @@ fun SettingsScreen(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                 )
                 .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             lockEnabled?.let { LockCard(it, viewModel::setLockEnabled) }
             weeklyGoal?.let { WeeklyGoalCard(it, viewModel::changeWeeklyGoal) }
-            RowCard(R.string.custom_exercises, onClick = onCustomExercises)
-            RowCard(R.string.addictions, onClick = onAddictions)
-            RowCard(R.string.data, onClick = onData)
+            val middle = groupShape(first = false, last = false)
+            RowCard(R.string.custom_exercises, shape = middle, onClick = onCustomExercises)
+            RowCard(R.string.addictions, shape = middle, onClick = onAddictions)
+            RowCard(R.string.data, shape = groupShape(first = false, last = true), onClick = onData)
         }
     }
 }
 
-/** A full width card that is one button. */
+/** A full width row of a group that is one button. */
 @Composable
 internal fun RowCard(
     @StringRes title: Int,
     enabled: Boolean = true,
     trailing: @Composable () -> Unit = {},
+    shape: Shape = groupShape(first = true, last = true),
     onClick: () -> Unit,
-) = RowCard(stringResource(title), enabled, trailing, onClick)
+) = RowCard(stringResource(title), enabled, trailing, shape, onClick)
 
 @Composable
 internal fun RowCard(
     title: String,
     enabled: Boolean = true,
     trailing: @Composable () -> Unit = {},
+    shape: Shape = groupShape(first = true, last = true),
     onClick: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
@@ -135,7 +136,7 @@ private fun LockCard(enabled: Boolean, onChange: (Boolean) -> Unit) {
     val checked = enabled && deviceSecure
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = groupShape(first = true, last = false),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
@@ -165,7 +166,7 @@ private fun LockCard(enabled: Boolean, onChange: (Boolean) -> Unit) {
 private fun WeeklyGoalCard(days: Int, onChange: (Int) -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = groupShape(first = false, last = false),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -199,18 +200,4 @@ private fun StepButton(label: String, @StringRes description: Int, enabled: Bool
     ) {
         Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
     }
-}
-
-/** The top bar of a screen with a way back. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun BackBar(@StringRes title: Int, onBack: () -> Unit) {
-    TopAppBar(
-        title = { Text(stringResource(title)) },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
-            }
-        },
-    )
 }

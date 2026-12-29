@@ -28,7 +28,6 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -67,6 +66,7 @@ import app.hibou.tracker.domain.sport.categories
 import app.hibou.tracker.domain.sport.mainZones
 import app.hibou.tracker.domain.sport.search
 import app.hibou.tracker.domain.sport.searchWords
+import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.sport.MuscleMark
 import app.hibou.tracker.ui.sport.setValue
 import kotlin.math.min
@@ -211,7 +211,7 @@ fun ExercisePickerScreen(
                     }
                     item("create") {
                         val name = query.trim()
-                        TextButton(
+                        AppTextButton(
                             onClick = { create(name) },
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp),
                         ) {

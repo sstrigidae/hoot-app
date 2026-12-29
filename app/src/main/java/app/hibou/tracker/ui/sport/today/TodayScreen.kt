@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -39,16 +41,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -57,6 +63,7 @@ import app.hibou.tracker.domain.sport.DEFAULT_PERIOD
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.PERIODS
 import app.hibou.tracker.domain.sport.WorkoutSet
+import app.hibou.tracker.ui.common.groupShape
 import app.hibou.tracker.ui.sport.BodyMap
 import app.hibou.tracker.ui.sport.addset.EditSetSheet
 import app.hibou.tracker.ui.sport.addset.EditSetViewModel
@@ -255,6 +262,7 @@ private fun Periods(selected: Int, onSelect: (Int) -> Unit) {
     }
 }
 
+/** One set stays beside the name; more of them form a grid of equally wide chips under it. */
 @Composable
 private fun ExerciseRow(
     group: TodayExercise,
@@ -265,52 +273,76 @@ private fun ExerciseRow(
     onSet: (WorkoutSet) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val top = if (first) 24.dp else 8.dp
-    val bottom = if (last) 24.dp else 8.dp
     val seconds = stringResource(R.string.seconds_value)
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(bottom = if (last) 0.dp else 3.dp),
-        shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom),
-        color = colors.surfaceContainer,
-        contentColor = colors.onSurface,
-    ) {
-        FlowRow(
-            modifier = Modifier
-                .heightIn(min = 64.dp)
-                .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-            verticalArrangement = Arrangement.Center,
-            itemVerticalAlignment = Alignment.CenterVertically,
+    val values = group.sets.map { setValue(group.exercise.type, it, locale, seconds) }
+    val style = MaterialTheme.typography.titleMedium
+    val measurer = rememberTextMeasurer()
+    val widest = values.maxOf { measurer.measure(it, style, softWrap = false).size.width }
+    val chipWidth = with(LocalDensity.current) { max(64.dp, widest.toDp() + 24.dp) }
+
+    @Composable
+    fun Name(modifier: Modifier) {
+        Box(
+            modifier = modifier
+                .heightIn(min = 48.dp)
+                .then(
+                    if (onExercise == null) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(role = Role.Button) { onExercise(group.exercise.id) }
+                    },
+                )
+                .padding(start = 8.dp),
+            contentAlignment = Alignment.CenterStart,
         ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .widthIn(min = 128.dp)
-                    .heightIn(min = 48.dp)
-                    .then(
-                        if (onExercise == null) {
-                            Modifier
-                        } else {
-                            Modifier.clickable(role = Role.Button) { onExercise(group.exercise.id) }
-                        },
-                    ),
-                contentAlignment = Alignment.CenterStart,
+            Text(group.exercise.name(locale.language))
+        }
+    }
+
+    @Composable
+    fun Chips() {
+        group.sets.forEachIndexed { index, set ->
+            // The surface is 44 dp high and takes 48 dp as a touch target.
+            Surface(
+                onClick = { onSet(set) },
+                modifier = Modifier.width(chipWidth).semantics { role = Role.Button },
+                shape = CircleShape,
+                color = colors.background,
             ) {
-                Text(group.exercise.name(locale.language))
-            }
-            group.sets.forEach { set ->
                 Box(
-                    modifier = Modifier
-                        .widthIn(min = 48.dp)
-                        .heightIn(min = 48.dp)
-                        .clickable(role = Role.Button) { onSet(set) }
-                        .padding(horizontal = 10.dp),
+                    Modifier.heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        setValue(group.exercise.type, set, locale, seconds),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Text(values[index], style = style, textAlign = TextAlign.Center)
+                }
+            }
+        }
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(bottom = if (last) 0.dp else 3.dp),
+        shape = groupShape(first, last),
+        color = colors.surfaceContainer,
+    ) {
+        val padding = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
+        if (group.sets.size == 1) {
+            FlowRow(
+                modifier = Modifier.heightIn(min = 64.dp).then(padding),
+                verticalArrangement = Arrangement.Center,
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Name(Modifier.weight(1f).widthIn(min = 128.dp))
+                Chips()
+            }
+        } else {
+            Column(padding) {
+                Name(Modifier.fillMaxWidth())
+                FlowRow(
+                    Modifier.padding(bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Chips()
                 }
             }
         }

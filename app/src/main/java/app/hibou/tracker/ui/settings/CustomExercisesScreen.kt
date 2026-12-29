@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Surface
@@ -45,8 +44,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.alphabetical
-import java.util.Locale
+import app.hibou.tracker.ui.common.BackBar
+import app.hibou.tracker.ui.common.SnackbarShape
+import app.hibou.tracker.ui.common.groupShape
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 private const val DELETED_MILLIS = 5_000L
 
@@ -86,6 +88,7 @@ fun CustomExercisesScreen(
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                     .padding(horizontal = 12.dp, vertical = 8.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite },
+                shape = SnackbarShape,
                 containerColor = MaterialTheme.colorScheme.onSurface,
                 contentColor = MaterialTheme.colorScheme.surfaceContainer,
             ) {
@@ -126,11 +129,9 @@ private fun ExerciseList(
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bottom + 12.dp),
         ) {
             itemsIndexed(sorted, key = { _, exercise -> exercise.id }) { index, exercise ->
-                val top = if (index == 0) 24.dp else 8.dp
-                val end = if (index == sorted.lastIndex) 24.dp else 8.dp
                 Surface(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 3.dp),
-                    shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = end, bottomEnd = end),
+                    shape = groupShape(first = index == 0, last = index == sorted.lastIndex),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     Text(

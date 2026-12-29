@@ -1,6 +1,7 @@
 package app.hibou.tracker.ui.common
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -29,10 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import app.hibou.tracker.ui.theme.LocalExtraColors
 
-/** [text] is [value] as written above the bar, [label] is written below it. An [outlined] bar is not filled. */
+/** [text] is [value] as written above the bar, [label] is written below it. An [outlined] bar is only tinted. */
 data class ChartBar(val value: Float, val text: String, val label: String, val outlined: Boolean)
 
-/** Labelled bars from zero. A long row scrolls sideways and starts at its newest end. */
+/** Labelled bars from zero, the newest at the right edge. A long row scrolls sideways. */
 @Composable
 fun BarChart(bars: List<ChartBar>, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
@@ -54,6 +54,7 @@ fun BarChart(bars: List<ChartBar>, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth(),
         state = rememberLazyListState(initialFirstVisibleItemIndex = bars.lastIndex),
         contentPadding = PaddingValues(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.End,
     ) {
         items(bars.size) { index ->
             val bar = bars[index]
@@ -74,13 +75,11 @@ fun BarChart(bars: List<ChartBar>, modifier: Modifier = Modifier) {
                         val stroke = 2.dp.toPx()
                         // Half of the stroke lies outside the shape, so an outline is drawn smaller.
                         val inset = if (bar.outlined) stroke / 2 else 0f
-                        drawRoundRect(
-                            color = fill,
-                            topLeft = Offset((size.width - width) / 2 + inset, top + inset),
-                            size = Size(width - inset * 2, (height - inset * 2).coerceAtLeast(0f)),
-                            cornerRadius = CornerRadius(8.dp.toPx()),
-                            style = if (bar.outlined) Stroke(stroke) else Fill,
-                        )
+                        val topLeft = Offset((size.width - width) / 2 + inset, top + inset)
+                        val barSize = Size(width - inset * 2, (height - inset * 2).coerceAtLeast(0f))
+                        val corner = CornerRadius(8.dp.toPx())
+                        drawRoundRect(fill, topLeft, barSize, corner, alpha = if (bar.outlined) 0.25f else 1f)
+                        if (bar.outlined) drawRoundRect(fill, topLeft, barSize, corner, style = Stroke(stroke))
                     }
                     drawText(text, topLeft = Offset((size.width - text.size.width) / 2, top - gap - text.size.height))
                 }

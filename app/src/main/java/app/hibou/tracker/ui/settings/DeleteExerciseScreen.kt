@@ -14,11 +14,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,10 +34,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.common.AppTextButton
+import app.hibou.tracker.ui.common.BackBar
+import app.hibou.tracker.ui.common.PrimaryButton
 
 @Composable
 fun DeleteExerciseScreen(
@@ -94,7 +94,7 @@ fun DeleteExerciseScreen(
                     ),
                 )
             }
-            TextButton(
+            AppTextButton(
                 onClick = { viewModel.delete(typed) },
                 enabled = !viewModel.deleting && loaded.confirmedBy(typed),
                 modifier = Modifier
@@ -104,15 +104,13 @@ fun DeleteExerciseScreen(
             ) {
                 Text(stringResource(R.string.delete_forever))
             }
-            Button(
+            PrimaryButton(
                 onClick = onBack,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)
-                    .heightIn(min = 72.dp),
-                shape = MaterialTheme.shapes.extraLarge,
+                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             ) {
-                Text(stringResource(R.string.cancel), fontSize = 18.sp, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.cancel), textAlign = TextAlign.Center)
             }
         }
     }

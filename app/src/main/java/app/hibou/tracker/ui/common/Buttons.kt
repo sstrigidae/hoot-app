@@ -1,0 +1,67 @@
+package app.hibou.tracker.ui.common
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonElevation
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.hibou.tracker.ui.theme.LocalExtraColors
+
+/** The one look of the buttons that act on a whole screen; a [secondary] one is quieter. */
+@Composable
+internal fun PrimaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    secondary: Boolean = false,
+    minHeight: Dp = 64.dp,
+    elevation: ButtonElevation = ButtonDefaults.buttonElevation(),
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = minHeight),
+        enabled = enabled,
+        shape = RoundedCornerShape(28.dp),
+        colors = if (secondary) {
+            ButtonDefaults.buttonColors(
+                containerColor = colors.secondaryContainer,
+                contentColor = colors.onSecondaryContainer,
+            )
+        } else {
+            ButtonDefaults.buttonColors()
+        },
+        elevation = elevation,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontSize = 17.sp)) { content() }
+    }
+}
+
+/** A text button in the red that is readable on the dark background too. */
+@Composable
+internal fun AppTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    TextButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(contentColor = LocalExtraColors.current.progress),
+        content = content,
+    )
+}

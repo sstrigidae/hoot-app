@@ -21,7 +21,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,9 +65,12 @@ import app.hibou.tracker.domain.sport.stepped
 import app.hibou.tracker.domain.sport.toFieldText
 import app.hibou.tracker.domain.sport.typedSet
 import app.hibou.tracker.domain.sport.valueOf
+import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.Haptic
 import app.hibou.tracker.ui.common.NumberField
+import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.Step
+import app.hibou.tracker.ui.common.bottomFade
 import app.hibou.tracker.ui.common.perform
 import app.hibou.tracker.ui.common.stepHaptic
 import app.hibou.tracker.ui.sport.setValue
@@ -103,18 +105,7 @@ fun AddSetScreen(
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(
-            modifier = Modifier.heightIn(min = 56.dp).padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
-            }
-            Text(
-                data?.exercise?.name(locale.language).orEmpty(),
-                Modifier.weight(1f).padding(start = 4.dp).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
+        BackBar(data?.exercise?.name(locale.language).orEmpty(), onBack) {
             data?.let {
                 IconButton(
                     onClick = {
@@ -150,8 +141,9 @@ fun AddSetScreen(
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
+                    .bottomFade()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp),
+                    .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 inputs.forEach { (field, input) ->
@@ -164,7 +156,7 @@ fun AddSetScreen(
             UndoDelete(editViewModel, Modifier.align(Alignment.BottomCenter))
         }
 
-        Button(
+        PrimaryButton(
             onClick = {
                 viewModel.add(exercise, texts)
                 focusManager.clearFocus()
@@ -172,11 +164,9 @@ fun AddSetScreen(
             enabled = !viewModel.justAdded && typedSet(exercise, texts, Instant.EPOCH) != null,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)
-                .heightIn(min = 72.dp),
-            shape = MaterialTheme.shapes.extraLarge,
+                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         ) {
-            Text(stringResource(R.string.add_set), fontSize = 18.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.add_set), textAlign = TextAlign.Center)
         }
 
         loaded.today.find { it.id == editedId }?.let { set ->
@@ -241,7 +231,7 @@ private fun TodaySets(
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val timeFormat = remember(context, LocalConfiguration.current) { DateFormat.getTimeFormat(context) }
-    Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         sets.forEachIndexed { index, set ->
             val top = if (index == 0) 24.dp else 8.dp
             val bottom = if (index == sets.lastIndex) 24.dp else 8.dp

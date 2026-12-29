@@ -23,9 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -33,7 +30,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,17 +40,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.ExerciseType
@@ -62,6 +54,10 @@ import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.canSave
 import app.hibou.tracker.domain.sport.nextLevel
+import app.hibou.tracker.ui.common.AppTextButton
+import app.hibou.tracker.ui.common.BackBar
+import app.hibou.tracker.ui.common.PrimaryButton
+import app.hibou.tracker.ui.common.bottomFade
 import app.hibou.tracker.ui.sport.BodyFigures
 import app.hibou.tracker.ui.sport.addset.levelColor
 import app.hibou.tracker.ui.sport.names
@@ -91,25 +87,14 @@ fun ExerciseEditorScreen(
     LaunchedEffect(viewModel.savedId) { viewModel.savedId?.let(onSaved) }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(
-            modifier = Modifier.heightIn(min = 56.dp).padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = leave) {
-                Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
-            }
-            Text(
-                stringResource(if (viewModel.isNew) R.string.new_exercise else R.string.edit_exercise),
-                Modifier.padding(start = 4.dp).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
-        }
+        BackBar(stringResource(if (viewModel.isNew) R.string.new_exercise else R.string.edit_exercise), { leave() })
 
         Column(
             modifier = Modifier
                 .weight(1f)
+                .bottomFade()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp),
+                .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedTextField(
@@ -136,7 +121,7 @@ fun ExerciseEditorScreen(
             }
         }
 
-        Button(
+        PrimaryButton(
             onClick = {
                 focusManager.clearFocus()
                 viewModel.save(name, type, zones)
@@ -144,11 +129,9 @@ fun ExerciseEditorScreen(
             enabled = canSave(name, zones),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)
-                .heightIn(min = 72.dp),
-            shape = MaterialTheme.shapes.extraLarge,
+                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         ) {
-            Text(stringResource(R.string.save), fontSize = 18.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.save), textAlign = TextAlign.Center)
         }
     }
 
@@ -157,7 +140,7 @@ fun ExerciseEditorScreen(
             onDismissRequest = { askDiscard = false },
             title = { Text(stringResource(R.string.discard_changes)) },
             confirmButton = {
-                TextButton(
+                AppTextButton(
                     onClick = {
                         askDiscard = false
                         onBack()
@@ -167,7 +150,7 @@ fun ExerciseEditorScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.stay)) }
+                AppTextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.stay)) }
             },
         )
     }
@@ -227,7 +210,7 @@ private fun ZoneButtons(zones: Map<MuscleZone, Involvement>, onTap: (MuscleZone)
     val colors = MaterialTheme.colorScheme
     val heat = LocalExtraColors.current
     val locale = LocalConfiguration.current.locales[0]
-    Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         MuscleZone.entries.chunked(2).forEach { pair ->
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 pair.forEach { zone ->

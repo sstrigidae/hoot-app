@@ -8,9 +8,7 @@ import android.hardware.biometrics.BiometricPrompt
 import android.os.CancellationSignal
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.common.PrimaryButton
 
 fun Context.isDeviceSecure() = getSystemService(KeyguardManager::class.java).isDeviceSecure
 
@@ -34,7 +33,7 @@ fun LockScreen(viewModel: LockViewModel) {
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
-            Button(onClick = { context.askToUnlock(viewModel) }, modifier = Modifier.heightIn(min = 72.dp)) {
+            PrimaryButton(onClick = { context.askToUnlock(viewModel) }) {
                 Text(stringResource(R.string.unlock))
             }
         }

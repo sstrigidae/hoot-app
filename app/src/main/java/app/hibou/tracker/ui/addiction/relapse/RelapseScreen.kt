@@ -3,50 +3,43 @@ package app.hibou.tracker.ui.addiction.relapse
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.RelapseTimeError
+import app.hibou.tracker.ui.addiction.TriggerChip
 import app.hibou.tracker.ui.addiction.triggerLabel
+import app.hibou.tracker.ui.common.AppTextButton
+import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.MomentPicker
-import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.MomentRow
+import app.hibou.tracker.ui.common.PrimaryButton
+import app.hibou.tracker.ui.common.bottomFade
+import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.momentText
 import app.hibou.tracker.ui.common.shortMomentText
 import java.time.Instant
@@ -64,8 +57,8 @@ internal fun RelapseQuestion(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.record_relapse_question)) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.record_relapse)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { AppTextButton(onClick = onConfirm) { Text(stringResource(R.string.record_relapse)) } },
+        dismissButton = { AppTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -74,7 +67,7 @@ internal fun RelapseRefused(error: RelapseTimeError, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         text = { Text(relapseTimeErrorText(error)) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) } },
+        confirmButton = { AppTextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) } },
     )
 }
 
@@ -99,32 +92,22 @@ fun RelapseScreen(
     val selected = chosen ?: form?.marked.orEmpty()
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(
-            modifier = Modifier.heightIn(min = 56.dp).padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
-            }
-            Text(
-                stringResource(R.string.triggers),
-                Modifier.weight(1f).padding(start = 4.dp).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
-            TextButton(onClick = onBack) { Text(stringResource(R.string.skip)) }
+        BackBar(stringResource(R.string.triggers), onBack) {
+            AppTextButton(onClick = onBack) { Text(stringResource(R.string.skip)) }
         }
 
         Column(
             modifier = Modifier
                 .weight(1f)
+                .bottomFade()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp),
+                .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 form?.triggers?.forEach { trigger ->
                     val on = trigger.id in selected
-                    FilterChip(
+                    TriggerChip(
                         selected = on,
                         onClick = {
                             focusManager.clearFocus()
@@ -158,7 +141,7 @@ fun RelapseScreen(
             }
         }
 
-        Button(
+        PrimaryButton(
             onClick = {
                 focusManager.clearFocus()
                 viewModel.save(time, note, selected)
@@ -166,11 +149,9 @@ fun RelapseScreen(
             enabled = error == null,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)
-                .heightIn(min = 72.dp),
-            shape = MaterialTheme.shapes.extraLarge,
+                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         ) {
-            Text(stringResource(R.string.done), fontSize = 18.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.done), textAlign = TextAlign.Center)
         }
     }
 

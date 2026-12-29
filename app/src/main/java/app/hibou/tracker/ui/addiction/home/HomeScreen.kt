@@ -25,8 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,7 +33,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -74,8 +71,11 @@ import app.hibou.tracker.domain.addiction.Stats
 import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.ui.addiction.relapse.RelapseQuestion
 import app.hibou.tracker.ui.addiction.relapse.RelapseRefused
+import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.MomentPicker
+import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.UndoSnackbar
+import app.hibou.tracker.ui.common.bottomFade
 import app.hibou.tracker.ui.common.isSameMinute
 import app.hibou.tracker.ui.common.timeText
 import app.hibou.tracker.ui.settings.DataErrorDialog
@@ -214,15 +214,15 @@ private fun WhenQuestion(
         text = {
             Column {
                 val button = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                TextButton(onThen, button) {
+                AppTextButton(onThen, button) {
                     Text(stringResource(R.string.relapse_then, timeText(LocalContext.current, urgeAt)))
                 }
-                TextButton(onNow, button) { Text(stringResource(R.string.now)) }
-                TextButton(onOther, button) { Text(stringResource(R.string.other_time)) }
+                AppTextButton(onNow, button) { Text(stringResource(R.string.now)) }
+                AppTextButton(onOther, button) { Text(stringResource(R.string.other_time)) }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { AppTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -283,7 +283,7 @@ private fun NoAddictions(
     Column(Modifier.fillMaxSize().padding(bottom = bottomBar)) {
         Box(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
-            contentAlignment = Alignment.TopCenter,
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 stringResource(R.string.no_addictions),
@@ -292,7 +292,7 @@ private fun NoAddictions(
             )
         }
         message()
-        TextButton(
+        AppTextButton(
             onClick = { onImport?.invoke() },
             enabled = onImport != null,
             modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
@@ -326,8 +326,9 @@ private fun Counter(
             Column(
                 Modifier
                     .fillMaxSize()
+                    .bottomFade()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp),
+                    .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 StreakCard(stats)
@@ -356,13 +357,11 @@ private fun Counter(
             message()
         }
         if (urge != null) UrgeRow(urge.at, onRelapseAfterUrge)
-        Button(
+        PrimaryButton(
             onClick = onRelapse,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 48.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            secondary = true,
+            minHeight = 48.dp,
         ) {
             Text(stringResource(R.string.relapse), textAlign = TextAlign.Center)
         }
@@ -380,7 +379,7 @@ private fun UrgeRow(at: Instant, onRelapse: () -> Unit) {
             Modifier.weight(1f).widthIn(min = 128.dp).padding(end = 8.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        TextButton(onClick = onRelapse) { Text(stringResource(R.string.had_relapse)) }
+        AppTextButton(onClick = onRelapse) { Text(stringResource(R.string.had_relapse)) }
     }
 }
 
@@ -484,7 +483,11 @@ private fun StatRow(
             verticalArrangement = Arrangement.Center,
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, Modifier.weight(1f).widthIn(min = 128.dp).padding(end = 8.dp))
+            Text(
+                label,
+                Modifier.weight(1f).widthIn(min = 128.dp).padding(end = 8.dp),
+                color = colors.onSurfaceVariant,
+            )
             Text(value, style = MaterialTheme.typography.titleLarge)
             if (before != null) {
                 Text(

@@ -21,7 +21,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +40,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.data.transfer.CsvError
 import app.hibou.tracker.ui.addiction.builtinTriggerNames
+import app.hibou.tracker.ui.common.AppTextButton
+import app.hibou.tracker.ui.common.BackBar
+import app.hibou.tracker.ui.common.SnackbarShape
+import app.hibou.tracker.ui.common.groupShape
 import kotlinx.coroutines.delay
 
 private const val MESSAGE_MILLIS = 5_000L
@@ -83,12 +86,13 @@ fun DataScreen(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     )
                     .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 RowCard(
                     R.string.import_addiction_csv,
                     enabled = viewModel.running == null,
                     trailing = { if (viewModel.running == DataAction.IMPORT_ADDICTION) SlowIndicator() },
+                    shape = groupShape(first = true, last = false),
                     onClick = importAddiction,
                 )
                 RowCard(
@@ -96,16 +100,19 @@ fun DataScreen(
                         ?: stringResource(R.string.export_addiction_csv),
                     enabled = selected?.hasRelapses == true && viewModel.running == null,
                     trailing = { if (viewModel.running == DataAction.EXPORT_ADDICTION) SlowIndicator() },
+                    shape = groupShape(first = false, last = false),
                 ) { chooseAddictionFile.launch("addiction.csv") }
                 RowCard(
                     R.string.import_sport_csv,
                     enabled = viewModel.running == null,
                     trailing = { if (viewModel.running == DataAction.IMPORT_SPORT) SlowIndicator() },
+                    shape = groupShape(first = false, last = false),
                 ) { chooseSportImport.launch(CSV_TYPES) }
                 RowCard(
                     R.string.export_sport_csv,
                     enabled = hasSets && viewModel.running == null,
                     trailing = { if (viewModel.running == DataAction.EXPORT_SPORT) SlowIndicator() },
+                    shape = groupShape(first = false, last = true),
                 ) { chooseFile.launch("sport.csv") }
             }
         }
@@ -147,6 +154,7 @@ internal fun DataSnackbar(viewModel: DataViewModel, modifier: Modifier = Modifie
         modifier
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
+        shape = SnackbarShape,
         containerColor = MaterialTheme.colorScheme.onSurface,
         contentColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
@@ -167,7 +175,7 @@ internal fun DataErrorDialog(viewModel: DataViewModel) {
         onDismissRequest = viewModel::resultShown,
         text = { Text(text) },
         confirmButton = {
-            TextButton(onClick = viewModel::resultShown) { Text(stringResource(android.R.string.ok)) }
+            AppTextButton(onClick = viewModel::resultShown) { Text(stringResource(android.R.string.ok)) }
         },
     )
 }

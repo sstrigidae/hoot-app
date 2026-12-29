@@ -10,14 +10,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,17 +30,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.Trigger
 import app.hibou.tracker.domain.addiction.Urge
+import app.hibou.tracker.ui.addiction.TriggerChip
 import app.hibou.tracker.ui.addiction.relapse.relapseTimeErrorText
 import app.hibou.tracker.ui.addiction.triggerLabel
+import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.MomentPicker
-import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.MomentRow
+import app.hibou.tracker.ui.common.PrimaryButton
+import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.momentText
+import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.time.Instant
 
 /** A panel that changes or deletes one saved relapse. */
@@ -69,7 +69,7 @@ internal fun RelapseSheet(
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = LocalExtraColors.current.sheet,
     ) {
         Column(
             modifier = Modifier
@@ -96,7 +96,7 @@ internal fun RelapseSheet(
                 // A hidden trigger is offered only where it was chosen before.
                 triggers.filter { !it.hidden || it.id in entry.triggerIds }.forEach { trigger ->
                     val on = trigger.id in selected
-                    FilterChip(
+                    TriggerChip(
                         selected = on,
                         onClick = {
                             focusManager.clearFocus()
@@ -115,7 +115,7 @@ internal fun RelapseSheet(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
         }
-        Button(
+        PrimaryButton(
             onClick = {
                 viewModel.save(relapse, time, note, selected)
                 onClose()
@@ -123,13 +123,11 @@ internal fun RelapseSheet(
             enabled = error == null,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp)
-                .heightIn(min = 72.dp),
-            shape = MaterialTheme.shapes.extraLarge,
+                .padding(start = 12.dp, end = 12.dp, top = 8.dp),
         ) {
-            Text(stringResource(R.string.save), fontSize = 18.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.save), textAlign = TextAlign.Center)
         }
-        TextButton(
+        AppTextButton(
             onClick = { asking = true },
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
@@ -155,7 +153,7 @@ internal fun RelapseSheet(
             onDismissRequest = { asking = false },
             title = { Text(stringResource(R.string.delete_relapse_question)) },
             confirmButton = {
-                TextButton(
+                AppTextButton(
                     onClick = {
                         viewModel.deleteRelapse(relapse)
                         onClose()
@@ -164,7 +162,7 @@ internal fun RelapseSheet(
                     Text(stringResource(R.string.delete))
                 }
             },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { AppTextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
@@ -173,18 +171,17 @@ internal fun RelapseSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun UrgeSheet(urge: Urge, onDelete: () -> Unit, onClose: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = MaterialTheme.colorScheme.background) {
+    ModalBottomSheet(onDismissRequest = onClose, containerColor = LocalExtraColors.current.sheet) {
         Text(
             momentText(LocalContext.current, urge.at),
             Modifier.padding(horizontal = 20.dp),
             style = MaterialTheme.typography.titleMedium,
         )
-        Button(
+        PrimaryButton(
             onClick = onDelete,
-            modifier = Modifier.fillMaxWidth().padding(12.dp).heightIn(min = 72.dp),
-            shape = MaterialTheme.shapes.extraLarge,
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
         ) {
-            Text(stringResource(R.string.delete), fontSize = 18.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.delete), textAlign = TextAlign.Center)
         }
     }
 }

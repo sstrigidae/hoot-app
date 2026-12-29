@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.sport.addset.EditSetViewModel
 import app.hibou.tracker.ui.sport.addset.ForgetUndoOnLeave
 import app.hibou.tracker.ui.sport.addset.UndoDelete
@@ -60,7 +61,7 @@ fun DayScreen(
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        ScreenHeader(title, onBack)
+        BackBar(title, onBack)
         Box(Modifier.weight(1f)) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -22,17 +21,17 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -45,8 +44,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -70,6 +69,7 @@ import app.hibou.tracker.ui.addiction.relapse.RELAPSE_ID
 import app.hibou.tracker.ui.addiction.relapse.RelapseScreen
 import app.hibou.tracker.ui.addiction.urge.URGE_ID
 import app.hibou.tracker.ui.addiction.urge.UrgeScreen
+import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.settings.AddictionScreen
 import app.hibou.tracker.ui.settings.AddictionsScreen
 import app.hibou.tracker.ui.settings.CustomExercisesScreen
@@ -400,12 +400,10 @@ private fun AddictionButton(viewModel: HomeViewModel, onAdd: () -> Unit, modifie
 /** The action of a tab, beside the tab bar. */
 @Composable
 private fun MainButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(
+    PrimaryButton(
         onClick = onClick,
         modifier = modifier.height(64.dp),
-        shape = RoundedCornerShape(28.dp),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
-        contentPadding = PaddingValues(horizontal = 12.dp),
     ) {
         ButtonLabel(label)
     }
@@ -421,7 +419,7 @@ internal fun inTwoLines(label: String): String {
 /** One line, or two when that does not fit; shrinks rather than cutting a word. */
 @Composable
 private fun ButtonLabel(label: String) {
-    val style = MaterialTheme.typography.labelLarge.copy(lineHeight = 1.2.em, textAlign = TextAlign.Center)
+    val style = LocalTextStyle.current.copy(lineHeight = 1.2.em, textAlign = TextAlign.Center)
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(contentAlignment = Alignment.Center) {
         val fits = measurer.measure(label, style, softWrap = false).size.width <= constraints.maxWidth

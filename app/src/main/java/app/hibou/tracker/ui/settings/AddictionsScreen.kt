@@ -13,16 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +39,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.common.AppTextButton
+import app.hibou.tracker.ui.common.BackBar
+import app.hibou.tracker.ui.common.PrimaryButton
+import app.hibou.tracker.ui.common.groupShape
 
 @Composable
 fun AddictionsScreen(
@@ -72,16 +73,9 @@ fun AddictionsScreen(
                 )
             }
             loaded.forEachIndexed { index, addiction ->
-                val top = if (index == 0) 24.dp else 8.dp
-                val bottom = if (index == loaded.lastIndex) 24.dp else 8.dp
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(
-                        topStart = top,
-                        topEnd = top,
-                        bottomStart = bottom,
-                        bottomEnd = bottom,
-                    ),
+                    shape = groupShape(first = index == 0, last = index == loaded.lastIndex),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     Text(
@@ -142,19 +136,18 @@ fun AddictionScreen(
                     imeAction = ImeAction.Done,
                 ),
             )
-            Button(
+            PrimaryButton(
                 onClick = {
                     focusManager.clearFocus()
                     viewModel.rename(name)
                 },
                 enabled = name.isNotBlank() && name.trim() != loaded.addiction.name,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
-                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.save), textAlign = TextAlign.Center)
             }
             RowCard(R.string.triggers, onClick = onTriggers)
-            TextButton(
+            AppTextButton(
                 onClick = { asking = true },
                 modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
             ) {
@@ -176,7 +169,7 @@ fun AddictionScreen(
                     )
                 },
                 confirmButton = {
-                    TextButton(
+                    AppTextButton(
                         onClick = {
                             asking = false
                             viewModel.delete()
@@ -185,7 +178,7 @@ fun AddictionScreen(
                         Text(stringResource(R.string.delete))
                     }
                 },
-                dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
+                dismissButton = { AppTextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
             )
         }
     }

@@ -2,6 +2,7 @@ package app.hibou.tracker.ui.common
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
@@ -15,6 +16,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.hibou.tracker.R
+
+internal val SnackbarShape = RoundedCornerShape(16.dp)
 
 /** The message with "Undo". The caller decides how long it stays. */
 @Composable
@@ -30,6 +33,7 @@ fun UndoSnackbar(@StringRes message: Int, onUndo: () -> Unit, modifier: Modifier
                 Text(stringResource(R.string.undo))
             }
         },
+        shape = SnackbarShape,
         containerColor = colors.onSurface,
         contentColor = colors.surfaceContainer,
     ) {
