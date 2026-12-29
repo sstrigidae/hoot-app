@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,7 +42,6 @@ import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.momentText
 import app.hibou.tracker.ui.common.rememberSheetClose
-import app.hibou.tracker.ui.common.sheetScroll
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.time.Instant
 
@@ -74,11 +72,32 @@ internal fun RelapseSheet(
         onDismissRequest = onClose,
         sheetState = sheet,
         containerColor = LocalExtraColors.current.sheet,
+        footer = {
+            PrimaryButton(
+                onClick = {
+                    viewModel.save(relapse, time, note, selected)
+                    close(onClose)
+                },
+                enabled = error == null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+            ) {
+                Text(stringResource(R.string.save), textAlign = TextAlign.Center)
+            }
+            AppTextButton(
+                onClick = { asking = true },
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(vertical = 4.dp)
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.delete))
+            }
+        },
     ) {
         Column(
             modifier = Modifier
-                .weight(1f, fill = false)
-                .sheetScroll(rememberScrollState())
                 .padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -105,27 +124,6 @@ internal fun RelapseSheet(
                 minLines = 3,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
-        }
-        PrimaryButton(
-            onClick = {
-                viewModel.save(relapse, time, note, selected)
-                close(onClose)
-            },
-            enabled = error == null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp),
-        ) {
-            Text(stringResource(R.string.save), textAlign = TextAlign.Center)
-        }
-        AppTextButton(
-            onClick = { asking = true },
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(vertical = 4.dp)
-                .heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.delete))
         }
     }
 
@@ -205,11 +203,32 @@ internal fun UrgeSheet(
         onDismissRequest = onClose,
         sheetState = sheet,
         containerColor = LocalExtraColors.current.sheet,
+        footer = {
+            PrimaryButton(
+                onClick = {
+                    viewModel.saveUrge(urge, time, selected)
+                    close(onClose)
+                },
+                enabled = error == null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+            ) {
+                Text(stringResource(R.string.save), textAlign = TextAlign.Center)
+            }
+            AppTextButton(
+                onClick = { close(onDelete) },
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(vertical = 4.dp)
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.delete))
+            }
+        },
     ) {
         Column(
             modifier = Modifier
-                .weight(1f, fill = false)
-                .sheetScroll(rememberScrollState())
                 .padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -225,27 +244,6 @@ internal fun UrgeSheet(
                 )
             }
             TriggerChoice(triggers, urge.triggerIds, selected) { selected = it }
-        }
-        PrimaryButton(
-            onClick = {
-                viewModel.saveUrge(urge, time, selected)
-                close(onClose)
-            },
-            enabled = error == null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp),
-        ) {
-            Text(stringResource(R.string.save), textAlign = TextAlign.Center)
-        }
-        AppTextButton(
-            onClick = { close(onDelete) },
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(vertical = 4.dp)
-                .heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.delete))
         }
     }
 

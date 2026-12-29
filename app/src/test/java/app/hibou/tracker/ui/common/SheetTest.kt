@@ -10,7 +10,6 @@ import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,10 +63,14 @@ class SheetTest {
         running.get().setContent {
             scope = rememberCoroutineScope()
             sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-            AppSheet(onDismissRequest = { dismissed = true }, sheetState = sheet, containerColor = Color.White) {
-                Column(Modifier.sheetScroll(scroll)) {
-                    repeat(60) { Text("Row $it", Modifier.fillMaxWidth().height(48.dp)) }
-                }
+            AppSheet(
+                onDismissRequest = { dismissed = true },
+                sheetState = sheet,
+                containerColor = Color.White,
+                footer = { Text("Pinned", Modifier.fillMaxWidth().height(200.dp)) },
+                scroll = scroll,
+            ) {
+                repeat(60) { Text("Row $it", Modifier.fillMaxWidth().height(48.dp)) }
             }
         }
         frames(100)
@@ -89,8 +92,8 @@ class SheetTest {
             .forEach { it.measureAndLayoutForTest() }
     }
 
-    /** A quick swipe down in the middle of the panel. */
-    private fun swipeDown(distance: Float) {
+    /** A quick swipe down, in the middle of the panel unless [from] says otherwise. */
+    private fun swipeDown(distance: Float, from: Float = 600f) {
         val window = WindowInspector.getGlobalWindowViews().last()
         val start = SystemClock.uptimeMillis()
         fun send(action: Int, y: Float) {
@@ -98,12 +101,12 @@ class SheetTest {
             window.dispatchTouchEvent(event)
             event.recycle()
         }
-        send(MotionEvent.ACTION_DOWN, 600f)
+        send(MotionEvent.ACTION_DOWN, from)
         repeat(8) {
             frames(1)
-            send(MotionEvent.ACTION_MOVE, 600f + distance * (it + 1) / 8)
+            send(MotionEvent.ACTION_MOVE, from + distance * (it + 1) / 8)
         }
-        send(MotionEvent.ACTION_UP, 600f + distance)
+        send(MotionEvent.ACTION_UP, from + distance)
         frames(150)
     }
 
@@ -122,6 +125,18 @@ class SheetTest {
         swipeDown(900f)
 
         assertTrue(dismissed)
+    }
+
+    @Test
+    fun aSwipeOnThePinnedButtonsScrollsTheContent() {
+        scope.launch { scroll.scrollTo(1000) }
+        frames(5)
+
+        // The footer is the lowest 400 px of the 1830.
+        swipeDown(300f, from = 1600f)
+
+        assertTrue(scroll.value < 1000)
+        assertTrue(!dismissed)
     }
 
     @Test

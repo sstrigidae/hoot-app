@@ -8,6 +8,7 @@ import android.hardware.biometrics.BiometricPrompt
 import android.os.CancellationSignal
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.common.Owl
 import app.hibou.tracker.ui.common.PrimaryButton
 
 fun Context.isDeviceSecure() = getSystemService(KeyguardManager::class.java).isDeviceSecure
@@ -33,6 +35,8 @@ fun LockScreen(viewModel: LockViewModel) {
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
+            // Placed by an offset, so the button stays in the middle of the screen.
+            Owl(Modifier.offset(y = (-80).dp))
             PrimaryButton(onClick = { context.askToUnlock(viewModel) }) {
                 Text(stringResource(R.string.unlock))
             }

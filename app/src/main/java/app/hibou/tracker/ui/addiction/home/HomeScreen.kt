@@ -88,6 +88,7 @@ import app.hibou.tracker.ui.addiction.relapse.RelapseQuestion
 import app.hibou.tracker.ui.addiction.relapse.RelapseRefused
 import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.MomentPicker
+import app.hibou.tracker.ui.common.Owl
 import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.SnackbarMotion
 import app.hibou.tracker.ui.common.UndoSnackbar
@@ -305,11 +306,17 @@ private fun NoAddictions(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                stringResource(R.string.no_addictions),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Owl()
+                Text(
+                    stringResource(R.string.no_addictions),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
         message()
         AppTextButton(

@@ -71,5 +71,7 @@ class NumberDragTest {
         swipe(120f)
         assertTrue("$more up, $less down", less > 0 && more == up)
         running.pause().stop().destroy()
+        // Work left in the queue would be dropped with it, and the next test would never draw.
+        idle()
     }
 }

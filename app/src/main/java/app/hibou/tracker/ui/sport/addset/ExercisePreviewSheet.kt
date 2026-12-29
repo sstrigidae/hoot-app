@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -47,7 +46,6 @@ import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.zonesByLevel
 import app.hibou.tracker.ui.common.AppSheet
-import app.hibou.tracker.ui.common.sheetScroll
 import app.hibou.tracker.ui.sport.BodyFigures
 import app.hibou.tracker.ui.sport.figure.ExerciseFigure
 import app.hibou.tracker.ui.sport.figure.Figures
@@ -106,9 +104,7 @@ fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Un
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
-            Modifier
-                .sheetScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
+            Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
         ) {
             // With a large font the button goes under the name, so the name keeps the whole width.
             FlowRow(

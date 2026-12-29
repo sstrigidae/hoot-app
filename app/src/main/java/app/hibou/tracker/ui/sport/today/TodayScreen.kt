@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -70,6 +71,7 @@ import app.hibou.tracker.domain.sport.DEFAULT_PERIOD
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.PERIODS
 import app.hibou.tracker.domain.sport.WorkoutSet
+import app.hibou.tracker.ui.common.Owl
 import app.hibou.tracker.ui.common.groupShape
 import app.hibou.tracker.ui.common.rememberPress
 import app.hibou.tracker.ui.common.squish
@@ -196,12 +198,20 @@ private fun TodayList(
         if (today == null) return@LazyColumn
         if (!today.hasAnySets) {
             item {
-                Text(
-                    stringResource(R.string.add_first_set),
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 24.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+                // Beside the text, where the owl adds no height to the list.
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Owl(Modifier.size(42.dp, 39.dp))
+                    Text(
+                        stringResource(R.string.add_first_set),
+                        Modifier.weight(1f, fill = false),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
         workoutList(today.workouts, locale, onExercise, onSet, onRemove)

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,7 +54,6 @@ import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.bottomFade
 import app.hibou.tracker.ui.common.groupShape
 import app.hibou.tracker.ui.common.rememberSheetClose
-import app.hibou.tracker.ui.common.sheetScroll
 import app.hibou.tracker.ui.theme.LocalExtraColors
 
 /** Stands for a new trigger; the ids in the database start at 1. */
@@ -191,7 +189,7 @@ private fun NameSheet(
         sheetState = sheet,
         containerColor = LocalExtraColors.current.sheet,
     ) {
-        Column(Modifier.sheetScroll(rememberScrollState())) {
+        Column {
             OutlinedTextField(
                 value = name,
                 onValueChange = onName,

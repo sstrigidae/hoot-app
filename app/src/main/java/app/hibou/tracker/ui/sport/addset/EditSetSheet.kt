@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,7 +42,6 @@ import app.hibou.tracker.ui.common.UndoSnackbar
 import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.momentText
 import app.hibou.tracker.ui.common.rememberSheetClose
-import app.hibou.tracker.ui.common.sheetScroll
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.text.DecimalFormatSymbols
 import java.time.Instant
@@ -74,11 +72,38 @@ fun EditSetSheet(
         onDismissRequest = onClose,
         sheetState = sheet,
         containerColor = LocalExtraColors.current.sheet,
+        footer = {
+            PrimaryButton(
+                onClick = {
+                    viewModel.save(exercise, set, texts, time ?: set.at)
+                    close(onClose)
+                },
+                enabled = !inFuture && typedSet(exercise, texts, set.at) != null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+            ) {
+                Text(stringResource(R.string.save), textAlign = TextAlign.Center)
+            }
+            AppTextButton(
+                onClick = {
+                    // Deleted once the panel is gone: without its set it would vanish at once.
+                    close {
+                        viewModel.delete(set)
+                        onClose()
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(vertical = 4.dp)
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.delete))
+            }
+        },
     ) {
         Column(
             modifier = Modifier
-                .weight(1f, fill = false)
-                .sheetScroll(rememberScrollState())
                 .padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -99,33 +124,6 @@ fun EditSetSheet(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-        }
-        PrimaryButton(
-            onClick = {
-                viewModel.save(exercise, set, texts, time ?: set.at)
-                close(onClose)
-            },
-            enabled = !inFuture && typedSet(exercise, texts, set.at) != null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp),
-        ) {
-            Text(stringResource(R.string.save), textAlign = TextAlign.Center)
-        }
-        AppTextButton(
-            onClick = {
-                // Deleted once the panel is gone: without its set it would vanish at once.
-                close {
-                    viewModel.delete(set)
-                    onClose()
-                }
-            },
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(vertical = 4.dp)
-                .heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.delete))
         }
     }
 
