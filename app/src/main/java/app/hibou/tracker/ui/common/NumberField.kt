@@ -2,6 +2,8 @@ package app.hibou.tracker.ui.common
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -46,6 +48,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
@@ -60,6 +64,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
+import kotlin.math.sign
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterIsInstance
@@ -75,7 +81,28 @@ private val NUMBER_HEIGHT = 100.dp
 
 private const val MAX_LENGTH = 7
 
-/** A card with a large number that can be typed, and buttons that change it. */
+// How far the finger travels for one step of a dragged number.
+private val DRAG_STEP = 16.dp
+
+/** Turns the travel of a finger into steps. */
+internal class DragSteps(private val size: Float) {
+    private var rest = 0f
+
+    // The direction that is at its limit, so that dragging on does not buzz on and on.
+    private var limit = 0f
+
+    /** Calls [step], with true for up, for each whole step in [distance]; it returns false at a limit. */
+    fun move(distance: Float, step: (up: Boolean) -> Boolean) {
+        rest += distance
+        while (abs(rest) >= size) {
+            val direction = sign(rest)
+            rest -= direction * size
+            if (direction != limit) limit = if (step(direction > 0)) 0f else direction
+        }
+    }
+}
+
+/** A card with a large number that can be typed or dragged sideways, and buttons that change it. */
 @Composable
 fun NumberField(
     state: TextFieldState,
@@ -104,7 +131,7 @@ fun NumberField(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BigStepButton(less, CircleShape)
                 Box(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                    NumberInput(state, unit, placeholder, decimal)
+                    NumberInput(state, unit, placeholder, decimal, fineLess ?: less, fineMore ?: more)
                 }
                 BigStepButton(more, RoundedCornerShape(28.dp))
             }
@@ -126,10 +153,17 @@ fun NumberField(
     }
 }
 
-/** The number shrinks to fit, so a long one is never cut or wrapped. */
+/** The number shrinks to fit, so a long one is never cut or wrapped. Dragging it steps by [less] and [more]. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NumberInput(state: TextFieldState, unit: String, placeholder: String, decimal: Boolean) {
+private fun NumberInput(
+    state: TextFieldState,
+    unit: String,
+    placeholder: String,
+    decimal: Boolean,
+    less: Step,
+    more: Step,
+) {
     val colors = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
     val source = remember { MutableInteractionSource() }
@@ -158,7 +192,10 @@ private fun NumberInput(state: TextFieldState, unit: String, placeholder: String
     )
     val measurer = rememberTextMeasurer()
     // A text field is as tall as its font, so the box is fixed and the field is centred over it.
-    BoxWithConstraints(Modifier.fillMaxWidth().height(NUMBER_HEIGHT)) {
+    // Sideways, because the screen and the edit panel already take up and down.
+    // While the number is being typed, a drag is left to the cursor.
+    val drag = Modifier.dragSideways(enabled = !focused) { up -> (if (up) more else less).onStep() }
+    BoxWithConstraints(Modifier.fillMaxWidth().height(NUMBER_HEIGHT).then(drag)) {
         val shown = state.text.toString().ifEmpty { placeholder }
         // Fitted as if all digits were as wide, so the size does not change from one step to the next.
         val width = measurer.measure(shown, style.copy(fontFeatureSettings = "tnum"), softWrap = false).size.width
@@ -202,6 +239,37 @@ private fun NumberInput(state: TextFieldState, unit: String, placeholder: String
                 }
             },
         )
+    }
+}
+
+/** Right steps up, left steps down. A tap and an up or down swipe are left alone. */
+@Composable
+private fun Modifier.dragSideways(enabled: Boolean, step: (up: Boolean) -> Boolean): Modifier {
+    val isEnabled by rememberUpdatedState(enabled)
+    val onStep by rememberUpdatedState(step)
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            // Seen before the text field and the scrolling around, to take the drag from both.
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (!isEnabled) return@awaitEachGesture
+            val steps = DragSteps(DRAG_STEP.toPx())
+            var dragging = false
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.find { it.id == down.id } ?: break
+                val moved = change.position - down.position
+                if (!dragging) {
+                    val slop = viewConfiguration.touchSlop
+                    if (abs(moved.y) > slop && abs(moved.y) >= abs(moved.x)) break
+                    dragging = abs(moved.x) > slop && abs(moved.x) > abs(moved.y)
+                    if (dragging) steps.move(moved.x, onStep)
+                } else {
+                    steps.move(change.position.x - change.previousPosition.x, onStep)
+                }
+                // Lifting the finger after a drag is consumed too, so it does not count as a tap.
+                if (dragging) change.consume()
+                if (!change.pressed) break
+            }
+        }
     }
 }
 
