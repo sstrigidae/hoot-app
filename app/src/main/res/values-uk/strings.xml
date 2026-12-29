@@ -107,4 +107,14 @@
         <item quantity="many">%1$d днів</item>
         <item quantity="other">%1$d дня</item>
     </plurals>
+    <string name="milestone_reached">Досягнуто</string>
+    <string name="weekly_goal">Днів на тиждень для серії</string>
+    <string name="fewer_days">Менше днів</string>
+    <string name="more_days">Більше днів</string>
+    <plurals name="week_series">
+        <item quantity="one">Серія %1$d тиждень</item>
+        <item quantity="few">Серія %1$d тижні</item>
+        <item quantity="many">Серія %1$d тижнів</item>
+        <item quantity="other">Серія %1$d тижня</item>
+    </plurals>
 </resources>

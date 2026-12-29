@@ -103,4 +103,12 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <string name="milestone_reached">Reached</string>
+    <string name="weekly_goal">Days per week for the streak</string>
+    <string name="fewer_days">Fewer days</string>
+    <string name="more_days">More days</string>
+    <plurals name="week_series">
+        <item quantity="one">Streak: %1$d week</item>
+        <item quantity="other">Streak: %1$d weeks</item>
+    </plurals>
 </resources>

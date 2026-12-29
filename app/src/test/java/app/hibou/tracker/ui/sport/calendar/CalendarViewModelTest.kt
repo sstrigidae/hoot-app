@@ -15,6 +15,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -37,7 +38,8 @@ class CalendarViewModelTest {
 
     // Still December by the 4:00 rule.
     private var now = at("2020-01-01T03:00:00")
-    private val viewModel = CalendarViewModel(repository, SavedStateHandle()) { now }
+    private val goal = MutableStateFlow(2)
+    private val viewModel = CalendarViewModel(repository, goal, SavedStateHandle()) { now }
 
     @After
     fun close() {
@@ -62,6 +64,17 @@ class CalendarViewModelTest {
         val data = waitFor { it.days.isNotEmpty() }
 
         assertEquals(setOf(LocalDate.of(2019, 12, 9)), data.days)
+    }
+
+    @Test
+    fun aNewGoalRecountsTheSeries() {
+        runBlocking { repository.addSet(WorkoutSet(exerciseId = "sample", at = at("2019-12-31T12:00:00"), reps = 8)) }
+        viewModel.data.launchIn(scope)
+        assertEquals(0, waitFor { it.days.isNotEmpty() }.series)
+
+        goal.value = 1
+
+        waitFor { it.series == 1 }
     }
 
     @Test

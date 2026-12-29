@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.room.runtime)
+    implementation(libs.datastore.preferences)
     implementation(libs.serialization.json)
     ksp(libs.room.compiler)
     testImplementation(libs.junit)

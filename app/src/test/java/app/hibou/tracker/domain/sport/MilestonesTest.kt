@@ -34,6 +34,13 @@ class MilestonesTest {
     }
 
     @Test
+    fun theNextMilestoneIsTheFirstOneNotReached() {
+        assertEquals(10, nextMilestone(9))
+        assertEquals(50, nextMilestone(10))
+        assertNull(nextMilestone(100))
+    }
+
+    @Test
     fun theSecondSetOfTheDayGivesNone() {
         assertNull(reached(10, set(9, hours = 1)))
     }

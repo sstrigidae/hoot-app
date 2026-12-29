@@ -1,0 +1,33 @@
+package app.hibou.tracker.data.settings
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import app.hibou.tracker.AppContainer
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class SettingsStoreTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    @Test
+    fun theWeeklyGoalStartsAtTwoStaysInRangeAndIsSavedForBackup(): Unit = runBlocking {
+        val settings = AppContainer(context).settings
+        assertEquals(2, settings.weeklyGoal.first())
+
+        settings.changeWeeklyGoal(-5)
+        assertEquals(1, settings.weeklyGoal.first())
+
+        settings.changeWeeklyGoal(10)
+        assertEquals(7, settings.weeklyGoal.first())
+
+        // The backup rules include only this folder of the files.
+        assertTrue(File(context.filesDir, "datastore/settings.preferences_pb").exists())
+    }
+}

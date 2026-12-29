@@ -10,10 +10,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.hibou.tracker.App
 import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.domain.sport.dayOf
+import app.hibou.tracker.domain.sport.weekSeries
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -27,21 +29,30 @@ data class CalendarData(
     /** Every day with sets, of all months. */
     val days: Set<LocalDate>,
     val canGoNext: Boolean,
+    /** Counted weeks in a row. */
+    val series: Int,
 )
 
 class CalendarViewModel(
     repository: SportRepository,
+    weeklyGoal: Flow<Int>,
     private val state: SavedStateHandle,
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
     private val refreshes = MutableStateFlow(0)
 
     /** Null while loading. */
-    val data = combine(repository.sets, state.getStateFlow<YearMonth?>(MONTH, null), refreshes) { sets, chosen, _ ->
+    val data = combine(
+        repository.sets,
+        weeklyGoal,
+        state.getStateFlow<YearMonth?>(MONTH, null),
+        refreshes,
+    ) { sets, goal, chosen, _ ->
         val zone = ZoneId.systemDefault()
         val current = currentMonth()
         val month = chosen ?: current
-        CalendarData(month, sets.mapTo(mutableSetOf()) { dayOf(it.at, zone) }, month < current)
+        val days = sets.mapTo(mutableSetOf()) { dayOf(it.at, zone) }
+        CalendarData(month, days, month < current, weekSeries(days, goal, dayOf(now(), zone)))
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -61,8 +72,10 @@ class CalendarViewModel(
     companion object {
         val Factory = viewModelFactory {
             initializer {
+                val container = (this[APPLICATION_KEY] as App).container
                 CalendarViewModel(
-                    (this[APPLICATION_KEY] as App).container.sportRepository,
+                    container.sportRepository,
+                    container.settings.weeklyGoal,
                     createSavedStateHandle(),
                 )
             }

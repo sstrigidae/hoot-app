@@ -1,5 +1,7 @@
 package app.hibou.tracker.ui.sport.calendar
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,15 +23,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.domain.sport.MILESTONES
+import app.hibou.tracker.domain.sport.nextMilestone
 import app.hibou.tracker.ui.common.MonthCalendar
 import java.time.LocalDate
 
@@ -55,7 +65,9 @@ fun CalendarScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (loaded.days.isNotEmpty()) Achievements(loaded.series, loaded.days.size)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.extraLarge,
@@ -78,6 +90,59 @@ fun CalendarScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
+            }
+        }
+    }
+}
+
+/** The week series and the milestones of training days: reached filled, the next one with its count. */
+@Composable
+private fun Achievements(series: Int, days: Int) {
+    val colors = MaterialTheme.colorScheme
+    val next = nextMilestone(days)
+    val reached = stringResource(R.string.milestone_reached)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surfaceContainer,
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                pluralStringResource(R.plurals.week_series, series, series),
+                Modifier.padding(horizontal = 4.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MILESTONES.forEach { milestone ->
+                    val done = days >= milestone
+                    val description = pluralStringResource(R.plurals.days_value, milestone, milestone)
+                    Surface(
+                        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
+                            if (milestone != next) contentDescription = description
+                            if (done) stateDescription = reached
+                        },
+                        shape = RoundedCornerShape(24.dp),
+                        color = when {
+                            done -> colors.primary
+                            milestone == next -> colors.secondaryContainer
+                            else -> colors.background
+                        },
+                        contentColor = when {
+                            done -> colors.onPrimary
+                            milestone == next -> colors.onSecondaryContainer
+                            else -> colors.onSurfaceVariant
+                        },
+                    ) {
+                        Box(Modifier.heightIn(min = 48.dp).padding(4.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                if (milestone == next) "$days / $milestone" else "$milestone",
+                                if (milestone == next) Modifier else Modifier.clearAndSetSemantics {},
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
