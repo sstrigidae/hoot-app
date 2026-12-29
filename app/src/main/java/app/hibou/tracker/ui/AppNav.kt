@@ -135,6 +135,13 @@ fun AppNav(navController: NavHostController) {
         navController.popBackStack(URGE, inclusive = false)
         openSet(id)
     }
+    val openTab = { tab: Tab ->
+        navController.navigate(tab.route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
     var barHeight by rememberSaveable { mutableIntStateOf(0) }
     var exerciseDeleted by rememberSaveable { mutableStateOf(false) }
 
@@ -151,33 +158,37 @@ fun AppNav(navController: NavHostController) {
                 predictivePopExitTransition = { BackGestureMotion.popExit(this) },
             ) {
                 screen(Tab.SPORT.route) {
-                    TodayScreen(
-                        bottomBar = with(LocalDensity.current) { barHeight.toDp() },
-                        onExercise = openSet,
-                        actions = {
-                            CalendarButton { navController.navigate(CALENDAR) { launchSingleTop = true } }
-                            ChartsButton { navController.navigate(CHARTS) { launchSingleTop = true } }
-                            SettingsButton(openSettings)
-                        },
-                    )
+                    Box(Modifier.tabSwipe(Tab.SPORT, openTab)) {
+                        TodayScreen(
+                            bottomBar = with(LocalDensity.current) { barHeight.toDp() },
+                            onExercise = openSet,
+                            actions = {
+                                CalendarButton { navController.navigate(CALENDAR) { launchSingleTop = true } }
+                                ChartsButton { navController.navigate(CHARTS) { launchSingleTop = true } }
+                                SettingsButton(openSettings)
+                            },
+                        )
+                    }
                 }
                 screen(Tab.ADDICTION.route) {
-                    HomeScreen(
-                        bottomBar = with(LocalDensity.current) { barHeight.toDp() },
-                        onAdd = { navController.navigate(NEW_ADDICTION) { launchSingleTop = true } },
-                        onRelapse = { addictionId, relapseId ->
-                            navController.navigate("addiction/$addictionId/relapse/$relapseId") {
-                                launchSingleTop = true
-                            }
-                        },
-                        onUrge = { addictionId, urgeId ->
-                            navController.navigate("addiction/$addictionId/urge/$urgeId") { launchSingleTop = true }
-                        },
-                        onHistory = { addictionId ->
-                            navController.navigate("addiction/$addictionId/history") { launchSingleTop = true }
-                        },
-                        actions = { SettingsButton(openSettings) },
-                    )
+                    Box(Modifier.tabSwipe(Tab.ADDICTION, openTab)) {
+                        HomeScreen(
+                            bottomBar = with(LocalDensity.current) { barHeight.toDp() },
+                            onAdd = { navController.navigate(NEW_ADDICTION) { launchSingleTop = true } },
+                            onRelapse = { addictionId, relapseId ->
+                                navController.navigate("addiction/$addictionId/relapse/$relapseId") {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onUrge = { addictionId, urgeId ->
+                                navController.navigate("addiction/$addictionId/urge/$urgeId") { launchSingleTop = true }
+                            },
+                            onHistory = { addictionId ->
+                                navController.navigate("addiction/$addictionId/history") { launchSingleTop = true }
+                            },
+                            actions = { SettingsButton(openSettings) },
+                        )
+                    }
                 }
                 screen(NEW_ADDICTION) {
                     AddAddictionScreen(onBack = { navController.popBackStack(NEW_ADDICTION, inclusive = true) })
@@ -337,16 +348,7 @@ fun AppNav(navController: NavHostController) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TabBar(
-                        selected = currentTab,
-                        onSelect = { tab ->
-                            navController.navigate(tab.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                    )
+                    TabBar(selected = currentTab, onSelect = openTab)
                     if (currentTab == Tab.SPORT) {
                         AddSetButton(
                             onClick = { navController.navigate(PICKER) { launchSingleTop = true } },
