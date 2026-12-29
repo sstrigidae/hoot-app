@@ -20,7 +20,10 @@ fun lacksProcrastination(names: List<String>): Boolean =
 
 enum class UrgeOutcome { RESISTED, RELAPSED }
 
-data class Addiction(val id: Long, val name: String, val startAt: Instant)
+/** With a [preset] the [name] is only what it was saved under; [shownName] is the one to show. */
+data class Addiction(val id: Long, val name: String, val startAt: Instant, val preset: AddictionPreset? = null) {
+    fun shownName(language: String) = preset?.name(language) ?: name
+}
 
 /** A [name] given by the user wins over the translated one of [builtin]. */
 data class Trigger(val id: Long, val builtin: BuiltinTrigger?, val name: String?, val hidden: Boolean)

@@ -1,6 +1,7 @@
 package app.hibou.tracker.data.transfer
 
 import app.hibou.tracker.data.settings.WEEKLY_GOAL_RANGE
+import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.triggerNameError
 import app.hibou.tracker.domain.sport.CUSTOM_PREFIX
@@ -27,9 +28,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonTransformingSerializer
 
 /** Grows only with a change that older versions of the app cannot read. */
-const val BACKUP_VERSION = 4
+const val BACKUP_VERSION = 5
 
-/** Everything the app keeps. No field has a default, so a file with a part missing is refused. */
+/** Everything the app keeps. Only "preset" has a default, so a file with another part missing is refused. */
 @Serializable
 data class Backup(
     val formatVersion: Int,
@@ -66,10 +67,12 @@ data class BackupSet(
     val seconds: Int?,
 )
 
+/** The [preset] is left out for a custom addiction, and came in version 5. */
 @Serializable
 data class BackupAddiction(
     val id: Long,
     val name: String,
+    val preset: AddictionPreset? = null,
     @Serializable(InstantSerializer::class) val startAt: Instant,
     val triggers: List<BackupTrigger>,
     val relapses: List<BackupRelapse>,
@@ -176,6 +179,7 @@ private fun Backup.isConsistent(catalog: Map<String, ExerciseType>): Boolean {
         sets.all { it.isValid(types[it.exerciseId]) } &&
         addictions.map { it.id }.areIds() &&
         addictions.areUnique { it.name } &&
+        addictions.mapNotNull { it.preset }.areUnique { it } &&
         addictions.flatMap { it.triggers }.map { it.id }.areIds() &&
         addictions.flatMap { it.relapses }.map { it.id }.areIds() &&
         addictions.flatMap { it.urges }.map { it.id }.areIds() &&

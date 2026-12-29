@@ -165,6 +165,8 @@
     <string name="add_addiction">Додати залежність</string>
     <string name="no_addictions">Лічильник днів без зривів</string>
     <string name="addiction_name">Назва</string>
+    <string name="own_addiction_name">Своя назва</string>
+    <string name="choose_addiction">Або вибери зі списку</string>
     <string name="start">Початок</string>
     <string name="now">Зараз</string>
     <string name="name_taken">Така назва вже є</string>

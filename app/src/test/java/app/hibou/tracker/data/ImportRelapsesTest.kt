@@ -6,6 +6,7 @@ import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.data.db.ImportCount
 import app.hibou.tracker.data.transfer.AddictionCsvRow
 import app.hibou.tracker.domain.addiction.Addiction
+import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.stats
@@ -135,5 +136,44 @@ class ImportRelapsesTest {
 
         assertEquals(Addiction(id, "Example", day(5)), example())
         assertEquals(emptyList<Any>(), relapses())
+    }
+
+    private fun named(name: String, end: Int) = AddictionCsvRow(name, day(1), day(end), null, emptyList())
+
+    @Test
+    fun aPresetIsTheSameAddictionInEitherLanguage() = runBlocking {
+        val id = repository.addAddiction("Alcohol", day(1))!!
+        repository.addRelapse(id, day(2))
+
+        assertEquals(ImportCount(2, 1), import(named("Алкоголь", 2), named("Алкоголь", 3), named(" ALCOHOL ", 4)))
+
+        assertEquals(id, repository.addictions.first().single().id)
+        assertEquals(listOf(day(2), day(3), day(4)), repository.relapses(id).first().map { it.at })
+    }
+
+    @Test
+    fun anUnknownAddictionNamedLikeAPresetBecomesIt() = runBlocking {
+        import(named("порно", 2), named("Pornography", 3))
+
+        val addiction = repository.addictions.first().single()
+        assertEquals(AddictionPreset.PORN, addiction.preset)
+        assertEquals(2, repository.relapses(addiction.id).first().size)
+    }
+
+    @Test
+    fun aCustomAddictionIsFoundByItsOwnNameFirst() = runBlocking {
+        // An update leaves it custom beside the preset, which can be deleted later.
+        val custom = 8L
+        database.openHelper.writableDatabase
+            .execSQL("INSERT INTO addiction VALUES ($custom, 'Porn', ${day(1).epochSecond}, NULL)")
+        assertEquals(ImportCount(1, 0), import(named("Порно", 2)))
+        assertEquals(Addiction(custom, "Porn", day(1)), repository.addictions.first().single())
+
+        database.openHelper.writableDatabase
+            .execSQL("INSERT INTO addiction VALUES (9, 'порно', ${day(1).epochSecond}, 'PORN')")
+        assertEquals(ImportCount(0, 1), import(named("Porn", 2)))
+        assertEquals(ImportCount(1, 0), import(named("Порнографія", 2)))
+        assertEquals(1, repository.relapses(custom).first().size)
+        assertEquals(1, repository.relapses(9).first().size)
     }
 }

@@ -16,9 +16,11 @@ import androidx.core.view.children
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.App
 import app.hibou.tracker.MainActivity
+import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.sport.WorkoutSet
 import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -206,5 +208,27 @@ class MainActivityTest {
         assertFalse(activity.isFinishing)
         // On the first tab "Back" leaves the app again.
         assertFalse(activity.onBackPressedDispatcher.hasEnabledCallbacks())
+    }
+
+    @Test
+    fun aPresetIsChosenAndFollowsTheLanguage() {
+        start()
+        click("Addiction")
+        click("Add addiction")
+        click("Alcohol")
+        waitFor("Alcohol")
+        assertTrue(isSelected("Alcohol"))
+        click("Add")
+        waitFor("History")
+        waitFor("Alcohol")
+        assertEquals(
+            AddictionPreset.ALCOHOL,
+            runBlocking { app.container.addictionRepository.addictions.first().single().preset },
+        )
+
+        changeLanguage("uk")
+
+        waitFor("Алкоголь")
+        assertFalse("Alcohol" in texts())
     }
 }

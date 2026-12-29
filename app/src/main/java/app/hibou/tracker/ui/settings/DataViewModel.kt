@@ -25,6 +25,7 @@ import app.hibou.tracker.data.transfer.backupJson
 import app.hibou.tracker.data.transfer.parseAddictionCsv
 import app.hibou.tracker.data.transfer.parseSportCsv
 import app.hibou.tracker.data.transfer.sportCsv
+import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -58,7 +59,7 @@ enum class DataAction { EXPORT_BACKUP, IMPORT_BACKUP, IMPORT_ADDICTION, EXPORT_A
 data class BackupToRestore(val backup: Backup, val inApp: Int)
 
 /** The selected addiction, as the export of it needs to show it. */
-data class SelectedAddiction(val name: String, val hasRelapses: Boolean)
+data class SelectedAddiction(val addiction: Addiction, val hasRelapses: Boolean)
 
 sealed interface DataResult {
     data object Saved : DataResult
@@ -112,7 +113,7 @@ class DataViewModel(
             if (addiction == null) {
                 flowOf(null)
             } else {
-                addictions.relapses(addiction.id).map { SelectedAddiction(addiction.name, it.isNotEmpty()) }
+                addictions.relapses(addiction.id).map { SelectedAddiction(addiction, it.isNotEmpty()) }
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -195,11 +196,15 @@ class DataViewModel(
     }
 
     /** [builtinNames] are as in [importAddiction]. */
-    fun exportAddiction(file: Uri, builtinNames: Map<BuiltinTrigger, String>) = run(DataAction.EXPORT_ADDICTION) {
-        val addiction = selected.first() ?: return@run DataResult.SaveFailed
-        val history = addictions.history(addiction.id).first()
-        save(file, addictionCsv(addiction.name, history, builtinNames, ZoneId.systemDefault()))
-    }
+    fun exportAddiction(file: Uri, language: String, builtinNames: Map<BuiltinTrigger, String>) =
+        run(DataAction.EXPORT_ADDICTION) {
+            val addiction = selected.first() ?: return@run DataResult.SaveFailed
+            val history = addictions.history(addiction.id).first()
+            // A custom addiction can have the shown name of a preset, and an import would find that one.
+            val shown = addiction.shownName(language)
+            val name = if (addictions.findAddiction(shown) == addiction.id) shown else addiction.name
+            save(file, addictionCsv(name, history, builtinNames, ZoneId.systemDefault()))
+        }
 
     // Whatever the app behind the chosen place throws, it is the same failure.
     private fun save(file: Uri, text: String): DataResult = try {
@@ -219,7 +224,7 @@ class DataViewModel(
                 val count = addictions.importRelapses(csv.rows, zone, builtinNames)
                 // The one of the first row, if the file has several.
                 val name = csv.rows.firstOrNull()?.addiction
-                addictions.addictions.first().find { it.name == name }?.let { settings.setLastAddictionId(it.id) }
+                name?.let { addictions.findAddiction(it) }?.let { settings.setLastAddictionId(it) }
                 DataResult.Imported(count.added, count.skipped)
             }
         }

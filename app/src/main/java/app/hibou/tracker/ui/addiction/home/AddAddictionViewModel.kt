@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.hibou.tracker.App
 import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.settings.SettingsStore
+import app.hibou.tracker.domain.addiction.AddictionPreset
 import java.time.Instant
 import kotlinx.coroutines.launch
 
@@ -19,6 +20,14 @@ class AddAddictionViewModel(
     private val settings: SettingsStore,
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
+    /** Those not added yet, neither from the list nor under a typed name. */
+    var presets by mutableStateOf(emptyList<AddictionPreset>())
+        private set
+
+    init {
+        viewModelScope.launch { presets = AddictionPreset.entries.filter { repository.findAddiction(it.nameEn) == null } }
+    }
+
     var nameTaken by mutableStateOf(false)
         private set
 

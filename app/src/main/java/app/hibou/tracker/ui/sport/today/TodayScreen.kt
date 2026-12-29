@@ -112,7 +112,7 @@ fun TodayScreen(
         val minutes = data?.takeIf { it.workouts.isNotEmpty() }?.minutes
         TopAppBar(
             title = {
-                OwlTitle {
+                OwlTitle(R.drawable.owl_sport) {
                     Text(
                         if (minutes == null) {
                             stringResource(R.string.today)
@@ -122,7 +122,7 @@ fun TodayScreen(
                         Modifier.padding(start = 8.dp),
                         // With a large font the row has no room for it in full size.
                         autoSize = TextAutoSize.StepBased(
-                            minFontSize = 10.sp,
+                            minFontSize = 8.sp,
                             maxFontSize = LocalTextStyle.current.fontSize,
                         ),
                         softWrap = false,

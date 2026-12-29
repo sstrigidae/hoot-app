@@ -3,6 +3,7 @@ package app.hibou.tracker.data
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.data.db.AppDatabase
+import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.TriggerNameError
@@ -12,6 +13,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -112,5 +114,72 @@ class ManageAddictionTest {
         assertNull(save(foreign.id, "Rain"))
 
         assertEquals(foreign, triggers(other).first())
+    }
+
+    private suspend fun addAlcohol() = repository.addAddiction("Alcohol", start)
+
+    @Test
+    fun aPresetIsAddedOnceAndItsNamesAreTakenInBothLanguages() = runBlocking {
+        val preset = checkNotNull(addAlcohol())
+
+        assertNull(addAlcohol())
+        for (name in listOf("Alcohol", "алкоголь")) {
+            assertNull(repository.addAddiction(name, start))
+            assertFalse(repository.renameAddiction(id, name))
+        }
+
+        assertEquals(listOf("Example", "Another example", "Alcohol"), names())
+        assertEquals(preset, repository.findAddiction("Алкоголь"))
+    }
+
+    @Test
+    fun aTypedNameOfAPresetIsThatPreset() = runBlocking {
+        assertNotNull(repository.addAddiction("порно", start))
+        assertTrue(repository.renameAddiction(id, " АЛКОГОЛЬ "))
+
+        assertEquals(
+            listOf(AddictionPreset.ALCOHOL, null, AddictionPreset.PORN),
+            repository.addictions.first().map { it.preset },
+        )
+        assertEquals(12, triggers().size)
+    }
+
+    @Test
+    fun aRenamedPresetComesBackWithItsName() = runBlocking {
+        val preset = checkNotNull(addAlcohol())
+
+        assertTrue(repository.renameAddiction(preset, "Beer"))
+        assertTrue(repository.renameAddiction(preset, "Алкоголь"))
+        assertTrue(repository.renameAddiction(preset, "alcohol"))
+
+        assertEquals(AddictionPreset.ALCOHOL, repository.addictions.first().last().preset)
+    }
+
+    @Test
+    fun aCustomAddictionNamedLikeATakenPresetStaysAsItIs() = runBlocking {
+        // Both are there only after an update that found two of the same name.
+        database.openHelper.writableDatabase
+            .execSQL("INSERT INTO addiction VALUES (9, 'алкоголь', ${start.epochSecond}, NULL)")
+        assertTrue(repository.renameAddiction(id, "Beer"))
+        assertNull(addAlcohol())
+        database.openHelper.writableDatabase.execSQL("UPDATE addiction SET preset = 'ALCOHOL' WHERE id = $id")
+
+        for (name in listOf("алкоголь", "Alcohol")) assertFalse(repository.renameAddiction(9, name))
+
+        assertNull(repository.addictions.first().last().preset)
+    }
+
+    @Test
+    fun aRenamedPresetBecomesCustomAndFreesThePreset() = runBlocking {
+        val preset = checkNotNull(addAlcohol())
+        val before = triggers(preset)
+
+        assertTrue(repository.renameAddiction(preset, "Beer"))
+
+        val renamed = repository.addictions.first().last()
+        assertEquals("Beer", renamed.name)
+        assertNull(renamed.preset)
+        assertEquals(before, triggers(preset))
+        assertNotNull(addAlcohol())
     }
 }

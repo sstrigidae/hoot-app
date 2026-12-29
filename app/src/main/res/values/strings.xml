@@ -155,6 +155,8 @@
     <string name="add_addiction">Add addiction</string>
     <string name="no_addictions">Counter of days without relapses</string>
     <string name="addiction_name">Name</string>
+    <string name="own_addiction_name">Your own name</string>
+    <string name="choose_addiction">Or choose from the list</string>
     <string name="start">Start</string>
     <string name="now">Now</string>
     <string name="name_taken">This name already exists</string>

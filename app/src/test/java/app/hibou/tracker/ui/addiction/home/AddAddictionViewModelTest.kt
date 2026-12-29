@@ -7,6 +7,7 @@ import app.hibou.tracker.AppContainer
 import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.domain.addiction.Addiction
+import app.hibou.tracker.domain.addiction.AddictionPreset
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -78,5 +79,26 @@ class AddAddictionViewModelTest {
 
         viewModel.startChanged(now)
         assertFalse(viewModel.startInFuture)
+    }
+
+    @Test
+    fun theNameOfAPresetAddsThePreset() {
+        viewModel.add(" алкоголь ", null)
+        await { viewModel.added }
+
+        assertEquals(AddictionPreset.ALCOHOL, addictions().single().preset)
+    }
+
+    @Test
+    fun onlyThePresetsNotAddedYetAreOffered() {
+        await { viewModel.presets == AddictionPreset.entries }
+        runBlocking {
+            repository.addAddiction("Alcohol", now)
+            repository.addAddiction("порно", now)
+        }
+
+        val next = AddAddictionViewModel(repository, settings) { now }
+
+        await { next.presets == AddictionPreset.entries - AddictionPreset.ALCOHOL - AddictionPreset.PORN }
     }
 }

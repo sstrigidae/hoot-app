@@ -9,10 +9,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.App
+import app.hibou.tracker.R
+import app.hibou.tracker.domain.addiction.AddictionPreset
+import app.hibou.tracker.ui.addiction.addictionOwl
 import java.time.Duration
 import kotlin.random.Random
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -45,9 +49,9 @@ class OwlTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
     }
 
-    private fun show() {
+    private fun show(owl: Int = R.drawable.owl) {
         running = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        running.get().setContent { Owl() }
+        running.get().setContent { Owl(owl) }
         pass(100)
     }
 
@@ -55,12 +59,24 @@ class OwlTest {
 
     /** The colours along the row of pixels that has the pupils, or the line of a closed eye. */
     private fun eyes(): String {
-        // A pixel of the owl is 8 px here, and it stands in the corner. '#' is dark, '.' is not.
-        val bitmap = Bitmap.createBitmap(14 * 8, 13 * 8, Bitmap.Config.ARGB_8888)
-        running.get().window.decorView.draw(Canvas(bitmap))
+        // '#' is dark, '.' is not.
+        val bitmap = picture()
         return (0..13).joinToString("") { x ->
             if (bitmap.getColor(x * 8 + 4, 6 * 8 + 4).red() < 0.2f) "#" else "."
         }
+    }
+
+    /** A pixel of the owl is 8 px here, and it stands in the corner. */
+    private fun picture(): Bitmap {
+        val bitmap = Bitmap.createBitmap(23 * 8, 13 * 8, Bitmap.Config.ARGB_8888)
+        running.get().window.decorView.draw(Canvas(bitmap))
+        return bitmap
+    }
+
+    /** What the owl has, without the owl itself. */
+    private fun prop(): List<Int> {
+        val bitmap = picture()
+        return (0..12).flatMap { y -> (14..22).map { x -> bitmap.getPixel(x * 8 + 4, y * 8 + 4) } }
     }
 
     private fun seenDuring(seconds: Int): Set<String> =
@@ -107,5 +123,77 @@ class OwlTest {
         show()
 
         assertEquals(setOf("...##....##..."), seenDuring(60))
+    }
+
+    @Test
+    fun everyOwlHasTheEyesInTheSamePlace() {
+        show()
+        for (owl in AddictionPreset.entries.map(::addictionOwl) + R.drawable.owl_sport) {
+            running.get().setContent { Owl(owl) }
+            pass(100)
+            // The last pixel can be the outline of what the owl has.
+            assertEquals(app.resources.getResourceEntryName(owl), "...##....##..", eyes().dropLast(1))
+        }
+    }
+
+    @Test
+    fun theFramesOfAPropFollowAPauseAndHaveTheSizeOfTheStillOwl() {
+        val random = Random(1)
+        val moving = mapOf(
+            R.drawable.owl_caffeine to 4_000L..9_000L,
+            R.drawable.owl_vaping to 6_000L..12_000L,
+            R.drawable.owl_sport to 5_000L..10_000L,
+        )
+        for ((owl, pause) in moving) repeat(50) {
+            val moves = nextPropMoves(owl, random)!!
+            assertEquals(owl, moves.first().first)
+            assertTrue(moves.first().second in pause)
+            assertTrue(moves.drop(1).all { it.second in 100..500 })
+            for ((frame, _) in moves) {
+                assertEquals(app.getDrawable(owl)!!.intrinsicWidth, app.getDrawable(frame)!!.intrinsicWidth)
+            }
+        }
+        for (owl in AddictionPreset.entries.map(::addictionOwl) + R.drawable.owl - moving.keys) {
+            assertNull(nextPropMoves(owl, random))
+        }
+    }
+
+    @Test
+    fun theDumbbellIsLiftedNowAndThenWhileTheEyesGoOn() {
+        show(R.drawable.owl_sport)
+        val still = prop()
+
+        val seen = (1..600).map {
+            pass(100)
+            prop() to eyes()
+        }
+
+        assertEquals(3, seen.map { it.first }.toSet().size)
+        assertEquals(still, seen.groupingBy { it.first }.eachCount().maxBy { it.value }.key)
+        assertTrue(seen.map { it.second }.toSet().size > 1)
+    }
+
+    @Test
+    fun theDumbbellGoesDownWhenTheAppIsLeftAndStaysThere() {
+        show(R.drawable.owl_sport)
+        val still = prop()
+        repeat(200) { if (prop() == still) pass(50) }
+        assertTrue(prop() != still)
+
+        running.pause().stop()
+        pass(100)
+
+        repeat(200) {
+            assertEquals(still, prop())
+            pass(100)
+        }
+    }
+
+    @Test
+    fun theDumbbellStaysStillWithAnimationsOff() {
+        Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        show(R.drawable.owl_sport)
+
+        assertEquals(1, (1..300).map { pass(100).let { prop() } }.toSet().size)
     }
 }

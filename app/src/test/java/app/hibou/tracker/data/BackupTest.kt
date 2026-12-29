@@ -10,6 +10,7 @@ import app.hibou.tracker.data.settings.SettingsStore
 import app.hibou.tracker.data.transfer.Backup
 import app.hibou.tracker.data.transfer.BackupJson
 import app.hibou.tracker.data.transfer.backupJson
+import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
@@ -206,5 +207,41 @@ class BackupTest {
 
         assertNull(backup.settings.lastAddictionId)
         assertEquals(BackupJson.Valid(backup), backups.parse(backupJson(backup)))
+    }
+
+    @Test
+    fun presetsAndCustomNamesLikeThemAreRestoredAsTheyWere() = runBlocking {
+        addictions.addAddiction("Alcohol", at)
+        // An update can leave such a name custom.
+        database.openHelper.writableDatabase
+            .execSQL("INSERT INTO addiction VALUES (9, 'Porn', ${at.epochSecond}, NULL)")
+        val before = export()
+
+        restore(backupJson(before))
+
+        assertEquals(before, export())
+        assertEquals(listOf(AddictionPreset.ALCOHOL, null), addictions.addictions.first().map { it.preset })
+    }
+
+    @Test
+    fun theAddictionsOfAnOlderFileBecomePresetsByTheirNames() = runBlocking {
+        fill("Example")
+        val example = export().addictions.single()
+        fun like(id: Long, name: String) =
+            example.copy(id = id, name = name, triggers = emptyList(), relapses = emptyList(), urges = emptyList())
+        val old = listOf(example, like(20, " порно "), like(21, "Porn"), like(22, "CAFFEINE"))
+
+        for (version in 1..4) {
+            restore(backupJson(export().copy(formatVersion = version, addictions = old)))
+
+            val restored = export().addictions
+            assertEquals(
+                listOf(null, AddictionPreset.PORN, null, AddictionPreset.CAFFEINE),
+                restored.map { it.preset },
+            )
+            assertEquals(old.map { it.name }, restored.map { it.name })
+            assertEquals(example.relapses, restored.first().relapses)
+            assertEquals(example.urges, restored.first().urges)
+        }
     }
 }

@@ -6,8 +6,10 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import app.hibou.tracker.data.transfer.AddictionCsvRow
+import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.TriggerNameError
+import app.hibou.tracker.domain.addiction.presetNamed
 import app.hibou.tracker.domain.addiction.triggerNameError
 import java.time.Instant
 import java.time.ZoneId
@@ -40,9 +42,10 @@ interface AddictionDao {
     @Insert
     suspend fun insertTrigger(trigger: TriggerEntity): Long
 
-    /** Returns -1, like [insertAddiction]. */
+    /** Returns -1 if [findAddiction] finds the name. */
     @Transaction
     suspend fun insertAddictionWithTriggers(addiction: AddictionEntity): Long {
+        if (findAddiction(addiction.name) != null) return -1
         val id = insertAddiction(addiction)
         if (id != -1L) insertTriggers(BuiltinTrigger.entries.map { TriggerEntity(0, id, it, null, hidden = false) })
         return id
@@ -156,9 +159,19 @@ interface AddictionDao {
     @Query("SELECT trigger_id FROM relapse_trigger WHERE relapse_id = :relapseId")
     fun relapseTriggers(relapseId: Long): Flow<List<Long>>
 
-    /** Returns 0 and changes nothing if the name is taken. */
-    @Query("UPDATE OR IGNORE addiction SET name = :name WHERE id = :id")
-    suspend fun renameAddiction(id: Long, name: String): Int
+    @Query("UPDATE addiction SET name = :name, preset = :preset WHERE id = :id")
+    suspend fun setAddictionName(id: Long, name: String, preset: AddictionPreset?)
+
+    /** The new name decides whether it is a preset. Returns false and changes nothing if another addiction has it. */
+    @Transaction
+    suspend fun renameAddiction(id: Long, name: String): Boolean {
+        val preset = presetNamed(name)
+        val taken = addictionList().any {
+            it.id != id && (it.name == name || (preset != null && (it.preset == preset || preset.isNamed(it.name))))
+        }
+        if (!taken) setAddictionName(id, name, preset)
+        return !taken
+    }
 
     @Query("SELECT * FROM `trigger` WHERE addiction_id = :addictionId")
     suspend fun triggerList(addictionId: Long): List<TriggerEntity>
@@ -196,8 +209,17 @@ interface AddictionDao {
         return error
     }
 
-    @Query("SELECT * FROM addiction WHERE name = :name")
-    suspend fun findAddiction(name: String): AddictionEntity?
+    @Query("SELECT * FROM addiction ORDER BY id")
+    suspend fun addictionList(): List<AddictionEntity>
+
+    /** The addiction with exactly this name, or else the one that is, or is named like, the same preset. */
+    @Transaction
+    suspend fun findAddiction(name: String): AddictionEntity? {
+        val all = addictionList()
+        val preset = presetNamed(name)
+        return all.find { it.name == name }
+            ?: preset?.let { all.find { it.preset == preset } ?: all.find { preset.isNamed(it.name) } }
+    }
 
     @Query("UPDATE addiction SET start_at = :startAt WHERE id = :id")
     suspend fun setAddictionStart(id: Long, startAt: Instant)
@@ -219,7 +241,7 @@ interface AddictionDao {
         for ((name, ofAddiction) in rows.groupBy { it.addiction }) {
             val startAt = ofAddiction.minOf { it.start }
             val existing = findAddiction(name)
-            val addictionId = existing?.id ?: insertAddictionWithTriggers(AddictionEntity(0, name, startAt))
+            val addictionId = existing?.id ?: insertAddictionWithTriggers(AddictionEntity(0, name, startAt, presetNamed(name)))
             if (existing != null && startAt < existing.startAt) setAddictionStart(addictionId, startAt)
 
             val times = relapseTimeList(addictionId).mapTo(mutableSetOf()) { it.atZone(zone).toLocalDateTime() }

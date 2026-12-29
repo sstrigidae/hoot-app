@@ -26,12 +26,16 @@ import app.hibou.tracker.data.transfer.BackupUrge
 import app.hibou.tracker.data.transfer.parseBackup
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.lacksProcrastination
+import app.hibou.tracker.domain.addiction.presetsOf
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
 /** The first version of the file whose addictions had the trigger. */
 private const val PROCRASTINATION_VERSION = 3
+
+/** The first version of the file with the presets. */
+private const val PRESET_VERSION = 5
 
 /** The copy of everything: both sections and the settings. */
 class BackupRepository(
@@ -68,6 +72,7 @@ class BackupRepository(
                 BackupAddiction(
                     id = addiction.id,
                     name = addiction.name,
+                    preset = addiction.preset,
                     startAt = addiction.startAt,
                     triggers = triggers[addiction.id].orEmpty()
                         .map { BackupTrigger(it.id, it.builtin, it.name, it.hidden) },
@@ -98,13 +103,17 @@ class BackupRepository(
             .map { TriggerEntity(0, it.id, BuiltinTrigger.PROCRASTINATION, null, hidden = false) }
     }
 
+    /** One for each addiction. In an older file they are found by the names, as in the update of the database. */
+    private fun Backup.presets() =
+        if (formatVersion >= PRESET_VERSION) addictions.map { it.preset } else presetsOf(addictions.map { it.name })
+
     private fun Backup.toRows() = AllRows(
         exercises = customExercises.map { CustomExerciseEntity(it.id, it.name, it.type) },
         zones = customExercises.flatMap { exercise ->
             exercise.zones.map { (zone, level) -> CustomExerciseZoneEntity(exercise.id, zone, level) }
         },
         sets = sets.map { WorkoutSetEntity(it.id, it.exerciseId, it.at, it.weightKg, it.reps, it.seconds) },
-        addictions = addictions.map { AddictionEntity(it.id, it.name, it.startAt) },
+        addictions = addictions.zip(presets()) { it, preset -> AddictionEntity(it.id, it.name, it.startAt, preset) },
         triggers = addictions.flatMap { addiction ->
             addiction.triggers.map { TriggerEntity(it.id, addiction.id, it.builtin, it.name, it.hidden) }
         } + newTriggers(),

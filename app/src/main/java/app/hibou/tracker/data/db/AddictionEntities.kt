@@ -7,15 +7,17 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.UrgeOutcome
 import java.time.Instant
 
-@Entity(tableName = "addiction", indices = [Index("name", unique = true)])
+@Entity(tableName = "addiction", indices = [Index("name", unique = true), Index("preset", unique = true)])
 data class AddictionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long,
     val name: String,
     @ColumnInfo(name = "start_at") val startAt: Instant,
+    val preset: AddictionPreset?,
 )
 
 @Entity(

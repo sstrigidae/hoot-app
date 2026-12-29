@@ -15,6 +15,7 @@ import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.data.settings.SettingsStore
 import app.hibou.tracker.data.transfer.BackupError
 import app.hibou.tracker.data.transfer.CsvError
+import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
@@ -26,6 +27,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.time.Instant
+import java.time.LocalDateTime
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -118,7 +121,7 @@ class DataViewModelTest {
         val written = ByteArrayOutputStream()
 
         val result = DataViewModel(repository, addictions, settings, backups, { null }, { written })
-            .resultOf { exportAddiction(file, BuiltinTrigger.entries.associateWith { it.name }) }
+            .resultOf { exportAddiction(file, "en", BuiltinTrigger.entries.associateWith { it.name }) }
 
         assertEquals(DataResult.Saved, result)
         val rows = written.toString("UTF-8").trim().lines().drop(1)
@@ -139,9 +142,9 @@ class DataViewModelTest {
             }
         }
 
-        await(SelectedAddiction("Example", hasRelapses = false))
+        await(SelectedAddiction(Addiction(id, "Example", Instant.EPOCH), hasRelapses = false))
         addictions.addRelapse(id, Instant.parse("2020-01-02T08:00:00Z"))
-        await(SelectedAddiction("Example", hasRelapses = true))
+        await(SelectedAddiction(Addiction(id, "Example", Instant.EPOCH), hasRelapses = true))
         collecting.cancel()
     }
 
@@ -347,5 +350,56 @@ class DataViewModelTest {
         val viewModel = DataViewModel(repository, addictions, settings, backups, { null }, { ByteArrayOutputStream() })
 
         assertEquals(DataResult.SaveFailed, viewModel.resultOf { exportBackup(file) })
+    }
+
+    @Test
+    fun aPresetIsExportedInTheLanguageOfTheAppAndReadBackInAnother() = runBlocking {
+        val id = addictions.addAddiction("Alcohol", Instant.EPOCH)!!
+        addictions.addRelapse(id, Instant.parse("2020-01-02T08:00:00Z"))
+        settings.setLastAddictionId(addictions.addAddiction("Example", Instant.EPOCH)!!)
+        val written = ByteArrayOutputStream()
+        val viewModel = DataViewModel(repository, addictions, settings, backups, { null }, { written })
+        settings.setLastAddictionId(id)
+
+        viewModel.resultOf { exportAddiction(file, "uk", BuiltinTrigger.entries.associateWith { it.name }) }
+
+        assertTrue(written.toString("UTF-8").lines()[1].startsWith("Алкоголь,"))
+        settings.setLastAddictionId(addictions.findAddiction("Example")!!)
+        assertEquals(DataResult.Imported(0, 1), import { written.toByteArray().inputStream() })
+        assertEquals(2, addictions.addictions.first().size)
+        assertEquals(id, settings.lastAddictionId.first())
+    }
+
+    @Test
+    fun theNameOfAFileHasTheTimeInPlainDigits() {
+        val before = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"))
+            val time = LocalDateTime.of(2026, 1, 2, 3, 4, 5)
+            assertEquals("hibou-2026-01-02-0304.json", datedName("hibou", "json", time))
+        } finally {
+            Locale.setDefault(before)
+        }
+    }
+
+    @Test
+    fun aPresetBesideACustomAddictionOfItsNameIsReadBackIntoItself() = runBlocking {
+        // Both are there only after an update that found two of the same name.
+        database.openHelper.writableDatabase.run {
+            execSQL("INSERT INTO addiction VALUES (1, 'Алкоголь', 0, 'ALCOHOL')")
+            execSQL("INSERT INTO addiction VALUES (2, 'Alcohol', 0, NULL)")
+        }
+        for (id in 1L..2L) {
+            addictions.addRelapse(id, Instant.parse("2020-01-0${id}T08:00:00Z"))
+            for (language in listOf("en", "uk")) {
+                settings.setLastAddictionId(id)
+                val written = ByteArrayOutputStream()
+                DataViewModel(repository, addictions, settings, backups, { null }, { written })
+                    .resultOf { exportAddiction(file, language, BuiltinTrigger.entries.associateWith { it.name }) }
+
+                assertEquals(DataResult.Imported(0, 1), import { written.toByteArray().inputStream() })
+                assertEquals(id, settings.lastAddictionId.first())
+            }
+        }
     }
 }

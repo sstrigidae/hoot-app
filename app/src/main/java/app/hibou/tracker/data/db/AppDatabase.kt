@@ -11,6 +11,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.lacksProcrastination
+import app.hibou.tracker.domain.addiction.presetsOf
 
 @Database(
     entities = [
@@ -24,7 +25,7 @@ import app.hibou.tracker.domain.addiction.lacksProcrastination
         UrgeEntity::class,
         UrgeTriggerEntity::class,
     ],
-    version = 4,
+    version = 5,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @TypeConverters(Converters::class)
@@ -39,7 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
         // TRUNCATE instead of WAL: auto backup copies a single database file.
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "app.db")
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .setJournalMode(JournalMode.TRUNCATE)
                 .build()
     }
@@ -94,6 +95,21 @@ internal val MIGRATION_3_4 = object : Migration(3, 4) {
                 "INSERT INTO `trigger` (addiction_id, builtin_key, name, hidden) " +
                     "VALUES ($id, '${BuiltinTrigger.PROCRASTINATION}', NULL, 0)",
             )
+        }
+    }
+}
+
+/** An addiction named like a preset becomes it. Compared here, as lower() of SQLite knows only Latin letters. */
+internal val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `addiction` ADD COLUMN `preset` TEXT")
+        connection.execSQL("CREATE UNIQUE INDEX `index_addiction_preset` ON `addiction` (`preset`)")
+        val names = mutableMapOf<Long, String>()
+        connection.prepare("SELECT id, name FROM addiction ORDER BY id").use { row ->
+            while (row.step()) names[row.getLong(0)] = row.getText(1)
+        }
+        names.keys.zip(presetsOf(names.values.toList())).forEach { (id, preset) ->
+            if (preset != null) connection.execSQL("UPDATE addiction SET preset = '${preset.name}' WHERE id = $id")
         }
     }
 }

@@ -36,6 +36,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -84,6 +85,8 @@ import app.hibou.tracker.domain.addiction.Compared
 import app.hibou.tracker.domain.addiction.RECENT_PERIODS
 import app.hibou.tracker.domain.addiction.Stats
 import app.hibou.tracker.domain.addiction.Urge
+import app.hibou.tracker.ui.addiction.addictionName
+import app.hibou.tracker.ui.addiction.addictionOwl
 import app.hibou.tracker.ui.addiction.relapse.RelapseQuestion
 import app.hibou.tracker.ui.addiction.relapse.RelapseRefused
 import app.hibou.tracker.ui.common.AppTextButton
@@ -152,7 +155,7 @@ fun HomeScreen(
     ) {
         TopAppBar(
             title = {
-                OwlTitle {
+                OwlTitle(addictionOwl(current?.addiction?.preset)) {
                     if (current == null) {
                         Text(stringResource(R.string.tab_addiction), Modifier.padding(start = 8.dp))
                     } else {
@@ -262,10 +265,15 @@ private fun AddictionMenu(home: Home, onSelect: (Long) -> Unit, onAdd: () -> Uni
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val isPreset = selected.preset != null
             Text(
-                selected.name,
+                addictionName(selected),
                 Modifier.weight(1f, fill = false),
-                maxLines = 2,
+                // The names of the presets are short enough to shrink to one line; a custom one may take two.
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = LocalTextStyle.current.fontSize)
+                    .takeIf { isPreset },
+                softWrap = !isPreset,
+                maxLines = if (isPreset) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Icon(painterResource(R.drawable.ic_expand), contentDescription = null)
@@ -274,7 +282,7 @@ private fun AddictionMenu(home: Home, onSelect: (Long) -> Unit, onAdd: () -> Uni
             home.addictions.forEach { addiction ->
                 val on = addiction.id == selected.id
                 DropdownMenuItem(
-                    text = { Text(addiction.name, fontWeight = if (on) FontWeight.SemiBold else null) },
+                    text = { Text(addictionName(addiction), fontWeight = if (on) FontWeight.SemiBold else null) },
                     onClick = {
                         open = false
                         onSelect(addiction.id)

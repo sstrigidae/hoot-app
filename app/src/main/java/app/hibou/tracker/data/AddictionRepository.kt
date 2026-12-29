@@ -17,6 +17,7 @@ import app.hibou.tracker.domain.addiction.TriggerNameError
 import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.domain.addiction.isUrgeGoing
 import app.hibou.tracker.domain.addiction.periods
+import app.hibou.tracker.domain.addiction.presetNamed
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
@@ -30,7 +31,7 @@ class AddictionRepository(private val dao: AddictionDao) {
     private val startingUrge = Mutex()
 
     val addictions: Flow<List<Addiction>> = dao.addictions().map { rows ->
-        rows.map { Addiction(it.id, it.name, it.startAt) }
+        rows.map { Addiction(it.id, it.name, it.startAt, it.preset) }
     }
 
     fun triggers(addictionId: Long): Flow<List<Trigger>> = dao.triggers(addictionId).map { rows ->
@@ -61,9 +62,12 @@ class AddictionRepository(private val dao: AddictionDao) {
         History(startAt, entries.sortedByDescending { it.at }, triggers)
     }
 
-    /** Adds the starting triggers too. Returns null and changes nothing if the name is taken. */
+    /** Adds the starting triggers too. With the name of a preset it is that preset. Returns null and changes nothing if the name is taken. */
     suspend fun addAddiction(name: String, startAt: Instant): Long? =
-        dao.insertAddictionWithTriggers(AddictionEntity(0, name, startAt)).takeIf { it != -1L }
+        dao.insertAddictionWithTriggers(AddictionEntity(0, name, startAt, presetNamed(name))).takeIf { it != -1L }
+
+    /** The id of the addiction that a file calls [name], in either language if it is a preset. */
+    suspend fun findAddiction(name: String): Long? = dao.findAddiction(name)?.id
 
     /** Returns null and changes nothing if there is already a relapse at that second. */
     suspend fun addRelapse(addictionId: Long, at: Instant): Long? =
@@ -113,9 +117,9 @@ class AddictionRepository(private val dao: AddictionDao) {
     suspend fun restoreUrge(urge: Urge) =
         dao.insertUrgeWithTriggers(UrgeEntity(urge.id, urge.addictionId, urge.at, urge.outcome), urge.triggerIds)
 
-    /** Returns false and changes nothing if the name is blank or another addiction has it. */
+    /** The new name decides whether it is a preset. Returns false and changes nothing if the name is blank or taken. */
     suspend fun renameAddiction(id: Long, name: String): Boolean =
-        name.isNotBlank() && dao.renameAddiction(id, name.trim()) == 1
+        name.isNotBlank() && dao.renameAddiction(id, name.trim())
 
     /** With its relapses, urges and triggers. */
     suspend fun deleteAddiction(id: Long) = dao.deleteAddiction(id)

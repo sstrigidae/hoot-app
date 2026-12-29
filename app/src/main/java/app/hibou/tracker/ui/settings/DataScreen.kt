@@ -46,6 +46,9 @@ import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.SnackbarShape
 import app.hibou.tracker.ui.common.groupShape
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.delay
 
 private const val MESSAGE_MILLIS = 5_000L
@@ -75,7 +78,7 @@ fun DataScreen(
     val builtinNames = builtinTriggerNames()
     val chooseAddictionFile =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { file ->
-            if (file != null) viewModel.exportAddiction(file, builtinNames)
+            if (file != null) viewModel.exportAddiction(file, language, builtinNames)
         }
 
     val hasRecords by viewModel.hasRecords.collectAsStateWithLifecycle()
@@ -120,12 +123,12 @@ fun DataScreen(
                     onClick = importAddiction,
                 )
                 RowCard(
-                    selected?.let { stringResource(R.string.export_named_addiction_csv, it.name) }
+                    selected?.let { stringResource(R.string.export_named_addiction_csv, it.addiction.shownName(language)) }
                         ?: stringResource(R.string.export_addiction_csv),
                     enabled = selected?.hasRelapses == true && viewModel.running == null,
                     trailing = { if (viewModel.running == DataAction.EXPORT_ADDICTION) SlowIndicator() },
                     shape = groupShape(first = false, last = false),
-                ) { chooseAddictionFile.launch("addiction.csv") }
+                ) { chooseAddictionFile.launch(datedName("hibou-addiction", "csv")) }
                 RowCard(
                     R.string.import_sport_csv,
                     enabled = viewModel.running == null,
@@ -137,7 +140,7 @@ fun DataScreen(
                     enabled = hasSets && viewModel.running == null,
                     trailing = { if (viewModel.running == DataAction.EXPORT_SPORT) SlowIndicator() },
                     shape = groupShape(first = false, last = true),
-                ) { chooseFile.launch("sport.csv") }
+                ) { chooseFile.launch(datedName("hibou-sport", "csv")) }
             }
         }
         DataSnackbar(
@@ -155,7 +158,7 @@ fun DataScreen(
                 AppTextButton(
                     onClick = {
                         warning = false
-                        chooseBackup.launch("backup.json")
+                        chooseBackup.launch(datedName("hibou", "json"))
                     },
                 ) {
                     Text(stringResource(R.string.choose_place))
@@ -179,6 +182,10 @@ fun DataScreen(
     }
     DataErrorDialog(viewModel)
 }
+
+/** With the local time, so that a new file is not saved over an older one. */
+internal fun datedName(name: String, extension: String, time: LocalDateTime = LocalDateTime.now()): String =
+    "$name-${DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm", Locale.ROOT).format(time)}.$extension"
 
 /** Returns what opens the choice of a file with an addiction. */
 @Composable

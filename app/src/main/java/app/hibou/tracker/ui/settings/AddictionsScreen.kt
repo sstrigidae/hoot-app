@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.addiction.addictionName
 import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.PrimaryButton
@@ -79,7 +81,7 @@ fun AddictionsScreen(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     Text(
-                        addiction.name,
+                        addictionName(addiction),
                         Modifier
                             .clickable(role = Role.Button) { onAddiction(addiction.id) }
                             .heightIn(min = 64.dp)
@@ -106,7 +108,9 @@ fun AddictionScreen(
     Column(Modifier.fillMaxSize()) {
         BackBar(R.string.tab_addiction, onBack)
         val loaded = data ?: return@Column
-        var name by rememberSaveable { mutableStateOf(loaded.addiction.name) }
+        val shownName = addictionName(loaded.addiction)
+        // Starts again with another shown name: in another language, or when a typed name turns out to be a preset.
+        var name by key(shownName) { rememberSaveable { mutableStateOf(shownName) } }
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
@@ -141,7 +145,7 @@ fun AddictionScreen(
                     focusManager.clearFocus()
                     viewModel.rename(name)
                 },
-                enabled = name.isNotBlank() && name.trim() != loaded.addiction.name,
+                enabled = name.isNotBlank() && name.trim() != shownName,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.save), textAlign = TextAlign.Center)
@@ -158,7 +162,7 @@ fun AddictionScreen(
         if (asking) {
             AlertDialog(
                 onDismissRequest = { asking = false },
-                title = { Text(stringResource(R.string.delete_addiction_question, loaded.addiction.name)) },
+                title = { Text(stringResource(R.string.delete_addiction_question, shownName)) },
                 text = {
                     Text(
                         pluralStringResource(

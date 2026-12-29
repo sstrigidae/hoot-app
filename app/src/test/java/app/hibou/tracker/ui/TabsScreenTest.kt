@@ -9,12 +9,19 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.view.children
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.App
 import app.hibou.tracker.MainActivity
+import app.hibou.tracker.R
+import app.hibou.tracker.domain.addiction.AddictionPreset
+import app.hibou.tracker.domain.sport.WorkoutSet
 import java.time.Duration
+import java.time.Instant
+import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -132,5 +139,43 @@ class TabsScreenTest {
 
         val width = clickable("Додати\nпідхід").size.width / activity.resources.displayMetrics.density
         assertTrue("The button is $width dp wide", width >= 100)
+    }
+
+    /** The text is whole, in one line and beside the button that comes after it. */
+    private fun assertFits(text: String, next: String) {
+        val node = find(text)!!
+        val layout = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action!!(layout)
+        assertFalse(text, layout.single().hasVisualOverflow)
+        assertEquals(text, 1, layout.single().lineCount)
+        val button = nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(next) == true }
+        assertTrue(text, node.boundsInRoot.right <= button.boundsInRoot.left)
+        assertTrue(text, button.boundsInRoot.width > 0)
+    }
+
+    @Test
+    @Config(qualifiers = "uk-w360dp-h800dp-xhdpi")
+    fun theTitlesBesideTheOwlsFitAtTheLargestFont() {
+        RuntimeEnvironment.setFontScale(2f)
+        runBlocking {
+            app.container.sportRepository.addSet(WorkoutSet(exerciseId = "pull_up", at = Instant.now(), reps = 8))
+            for (preset in AddictionPreset.entries) {
+                app.container.addictionRepository.addAddiction(preset.nameEn, Instant.EPOCH)
+            }
+        }
+        start()
+        val today = app.getString(R.string.today_minutes, 3)
+        waitFor(today)
+        assertFits(today, "Календар")
+        click("Залежність")
+        for (preset in AddictionPreset.entries) {
+            runBlocking {
+                val id = app.container.addictionRepository.findAddiction(preset.nameEn)!!
+                app.container.settings.setLastAddictionId(id)
+            }
+            waitFor(preset.nameUk)
+            frames(60)
+            assertFits(preset.nameUk, "Історія")
+        }
     }
 }

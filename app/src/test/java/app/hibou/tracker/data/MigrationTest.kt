@@ -9,6 +9,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.data.db.MIGRATION_2_3
 import app.hibou.tracker.data.db.MIGRATION_3_4
+import app.hibou.tracker.data.db.MIGRATION_4_5
+import app.hibou.tracker.domain.addiction.Addiction
+import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.Relapse
@@ -72,14 +75,14 @@ class MigrationTest {
     fun theSchemaIsRightAfterTheUpdateFromVersion1() {
         createVersion1()
 
-        helper.runMigrationsAndValidate(4, listOf(MIGRATION_2_3, MIGRATION_3_4)).close()
+        helper.runMigrationsAndValidate(5, listOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)).close()
     }
 
     @Test
     fun theSchemaIsRightAfterTheUpdateFromVersion2() {
         createVersion2()
 
-        helper.runMigrationsAndValidate(4, listOf(MIGRATION_2_3, MIGRATION_3_4)).close()
+        helper.runMigrationsAndValidate(5, listOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)).close()
     }
 
     @Test
@@ -162,7 +165,7 @@ class MigrationTest {
     fun theSchemaIsRightAfterTheUpdateFromVersion3() {
         helper.createDatabase(3).close()
 
-        helper.runMigrationsAndValidate(4, listOf(MIGRATION_3_4)).close()
+        helper.runMigrationsAndValidate(5, listOf(MIGRATION_3_4, MIGRATION_4_5)).close()
     }
 
     @Test
@@ -193,6 +196,53 @@ class MigrationTest {
                 sport.customExercises.first(),
             )
             assertNotNull(AddictionRepository(database.addictionDao()).addAddiction("Example", at))
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun theSchemaIsRightAfterTheUpdateFromVersion4() {
+        helper.createDatabase(4).close()
+
+        helper.runMigrationsAndValidate(5, listOf(MIGRATION_4_5)).close()
+    }
+
+    @Test
+    fun theUpdateFromVersion4MakesPresetsAndKeepsTheRecords() = runBlocking {
+        val names = listOf(" АЛКОГОЛЬ ", "Example", "порно", "Porn", "SMOKING")
+        val time = at.epochSecond
+        helper.createDatabase(4).use {
+            names.forEachIndexed { index, name ->
+                val id = index + 1
+                it.execSQL("INSERT INTO addiction VALUES ($id, '$name', ${time + id})")
+                it.execSQL("INSERT INTO `trigger` VALUES ($id, $id, NULL, 'Sample trigger', 1)")
+                it.execSQL("INSERT INTO relapse VALUES ($id, $id, ${time + 100}, 'Sample note')")
+                it.execSQL("INSERT INTO relapse_trigger VALUES ($id, $id)")
+                it.execSQL("INSERT INTO urge VALUES ($id, $id, ${time + 50}, 'RESISTED')")
+                it.execSQL("INSERT INTO urge_trigger VALUES ($id, $id)")
+            }
+        }
+
+        val database = AppDatabase.open(context)
+        try {
+            val repository = AddictionRepository(database.addictionDao())
+            val presets = listOf(AddictionPreset.ALCOHOL, null, AddictionPreset.PORN, null, AddictionPreset.SMOKING)
+            assertEquals(
+                names.mapIndexed { index, name -> Addiction(index + 1L, name, at.plusSeconds(index + 1L), presets[index]) },
+                repository.addictions.first(),
+            )
+            for (id in 1L..5L) {
+                val history = repository.history(id).first()
+                assertEquals(listOf(Trigger(id, null, "Sample trigger", hidden = true)), history.triggers)
+                val (relapse, urge) = history.entries
+                assertEquals(Relapse(id, at.plusSeconds(100), "Sample note"), (relapse as HistoryEntry.OfRelapse).relapse)
+                assertEquals(setOf(id), relapse.triggerIds)
+                assertEquals(
+                    HistoryEntry.OfUrge(Urge(id, id, at.plusSeconds(50), setOf(id), UrgeOutcome.RESISTED)),
+                    urge,
+                )
+            }
         } finally {
             database.close()
         }
