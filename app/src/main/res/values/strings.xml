@@ -95,6 +95,7 @@
     <string name="previous_month">Previous month</string>
     <string name="next_month">Next month</string>
     <string name="calendar_empty">Training days will appear here</string>
+    <string name="calendar_relapse_day">%1$s, relapse</string>
     <string name="date_with_duration">%1$s · %2$s</string>
     <string name="data">Data</string>
     <string name="export_sport_csv">Export sport (CSV)</string>

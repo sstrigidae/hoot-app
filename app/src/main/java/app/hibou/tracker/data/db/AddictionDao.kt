@@ -22,6 +22,9 @@ interface AddictionDao {
     @Query("SELECT * FROM relapse WHERE addiction_id = :addictionId ORDER BY at")
     fun relapses(addictionId: Long): Flow<List<RelapseEntity>>
 
+    @Query("SELECT at FROM relapse")
+    fun relapseTimes(): Flow<List<Instant>>
+
     /** Returns -1 if the name is taken. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAddiction(addiction: AddictionEntity): Long

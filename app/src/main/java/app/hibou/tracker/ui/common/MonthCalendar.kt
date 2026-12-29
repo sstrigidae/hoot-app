@@ -45,11 +45,12 @@ fun monthWeeks(month: YearMonth): List<List<LocalDate?>> {
     return days.chunked(7).map { week -> week + List(7 - week.size) { null } }
 }
 
-/** One month with the [marked] days filled; only they can be tapped. */
+/** One month with the [marked] days filled, only they can be tapped, and a dot on the [dotted] days. */
 @Composable
 fun MonthCalendar(
     month: YearMonth,
     marked: Set<LocalDate>,
+    dotted: Set<LocalDate>,
     locale: Locale,
     canGoNext: Boolean,
     onPrevious: () -> Unit,
@@ -95,7 +96,9 @@ fun MonthCalendar(
                     Box(Modifier.weight(1f).height(52.dp), contentAlignment = Alignment.Center) {
                         if (date == null) return@Box
                         val on = date in marked
-                        val description = dayDescription.format(date)
+                        val dot = date in dotted
+                        val day = dayDescription.format(date)
+                        val description = if (dot) stringResource(R.string.calendar_relapse_day, day) else day
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
@@ -106,6 +109,8 @@ fun MonthCalendar(
                                             .background(colors.primary)
                                             .clickable(role = Role.Button) { onDay(date) }
                                             .semantics { contentDescription = description }
+                                    } else if (dot) {
+                                        Modifier.semantics(mergeDescendants = true) { contentDescription = description }
                                     } else {
                                         Modifier
                                     },
@@ -117,6 +122,15 @@ fun MonthCalendar(
                                 color = if (on) colors.onPrimary else colors.onSurface,
                                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                             )
+                            if (dot) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = 6.dp)
+                                        .size(6.dp)
+                                        .background(if (on) colors.onPrimary else colors.onSurfaceVariant, CircleShape),
+                                )
+                            }
                         }
                     }
                 }

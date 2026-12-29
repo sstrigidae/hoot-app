@@ -31,6 +31,9 @@ class AddictionRepository(private val dao: AddictionDao) {
         rows.map { Relapse(it.id, it.at, it.note) }
     }
 
+    /** The times of the relapses of all addictions. */
+    val relapseTimes: Flow<List<Instant>> = dao.relapseTimes()
+
     /** The relapses and urges of one addiction. */
     fun history(addictionId: Long): Flow<History> = combine(
         addictions,

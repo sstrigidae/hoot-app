@@ -95,6 +95,7 @@
     <string name="previous_month">Попередній місяць</string>
     <string name="next_month">Наступний місяць</string>
     <string name="calendar_empty">Тут з\'являться дні тренувань</string>
+    <string name="calendar_relapse_day">%1$s, зрив</string>
     <string name="date_with_duration">%1$s · %2$s</string>
     <string name="data">Дані</string>
     <string name="export_sport_csv">Експорт спорту (CSV)</string>

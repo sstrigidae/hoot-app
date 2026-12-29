@@ -76,6 +76,7 @@ fun CalendarScreen(
                 MonthCalendar(
                     month = loaded.month,
                     marked = loaded.days,
+                    dotted = loaded.relapseDays,
                     locale = locale,
                     canGoNext = loaded.canGoNext,
                     onPrevious = { viewModel.shiftMonth(-1) },
