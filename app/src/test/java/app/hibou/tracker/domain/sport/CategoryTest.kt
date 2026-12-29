@@ -37,4 +37,30 @@ class CategoryTest {
         assertEquals(setOf(MuscleZone.LATS), secondary.mainZones())
         assertEquals(listOf(Category.ABS), minor.categories())
     }
+
+    @Test
+    fun pullUpZonesByLevel() {
+        assertEquals(
+            listOf(
+                Involvement.PRIMARY to listOf(MuscleZone.LATS),
+                Involvement.SECONDARY to listOf(MuscleZone.BICEPS),
+                Involvement.MINOR to listOf(MuscleZone.FOREARMS),
+            ),
+            catalog.single { it.id == "pull_up" }.zonesByLevel().toList(),
+        )
+    }
+
+    @Test
+    fun levelsGoStrongestFirstAndEmptyOnesAreLeftOut() {
+        val zones = exercise(
+            mapOf(
+                MuscleZone.CORE to Involvement.MINOR,
+                MuscleZone.LATS to Involvement.PRIMARY,
+                MuscleZone.CHEST to Involvement.PRIMARY,
+            ),
+        ).zonesByLevel()
+
+        assertEquals(listOf(Involvement.PRIMARY, Involvement.MINOR), zones.keys.toList())
+        assertEquals(listOf(MuscleZone.CHEST, MuscleZone.LATS), zones[Involvement.PRIMARY])
+    }
 }

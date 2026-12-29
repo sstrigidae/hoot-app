@@ -55,6 +55,10 @@
     <string name="zone_calves">calves</string>
     <string name="map_most_loaded">Most loaded: %1$s.</string>
     <string name="map_not_loaded">Not loaded: %1$s.</string>
+    <string name="show_muscles">Show muscles</string>
+    <string name="level_primary">Primary</string>
+    <string name="level_secondary">Secondary</string>
+    <string name="level_minor">Minor</string>
     <plurals name="days_value">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>

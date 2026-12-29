@@ -79,6 +79,11 @@ fun ExercisePickerScreen(
     val searchState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
     val searching = searchWords(query).isNotEmpty()
+    var previewId by rememberSaveable { mutableStateOf<String?>(null) }
+    val preview: (Exercise) -> Unit = {
+        focusManager.clearFocus()
+        previewId = it.id
+    }
 
     // Read from the configuration, so names follow a system language change.
     val locale = LocalConfiguration.current.locales[0]
@@ -150,7 +155,13 @@ fun ExercisePickerScreen(
             loaded.lastSets[exercise.id]?.let { setValue(exercise.type, it, locale, secondsPattern) }
         }
         val muscleRow: @Composable (Exercise, RoundedCornerShape) -> Unit = { exercise, shape ->
-            ExerciseRow(AnnotatedString(exercise.name(language)), value(exercise), shape, { onSelect(exercise.id) }) {
+            ExerciseRow(
+                name = AnnotatedString(exercise.name(language)),
+                value = value(exercise),
+                shape = shape,
+                onClick = { onSelect(exercise.id) },
+                onLongClick = { preview(exercise) },
+            ) {
                 ExerciseMuscleMark(exercise)
             }
         }
@@ -177,6 +188,7 @@ fun ExercisePickerScreen(
                             value = value(exercise),
                             shape = shape,
                             onClick = { onSelect(exercise.id) },
+                            onLongClick = { preview(exercise) },
                             otherName = result.otherName?.let { underlined(it, result.ranges) },
                         ) {
                             ExerciseMuscleMark(exercise)
@@ -192,7 +204,13 @@ fun ExercisePickerScreen(
                 ExerciseList(categoryState) {
                     ExerciseType.entries.forEach { type ->
                         group(type.name, titles.getValue(type), byType[type].orEmpty(), Exercise::id) { exercise, shape ->
-                            ExerciseRow(AnnotatedString(exercise.name(language)), value(exercise), shape, { onSelect(exercise.id) }) {
+                            ExerciseRow(
+                                name = AnnotatedString(exercise.name(language)),
+                                value = value(exercise),
+                                shape = shape,
+                                onClick = { onSelect(exercise.id) },
+                                onLongClick = { preview(exercise) },
+                            ) {
                                 TypeMark(exercise)
                             }
                         }
@@ -208,6 +226,10 @@ fun ExercisePickerScreen(
                     group("frequent", frequentTitle, loaded.groups.frequent, Exercise::id, muscleRow)
                 }
             }
+        }
+
+        loaded.exercises.find { it.id == previewId }?.let { exercise ->
+            ExercisePreviewSheet(exercise, language) { previewId = null }
         }
     }
 }

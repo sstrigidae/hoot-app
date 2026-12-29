@@ -1,0 +1,100 @@
+package app.hibou.tracker.ui.sport.addset
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.hibou.tracker.R
+import app.hibou.tracker.domain.sport.Exercise
+import app.hibou.tracker.domain.sport.Involvement
+import app.hibou.tracker.domain.sport.zonesByLevel
+import app.hibou.tracker.ui.sport.BodyFigures
+import app.hibou.tracker.ui.sport.names
+import app.hibou.tracker.ui.theme.LocalExtraColors
+
+@get:StringRes
+private val Involvement.label: Int
+    get() = when (this) {
+        Involvement.PRIMARY -> R.string.level_primary
+        Involvement.SECONDARY -> R.string.level_secondary
+        Involvement.MINOR -> R.string.level_minor
+    }
+
+/** The colour of a level of involvement; it does not depend on the sets done. */
+internal fun levelColor(level: Involvement, low: Color, high: Color) = when (level) {
+    Involvement.PRIMARY -> high
+    Involvement.SECONDARY -> lerp(low, high, 0.5f)
+    Involvement.MINOR -> low
+}
+
+/** A panel that shows which muscles an exercise works. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Unit) {
+    val colors = LocalExtraColors.current
+    val color = { level: Involvement -> levelColor(level, colors.heatLow, colors.heatHigh) }
+
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
+        ) {
+            Text(
+                exercise.name(language),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            BodyFigures(Modifier.fillMaxWidth().height(400.dp).padding(vertical = 16.dp)) { zone ->
+                exercise.zones[zone]?.let(color) ?: colors.zoneIdle
+            }
+            exercise.zonesByLevel().forEach { (level, zones) ->
+                Row(
+                    modifier = Modifier.padding(vertical = 8.dp).semantics(mergeDescendants = true) {},
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(14.dp).background(color(level), CircleShape))
+                    Text(
+                        stringResource(level.label),
+                        Modifier.widthIn(min = 104.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 16.sp,
+                    )
+                    Text(names(zones), Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}

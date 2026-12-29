@@ -64,11 +64,17 @@ fun BodyMap(intensity: Map<MuscleZone, Float>, modifier: Modifier = Modifier) {
         if (value == 0f) colors.zoneIdle else lerp(colors.heatLow, colors.heatHigh, value)
     }
     val description = description(intensity)
+    BodyFigures(modifier.semantics { contentDescription = description }, fill)
+}
+
+/** The body from the front and from the back, side by side. */
+@Composable
+internal fun BodyFigures(modifier: Modifier = Modifier, fill: (MuscleZone) -> Color) {
+    val silhouetteColor = LocalExtraColors.current.silhouette
     Row(
         modifier
             .wrapContentWidth()
-            .widthIn(max = 316.dp)
-            .semantics { contentDescription = description },
+            .widthIn(max = 316.dp),
         horizontalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         val viewBox = BodyMapPaths.viewBox
@@ -80,7 +86,7 @@ fun BodyMap(intensity: Map<MuscleZone, Float>, modifier: Modifier = Modifier) {
                     scale(scale, scale, Offset.Zero)
                     translate(-viewBox.left, -viewBox.top)
                 }) {
-                    body(fromBack, colors.silhouette, fill)
+                    body(fromBack, silhouetteColor, fill)
                 }
             }
         }
@@ -98,7 +104,7 @@ private fun description(intensity: Map<MuscleZone, Float>): String {
 }
 
 @Composable
-private fun names(zones: List<MuscleZone>): String = zones.map { stringResource(zoneName(it)) }.joinToString()
+internal fun names(zones: List<MuscleZone>): String = zones.map { stringResource(zoneName(it)) }.joinToString()
 
 @StringRes
 private fun zoneName(zone: MuscleZone) = when (zone) {

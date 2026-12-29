@@ -15,6 +15,10 @@ fun Exercise.mainZones(): Set<MuscleZone> {
     return zones.filterValues { it == strongest }.keys
 }
 
+/** The levels the exercise has, strongest first, each with its zones. */
+fun Exercise.zonesByLevel(): Map<Involvement, List<MuscleZone>> =
+    zones.keys.sorted().groupBy { zones.getValue(it) }.toSortedMap()
+
 fun Exercise.categories(): List<Category> {
     val main = mainZones()
     return Category.entries.filter { category -> main.any { it in category.zones } }

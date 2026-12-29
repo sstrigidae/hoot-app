@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -77,19 +79,28 @@ internal fun ExerciseRow(
     value: String?,
     shape: RoundedCornerShape,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     otherName: AnnotatedString? = null,
     mark: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
         color = colors.surfaceContainer,
         contentColor = colors.onSurface,
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 64.dp).padding(start = 10.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
+            // Inside the surface, so the ripple follows its shape. The design has no vibration.
+            modifier = Modifier
+                .combinedClickable(
+                    role = Role.Button,
+                    onLongClickLabel = stringResource(R.string.show_muscles),
+                    onLongClick = onLongClick,
+                    hapticFeedbackEnabled = false,
+                    onClick = onClick,
+                )
+                .heightIn(min = 64.dp).padding(start = 10.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
