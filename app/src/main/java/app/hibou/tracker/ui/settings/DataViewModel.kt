@@ -11,17 +11,23 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.hibou.tracker.App
 import app.hibou.tracker.data.AddictionRepository
+import app.hibou.tracker.data.BackupRepository
 import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.data.settings.SettingsStore
 import app.hibou.tracker.data.transfer.AddictionCsv
+import app.hibou.tracker.data.transfer.Backup
+import app.hibou.tracker.data.transfer.BackupError
+import app.hibou.tracker.data.transfer.BackupJson
 import app.hibou.tracker.data.transfer.CsvError
 import app.hibou.tracker.data.transfer.SportCsv
 import app.hibou.tracker.data.transfer.addictionCsv
+import app.hibou.tracker.data.transfer.backupJson
 import app.hibou.tracker.data.transfer.parseAddictionCsv
 import app.hibou.tracker.data.transfer.parseSportCsv
 import app.hibou.tracker.data.transfer.sportCsv
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
@@ -43,7 +49,13 @@ import kotlinx.coroutines.withContext
 /** Far more than a real file has, and little enough to hold in memory. */
 const val MAX_IMPORT_BYTES = 10 * 1024 * 1024
 
-enum class DataAction { IMPORT_ADDICTION, EXPORT_ADDICTION, IMPORT_SPORT, EXPORT_SPORT }
+/** Decades of records. A larger backup is not saved either, because it could not be restored. */
+const val MAX_BACKUP_BYTES = 50 * 1024 * 1024
+
+enum class DataAction { EXPORT_BACKUP, IMPORT_BACKUP, IMPORT_ADDICTION, EXPORT_ADDICTION, IMPORT_SPORT, EXPORT_SPORT }
+
+/** A checked file that waits for the answer whether to replace the [inApp] records. */
+data class BackupToRestore(val backup: Backup, val inApp: Int)
 
 /** The selected addiction, as the export of it needs to show it. */
 data class SelectedAddiction(val name: String, val hasRelapses: Boolean)
@@ -58,17 +70,34 @@ sealed interface DataResult {
     data class InvalidCsv(val line: Int, val error: CsvError) : DataResult
 
     data object ReadFailed : DataResult
+
+    data object BackupSaved : DataResult
+
+    data object Restored : DataResult
+
+    data class InvalidBackup(val error: BackupError) : DataResult
+
+    /** The old data is still there. */
+    data object RestoreFailed : DataResult
+
+    data object SettingsNotRestored : DataResult
 }
 
 class DataViewModel(
     private val repository: SportRepository,
     private val addictions: AddictionRepository,
     private val settings: SettingsStore,
+    private val backups: BackupRepository,
     private val openInput: (Uri) -> InputStream?,
     private val openOutput: (Uri) -> OutputStream?,
+    private val maxBackupBytes: Int = MAX_BACKUP_BYTES,
 ) : ViewModel() {
     /** False while loading too. */
     val hasSets = repository.sets.map { it.isNotEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** False while loading too. */
+    val hasRecords = backups.recordCount.map { it > 0 }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** The same one as on the home screen. */
@@ -95,6 +124,65 @@ class DataViewModel(
     /** The message still to be shown. */
     var result by mutableStateOf<DataResult?>(null)
         private set
+
+    /** The question still to be answered. */
+    var toRestore by mutableStateOf<BackupToRestore?>(null)
+        private set
+
+    /** Writes only what [importBackup] would accept. */
+    fun exportBackup(file: Uri) = run(DataAction.EXPORT_BACKUP) {
+        val text = try {
+            backupJson(backups.backup(Instant.now()))
+        } catch (_: Exception) {
+            return@run DataResult.SaveFailed
+        }
+        val restorable = text.toByteArray().size <= maxBackupBytes && backups.parse(text) is BackupJson.Valid
+        if (!restorable) return@run DataResult.SaveFailed
+        val result = save(file, text)
+        if (result == DataResult.Saved) DataResult.BackupSaved else result
+    }
+
+    /** Restores the file at once if there is nothing to lose, and asks first if there is. */
+    fun importBackup(file: Uri) = run(DataAction.IMPORT_BACKUP) {
+        val text = read(file, maxBackupBytes) ?: return@run DataResult.ReadFailed
+        when (val json = backups.parse(text)) {
+            is BackupJson.Invalid -> DataResult.InvalidBackup(json.error)
+            is BackupJson.Valid -> {
+                val inApp = backups.recordCount.first()
+                if (inApp == 0) {
+                    restore(json.backup)
+                } else {
+                    toRestore = BackupToRestore(json.backup, inApp)
+                    null
+                }
+            }
+        }
+    }
+
+    /** Does nothing without a question, so a double tap restores once. */
+    fun confirmRestore() {
+        val backup = toRestore?.backup ?: return
+        toRestore = null
+        run(DataAction.IMPORT_BACKUP) { restore(backup) }
+    }
+
+    fun cancelRestore() {
+        toRestore = null
+    }
+
+    private suspend fun restore(backup: Backup): DataResult {
+        try {
+            backups.replaceRecords(backup)
+        } catch (_: Exception) {
+            return DataResult.RestoreFailed
+        }
+        return try {
+            backups.replaceSettings(backup)
+            DataResult.Restored
+        } catch (_: IOException) {
+            DataResult.SettingsNotRestored
+        }
+    }
 
     fun exportSport(file: Uri, language: String) = run(DataAction.EXPORT_SPORT) {
         val csv = sportCsv(
@@ -149,10 +237,10 @@ class DataViewModel(
         }
     }
 
-    /** Null if the file cannot be read or is too large. */
-    private fun read(file: Uri): String? = try {
-        val bytes = checkNotNull(openInput(file)).use { it.readAtMost(MAX_IMPORT_BYTES + 1) }
-        check(bytes.size <= MAX_IMPORT_BYTES)
+    /** Null if the file cannot be read or is larger than [limit]. */
+    private fun read(file: Uri, limit: Int = MAX_IMPORT_BYTES): String? = try {
+        val bytes = checkNotNull(openInput(file)).use { it.readAtMost(limit + 1) }
+        check(bytes.size <= limit)
         // Unlike String(bytes), it refuses a file that is not UTF-8.
         Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
     } catch (_: Exception) {
@@ -170,7 +258,7 @@ class DataViewModel(
         return read.toByteArray()
     }
 
-    private fun run(action: DataAction, work: suspend () -> DataResult) {
+    private fun run(action: DataAction, work: suspend () -> DataResult?) {
         if (running != null) return
         running = action
         result = null
@@ -193,6 +281,7 @@ class DataViewModel(
                     app.container.sportRepository,
                     app.container.addictionRepository,
                     app.container.settings,
+                    app.container.backupRepository,
                     openInput = { app.contentResolver.openInputStream(it) },
                     // "wt" cuts off the rest of a longer file that is being written over.
                     openOutput = { app.contentResolver.openOutputStream(it, "wt") },

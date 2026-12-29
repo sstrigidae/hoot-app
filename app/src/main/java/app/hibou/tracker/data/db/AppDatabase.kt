@@ -27,6 +27,8 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun addictionDao(): AddictionDao
 
+    abstract fun backupDao(): BackupDao
+
     companion object {
         // TRUNCATE instead of WAL: auto backup copies a single database file.
         fun open(context: Context): AppDatabase =

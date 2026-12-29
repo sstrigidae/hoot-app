@@ -3,12 +3,17 @@ package app.hibou.tracker.ui.settings
 import android.content.Context
 import android.net.Uri
 import android.os.Looper
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.data.AddictionRepository
+import app.hibou.tracker.data.BackupRepository
 import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.data.settings.SettingsStore
+import app.hibou.tracker.data.transfer.BackupError
 import app.hibou.tracker.data.transfer.CsvError
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.sport.ExerciseType
@@ -27,11 +32,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +63,8 @@ class DataViewModelTest {
         PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "settings.preferences_pb") },
     )
 
+    private val backups = BackupRepository(database.backupDao(), emptyList(), settings)
+
     @After
     fun close() {
         scope.cancel()
@@ -62,10 +72,10 @@ class DataViewModelTest {
     }
 
     private suspend fun export(open: (Uri) -> OutputStream?): DataResult? =
-        DataViewModel(repository, addictions, settings, { null }, open).resultOf { exportSport(file, "en") }
+        DataViewModel(repository, addictions, settings, backups, { null }, open).resultOf { exportSport(file, "en") }
 
     private suspend fun import(open: (Uri) -> InputStream?): DataResult? =
-        DataViewModel(repository, addictions, settings, open, { null }).resultOf {
+        DataViewModel(repository, addictions, settings, backups, open, { null }).resultOf {
             importAddiction(file, BuiltinTrigger.entries.associateWith { it.name })
         }
 
@@ -107,7 +117,7 @@ class DataViewModelTest {
         settings.setLastAddictionId(id)
         val written = ByteArrayOutputStream()
 
-        val result = DataViewModel(repository, addictions, settings, { null }, { written })
+        val result = DataViewModel(repository, addictions, settings, backups, { null }, { written })
             .resultOf { exportAddiction(file, BuiltinTrigger.entries.associateWith { it.name }) }
 
         assertEquals(DataResult.Saved, result)
@@ -120,7 +130,7 @@ class DataViewModelTest {
         addictions.addAddiction("Another example", Instant.EPOCH)
         val id = addictions.addAddiction("Example", Instant.EPOCH)!!
         settings.setLastAddictionId(id)
-        val viewModel = DataViewModel(repository, addictions, settings, { null }, { null })
+        val viewModel = DataViewModel(repository, addictions, settings, backups, { null }, { null })
         val collecting = launch(Dispatchers.Unconfined) { viewModel.selectedAddiction.collect {} }
         suspend fun await(expected: SelectedAddiction) = withTimeout(5_000) {
             while (viewModel.selectedAddiction.value != expected) {
@@ -179,7 +189,7 @@ class DataViewModelTest {
     }
 
     private suspend fun importSport(open: (Uri) -> InputStream?): DataResult? =
-        DataViewModel(repository, addictions, settings, open, { null }).resultOf { importSport(file) }
+        DataViewModel(repository, addictions, settings, backups, open, { null }).resultOf { importSport(file) }
 
     private val sportRows = "datetime,exercise,type,weight_kg,reps,seconds\n" +
         "2020-01-01 08:00:00,Sample hold,HOLD,,,30\n"
@@ -211,5 +221,131 @@ class DataViewModelTest {
         assertEquals(DataResult.ReadFailed, import { null })
         // Not UTF-8.
         assertEquals(DataResult.ReadFailed, import { (header + good).toByteArray(Charsets.UTF_16).inputStream() })
+    }
+
+    private suspend fun backupOf(name: String): ByteArray {
+        val id = addictions.addAddiction(name, Instant.EPOCH)!!
+        val written = ByteArrayOutputStream()
+        val result = DataViewModel(repository, addictions, settings, backups, { null }, { written })
+            .resultOf { exportBackup(file) }
+        assertEquals(DataResult.BackupSaved, result)
+        addictions.deleteAddiction(id)
+        return written.toByteArray()
+    }
+
+    private fun restoring(open: (Uri) -> InputStream?) =
+        DataViewModel(repository, addictions, settings, backups, open, { null })
+
+    private suspend fun names() = addictions.addictions.first().map { it.name }
+
+    @Test
+    fun aBackupIsRestoredAtOnceOnAnEmptyApp() = runBlocking {
+        val backup = backupOf("Example")
+        val viewModel = restoring { backup.inputStream() }
+
+        assertEquals(DataResult.Restored, viewModel.resultOf { importBackup(file) })
+
+        assertNull(viewModel.toRestore)
+        assertEquals(listOf("Example"), names())
+    }
+
+    @Test
+    fun dataIsReplacedOnlyAfterTheAnswer() = runBlocking {
+        val backup = backupOf("Example")
+        addictions.addAddiction("Another example", Instant.EPOCH)
+        addictions.addUrge(addictions.addictions.first().single().id, Instant.EPOCH)
+        val viewModel = restoring { backup.inputStream() }
+
+        assertNull(viewModel.resultOf { importBackup(file) })
+        assertEquals(1, viewModel.toRestore?.backup?.recordCount)
+        assertEquals(2, viewModel.toRestore?.inApp)
+        viewModel.cancelRestore()
+        assertNull(viewModel.resultOf { confirmRestore() })
+        assertEquals(listOf("Another example"), names())
+
+        viewModel.resultOf { importBackup(file) }
+        assertEquals(DataResult.Restored, viewModel.resultOf { confirmRestore() })
+        assertEquals(listOf("Example"), names())
+    }
+
+    @Test
+    fun aRefusedOrFailedBackupKeepsTheData() = runBlocking {
+        val backup = backupOf("Example")
+        addictions.addAddiction("Another example", Instant.EPOCH)
+
+        assertEquals(
+            DataResult.InvalidBackup(BackupError.NOT_A_BACKUP),
+            restoring { "{}".byteInputStream() }.resultOf { importBackup(file) },
+        )
+        assertEquals(DataResult.ReadFailed, restoring { null }.resultOf { importBackup(file) })
+
+        database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER refuse BEFORE INSERT ON addiction BEGIN SELECT RAISE(ABORT, 'refused'); END",
+        )
+        val viewModel = restoring { backup.inputStream() }
+        viewModel.resultOf { importBackup(file) }
+        assertEquals(DataResult.RestoreFailed, viewModel.resultOf { confirmRestore() })
+        assertEquals(listOf("Another example"), names())
+    }
+
+    @Test
+    fun aBackupThatCannotBeWrittenIsAFailure() = runBlocking {
+        val viewModel = DataViewModel(repository, addictions, settings, backups, { null }, { throw IOException() })
+
+        assertEquals(DataResult.SaveFailed, viewModel.resultOf { exportBackup(file) })
+    }
+
+    @Test
+    fun settingsThatCannotBeWrittenAreNamedAfterTheDataIsRestored() = runBlocking {
+        val backup = backupOf("Example")
+        val broken = SettingsStore(
+            object : DataStore<Preferences> {
+                override val data = flowOf(emptyPreferences())
+
+                override suspend fun updateData(transform: suspend (Preferences) -> Preferences) = throw IOException()
+            },
+        )
+        val backups = BackupRepository(database.backupDao(), emptyList(), broken)
+        val viewModel =
+            DataViewModel(repository, addictions, broken, backups, { backup.inputStream() }, { null })
+
+        assertEquals(DataResult.SettingsNotRestored, viewModel.resultOf { importBackup(file) })
+        assertEquals(listOf("Example"), names())
+    }
+
+    @Test
+    fun aBackupThatCouldNotBeRestoredIsNotSaved() = runBlocking {
+        var opened = false
+        fun saving(maxBytes: Int) = DataViewModel(
+            repository,
+            addictions,
+            settings,
+            backups,
+            { null },
+            { ByteArrayOutputStream().also { opened = true } },
+            maxBytes,
+        )
+        addictions.addAddiction("Example", Instant.EPOCH)
+        assertEquals(DataResult.SaveFailed, saving(maxBytes = 100).resultOf { exportBackup(file) })
+
+        repository.addSet(WorkoutSet(exerciseId = "unknown", at = Instant.EPOCH, seconds = 30))
+        assertEquals(DataResult.SaveFailed, saving(MAX_BACKUP_BYTES).resultOf { exportBackup(file) })
+        assertFalse(opened)
+    }
+
+    @Test
+    fun aBackupMayBeLargerThanACsvFile() = runBlocking {
+        val backup = backupOf("Example") + ByteArray(MAX_IMPORT_BYTES) { ' '.code.toByte() }
+
+        assertEquals(DataResult.Restored, restoring { backup.inputStream() }.resultOf { importBackup(file) })
+    }
+
+    @Test
+    fun dataThatCannotBeReadIsAFailedBackup() = runBlocking {
+        addictions.addAddiction("Example", Instant.EPOCH)
+        database.openHelper.writableDatabase.execSQL("DROP TABLE urge")
+        val viewModel = DataViewModel(repository, addictions, settings, backups, { null }, { ByteArrayOutputStream() })
+
+        assertEquals(DataResult.SaveFailed, viewModel.resultOf { exportBackup(file) })
     }
 }

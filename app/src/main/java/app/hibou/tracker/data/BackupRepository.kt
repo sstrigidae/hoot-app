@@ -1,0 +1,106 @@
+package app.hibou.tracker.data
+
+import app.hibou.tracker.data.catalog.CatalogExercise
+import app.hibou.tracker.data.db.AddictionEntity
+import app.hibou.tracker.data.db.AllRows
+import app.hibou.tracker.data.db.BackupDao
+import app.hibou.tracker.data.db.CustomExerciseEntity
+import app.hibou.tracker.data.db.CustomExerciseZoneEntity
+import app.hibou.tracker.data.db.RelapseEntity
+import app.hibou.tracker.data.db.RelapseTriggerEntity
+import app.hibou.tracker.data.db.TriggerEntity
+import app.hibou.tracker.data.db.UrgeEntity
+import app.hibou.tracker.data.db.WorkoutSetEntity
+import app.hibou.tracker.data.settings.SettingsStore
+import app.hibou.tracker.data.transfer.BACKUP_VERSION
+import app.hibou.tracker.data.transfer.Backup
+import app.hibou.tracker.data.transfer.BackupAddiction
+import app.hibou.tracker.data.transfer.BackupExercise
+import app.hibou.tracker.data.transfer.BackupJson
+import app.hibou.tracker.data.transfer.BackupRelapse
+import app.hibou.tracker.data.transfer.BackupSet
+import app.hibou.tracker.data.transfer.BackupSettings
+import app.hibou.tracker.data.transfer.BackupTrigger
+import app.hibou.tracker.data.transfer.BackupUrge
+import app.hibou.tracker.data.transfer.parseBackup
+import java.time.Instant
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+
+/** The copy of everything: both sections and the settings. */
+class BackupRepository(
+    private val dao: BackupDao,
+    private val catalog: List<CatalogExercise>,
+    private val settings: SettingsStore,
+) {
+    /** Counted like [Backup.recordCount]. */
+    val recordCount: Flow<Int> = dao.recordCount()
+
+    suspend fun backup(now: Instant): Backup {
+        val rows = dao.read()
+        val zones = rows.zones.groupBy { it.exerciseId }
+        val triggers = rows.triggers.groupBy { it.addictionId }
+        val relapses = rows.relapses.groupBy { it.addictionId }
+        val urges = rows.urges.groupBy { it.addictionId }
+        val triggerIds = rows.relapseTriggers.groupBy({ it.relapseId }, { it.triggerId })
+        val lastId = settings.lastAddictionId.first()
+        return Backup(
+            formatVersion = BACKUP_VERSION,
+            exportedAt = now,
+            settings = BackupSettings(
+                lockEnabled = settings.lockEnabled.first(),
+                weeklyGoalDays = settings.weeklyGoal.first(),
+                // It may be deleted by now.
+                lastAddictionId = lastId.takeIf { rows.addictions.any { it.id == lastId } },
+            ),
+            customExercises = rows.exercises.map { exercise ->
+                val levels = zones[exercise.id].orEmpty().associate { it.zone to it.level }
+                BackupExercise(exercise.id, exercise.name, exercise.type, levels)
+            },
+            sets = rows.sets.map { BackupSet(it.id, it.exerciseId, it.at, it.weightKg, it.reps, it.seconds) },
+            addictions = rows.addictions.map { addiction ->
+                BackupAddiction(
+                    id = addiction.id,
+                    name = addiction.name,
+                    startAt = addiction.startAt,
+                    triggers = triggers[addiction.id].orEmpty()
+                        .map { BackupTrigger(it.id, it.builtin, it.name, it.hidden) },
+                    relapses = relapses[addiction.id].orEmpty()
+                        .map { BackupRelapse(it.id, it.at, it.note, triggerIds[it.id].orEmpty()) },
+                    urges = urges[addiction.id].orEmpty().map { BackupUrge(it.id, it.at, it.triggerId) },
+                )
+            },
+        )
+    }
+
+    fun parse(text: String): BackupJson = parseBackup(text, catalog.associate { it.id to it.type })
+
+    /** Replaces both sections, or changes nothing if it fails. The [backup] must already be checked. */
+    suspend fun replaceRecords(backup: Backup) = dao.replace(backup.toRows())
+
+    /** Only after [replaceRecords]: they name one of its addictions. */
+    suspend fun replaceSettings(backup: Backup) = with(backup.settings) {
+        settings.replace(lockEnabled, weeklyGoalDays, lastAddictionId)
+    }
+
+    private fun Backup.toRows() = AllRows(
+        exercises = customExercises.map { CustomExerciseEntity(it.id, it.name, it.type) },
+        zones = customExercises.flatMap { exercise ->
+            exercise.zones.map { (zone, level) -> CustomExerciseZoneEntity(exercise.id, zone, level) }
+        },
+        sets = sets.map { WorkoutSetEntity(it.id, it.exerciseId, it.at, it.weightKg, it.reps, it.seconds) },
+        addictions = addictions.map { AddictionEntity(it.id, it.name, it.startAt) },
+        triggers = addictions.flatMap { addiction ->
+            addiction.triggers.map { TriggerEntity(it.id, addiction.id, it.builtin, it.name, it.hidden) }
+        },
+        relapses = addictions.flatMap { addiction ->
+            addiction.relapses.map { RelapseEntity(it.id, addiction.id, it.at, it.note) }
+        },
+        relapseTriggers = addictions.flatMap { it.relapses }.flatMap { relapse ->
+            relapse.triggerIds.map { RelapseTriggerEntity(relapse.id, it) }
+        },
+        urges = addictions.flatMap { addiction ->
+            addiction.urges.map { UrgeEntity(it.id, addiction.id, it.at, it.triggerId, outcome = null) }
+        },
+    )
+}

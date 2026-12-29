@@ -38,4 +38,13 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             it[WEEKLY_GOAL] = ((it[WEEKLY_GOAL] ?: DEFAULT_WEEKLY_GOAL) + days).coerceIn(WEEKLY_GOAL_RANGE)
         }
     }
+
+    /** All of them at once. */
+    suspend fun replace(lockEnabled: Boolean, weeklyGoal: Int, lastAddictionId: Long?) {
+        store.edit {
+            it[LOCK_ENABLED] = lockEnabled
+            it[WEEKLY_GOAL] = weeklyGoal
+            if (lastAddictionId == null) it.remove(LAST_ADDICTION) else it[LAST_ADDICTION] = lastAddictionId
+        }
+    }
 }

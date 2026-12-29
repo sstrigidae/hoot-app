@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.data.transfer.BackupError
 import app.hibou.tracker.data.transfer.CsvError
 import app.hibou.tracker.ui.addiction.builtinTriggerNames
 import app.hibou.tracker.ui.common.AppTextButton
@@ -51,8 +53,8 @@ private const val MESSAGE_MILLIS = 5_000L
 /** A quicker operation shows no indicator. */
 private const val INDICATOR_AFTER_MILLIS = 300L
 
-/** Apps disagree on the type of a CSV file, and a wrong one would make it impossible to choose. */
-private val CSV_TYPES = arrayOf("*/*")
+/** Apps disagree on the type of a CSV or JSON file, and a wrong one would make it impossible to choose. */
+private val FILE_TYPES = arrayOf("*/*")
 
 @Composable
 fun DataScreen(
@@ -76,6 +78,16 @@ fun DataScreen(
             if (file != null) viewModel.exportAddiction(file, builtinNames)
         }
 
+    val hasRecords by viewModel.hasRecords.collectAsStateWithLifecycle()
+    var warning by rememberSaveable { mutableStateOf(false) }
+    val chooseBackup =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { file ->
+            if (file != null) viewModel.exportBackup(file)
+        }
+    val chooseBackupImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
+        if (file != null) viewModel.importBackup(file)
+    }
+
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             BackBar(R.string.data, onBack)
@@ -89,10 +101,22 @@ fun DataScreen(
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 RowCard(
+                    R.string.save_backup,
+                    enabled = hasRecords && viewModel.running == null,
+                    trailing = { if (viewModel.running == DataAction.EXPORT_BACKUP) SlowIndicator() },
+                    shape = groupShape(first = true, last = false),
+                ) { warning = true }
+                RowCard(
+                    R.string.restore_backup,
+                    enabled = viewModel.running == null,
+                    trailing = { if (viewModel.running == DataAction.IMPORT_BACKUP) SlowIndicator() },
+                    shape = groupShape(first = false, last = false),
+                ) { chooseBackupImport.launch(FILE_TYPES) }
+                RowCard(
                     R.string.import_addiction_csv,
                     enabled = viewModel.running == null,
                     trailing = { if (viewModel.running == DataAction.IMPORT_ADDICTION) SlowIndicator() },
-                    shape = groupShape(first = true, last = false),
+                    shape = groupShape(first = false, last = false),
                     onClick = importAddiction,
                 )
                 RowCard(
@@ -107,7 +131,7 @@ fun DataScreen(
                     enabled = viewModel.running == null,
                     trailing = { if (viewModel.running == DataAction.IMPORT_SPORT) SlowIndicator() },
                     shape = groupShape(first = false, last = false),
-                ) { chooseSportImport.launch(CSV_TYPES) }
+                ) { chooseSportImport.launch(FILE_TYPES) }
                 RowCard(
                     R.string.export_sport_csv,
                     enabled = hasSets && viewModel.running == null,
@@ -123,6 +147,36 @@ fun DataScreen(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
         )
     }
+    if (warning) {
+        AlertDialog(
+            onDismissRequest = { warning = false },
+            text = { Text(stringResource(R.string.backup_warning)) },
+            confirmButton = {
+                AppTextButton(
+                    onClick = {
+                        warning = false
+                        chooseBackup.launch("backup.json")
+                    },
+                ) {
+                    Text(stringResource(R.string.choose_place))
+                }
+            },
+            dismissButton = { AppTextButton(onClick = { warning = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    viewModel.toRestore?.let { question ->
+        AlertDialog(
+            onDismissRequest = viewModel::cancelRestore,
+            title = { Text(stringResource(R.string.replace_all_question)) },
+            text = { Text(stringResource(R.string.replace_all_counts, question.backup.recordCount, question.inApp)) },
+            confirmButton = {
+                AppTextButton(onClick = viewModel::confirmRestore) { Text(stringResource(R.string.replace)) }
+            },
+            dismissButton = {
+                AppTextButton(onClick = viewModel::cancelRestore) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
     DataErrorDialog(viewModel)
 }
 
@@ -134,7 +188,7 @@ internal fun rememberAddictionImport(viewModel: DataViewModel): () -> Unit {
     val chooseFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
         if (file != null) viewModel.importAddiction(file, builtinNames)
     }
-    return { chooseFile.launch(CSV_TYPES) }
+    return { chooseFile.launch(FILE_TYPES) }
 }
 
 /** What has been done, for a few seconds. */
@@ -143,6 +197,8 @@ internal fun DataSnackbar(viewModel: DataViewModel, modifier: Modifier = Modifie
     val result = viewModel.result
     val text = when (result) {
         DataResult.Saved -> stringResource(R.string.saved)
+        DataResult.BackupSaved -> stringResource(R.string.backup_saved)
+        DataResult.Restored -> stringResource(R.string.backup_restored)
         is DataResult.Imported -> stringResource(R.string.imported, result.added, result.skipped)
         else -> return
     }
@@ -167,6 +223,14 @@ internal fun DataErrorDialog(viewModel: DataViewModel) {
     val text = when (val result = viewModel.result) {
         DataResult.SaveFailed -> stringResource(R.string.save_failed)
         DataResult.ReadFailed -> stringResource(R.string.read_failed)
+        DataResult.RestoreFailed -> stringResource(R.string.restore_failed)
+        DataResult.SettingsNotRestored -> stringResource(R.string.settings_not_restored)
+        is DataResult.InvalidBackup -> stringResource(
+            when (result.error) {
+                BackupError.NOT_A_BACKUP -> R.string.backup_invalid
+                BackupError.NEWER_VERSION -> R.string.backup_newer
+            },
+        )
         is DataResult.InvalidCsv ->
             stringResource(R.string.csv_invalid, result.line, stringResource(csvErrorText(result.error)))
         else -> return
