@@ -1,11 +1,15 @@
 package app.hibou.tracker.ui.addiction
 
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.Trigger
+import java.util.Locale
 
 @Composable
 internal fun triggerLabel(trigger: Trigger): String =
@@ -15,6 +19,17 @@ internal fun triggerLabel(trigger: Trigger): String =
 @Composable
 internal fun builtinTriggerNames(): Map<BuiltinTrigger, String> =
     BuiltinTrigger.entries.associateWith { stringResource(triggerName(it)) }
+
+/** The names of the starting triggers in both languages of the app. */
+@SuppressLint("AppBundleLocaleChanges") // Installed as an APK, which has both languages.
+internal fun allBuiltinTriggerNames(context: Context): Map<BuiltinTrigger, List<String>> {
+    val translated = listOf("uk", "en").map { language ->
+        val configuration = Configuration(context.resources.configuration)
+        configuration.setLocale(Locale.forLanguageTag(language))
+        context.createConfigurationContext(configuration)
+    }
+    return BuiltinTrigger.entries.associateWith { trigger -> translated.map { it.getString(triggerName(trigger)) } }
+}
 
 @StringRes
 internal fun triggerName(trigger: BuiltinTrigger) = when (trigger) {

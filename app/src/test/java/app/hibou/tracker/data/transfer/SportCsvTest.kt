@@ -117,6 +117,13 @@ class SportCsvTest {
     }
 
     @Test
+    fun yearsOutside1970To9999AreRefused() {
+        for (time in listOf("1969-12-31 23:59:59", "-2020-01-01 10:00:05", "+10000-01-01 10:00:05")) {
+            assertEquals(CsvError.DATE, errorOf("$time,Press,WEIGHT_REPS,1,1,"))
+        }
+    }
+
+    @Test
     fun theValuesMustBeThoseOfTheType() {
         listOf(
             "WEIGHT_REPS,,5,",

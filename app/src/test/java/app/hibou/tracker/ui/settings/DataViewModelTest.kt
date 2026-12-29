@@ -79,7 +79,7 @@ class DataViewModelTest {
 
     private suspend fun import(open: (Uri) -> InputStream?): DataResult? =
         DataViewModel(repository, addictions, settings, backups, open, { null }).resultOf {
-            importAddiction(file, BuiltinTrigger.entries.associateWith { it.name })
+            importAddiction(file, BuiltinTrigger.entries.associateWith { listOf(it.name) })
         }
 
     private suspend fun DataViewModel.resultOf(action: DataViewModel.() -> Unit): DataResult? {

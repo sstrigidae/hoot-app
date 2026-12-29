@@ -138,11 +138,11 @@ class AddictionRepository(private val dao: AddictionDao) {
     /** Triggers are only hidden, never deleted: the history keeps pointing at them. */
     suspend fun setTriggerHidden(id: Long, hidden: Boolean) = dao.setTriggerHidden(id, hidden)
 
-    /** All rows or none. [builtinNames] are as in [saveTrigger]. */
+    /** All rows or none. [builtinNames] are the names of the starting triggers in every language. */
     suspend fun importRelapses(
         rows: List<AddictionCsvRow>,
         zone: ZoneId,
-        builtinNames: Map<BuiltinTrigger, String>,
+        builtinNames: Map<BuiltinTrigger, List<String>>,
     ): ImportCount = dao.importRelapses(rows, zone, builtinNames)
 
     private fun UrgeWithTriggers.toUrge() =

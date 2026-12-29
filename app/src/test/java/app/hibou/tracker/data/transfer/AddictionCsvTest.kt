@@ -85,6 +85,15 @@ class AddictionCsvTest {
     }
 
     @Test
+    fun yearsOutside1970To9999AreRefused() {
+        for (time in listOf("1969-12-31 23:59:59", "-2020-01-01 08:00:00", "+10000-01-01 08:00:00")) {
+            assertInvalid(3, CsvError.DATE, parse(HEADER, GOOD, "Example,,$time,2020-01-03 20:00:00,,"))
+            assertInvalid(3, CsvError.DATE, parse(HEADER, GOOD, "Example,,2020-01-01 08:00:00,$time,,"))
+        }
+        assertEquals(1, rows(HEADER, "Example,,1970-01-01 00:00:00,2020-01-03 20:00:00,,").size)
+    }
+
+    @Test
     fun theFirstErrorIsShown() =
         assertInvalid(2, CsvError.COLUMNS, parse(HEADER, "Example", "$GOOD\"not closed"))
 

@@ -2,6 +2,7 @@ package app.hibou.tracker.domain.addiction
 
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -44,6 +45,7 @@ class InsightsTest {
 
         assertEquals(List(24) { if (it == 2) 1 else 0 }, data.byHour)
         assertEquals(listOf(0, 0, 1, 0, 0, 0, 0), data.byWeekday)
+        assertEquals(setOf(LocalDate.of(2021, 6, 2)), data.relapseDays)
     }
 
     @Test

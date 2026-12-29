@@ -22,6 +22,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -46,11 +49,13 @@ import app.hibou.tracker.ui.addiction.triggerLabel
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.BarChart
 import app.hibou.tracker.ui.common.ChartBar
+import app.hibou.tracker.ui.common.MonthCalendar
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -77,6 +82,7 @@ fun AddictionChartsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Conclusions(loaded)
+            RelapseCalendar(loaded, locale)
             Periods(loaded, locale)
             Hours(loaded)
             val weekdays = DayOfWeek.entries.map { day ->
@@ -153,6 +159,28 @@ private fun Conclusions(data: Distributions) {
 }
 
 private fun hourRange(from: Int, length: Int) = "%02d:00–%02d:00".format(Locale.ROOT, from, (from + length) % 24)
+
+/** Opens on the current month. The days are only shown, not tapped. */
+@Composable
+private fun RelapseCalendar(data: Distributions, locale: Locale) {
+    var month by rememberSaveable { mutableStateOf(YearMonth.now()) }
+    Card(stringResource(R.string.calendar)) {
+        if (data.relapses == 0) {
+            Line(stringResource(R.string.chart_needs_relapse), muted = true)
+            return@Card
+        }
+        MonthCalendar(
+            month = month,
+            marked = emptySet(),
+            dotted = data.relapseDays,
+            locale = locale,
+            canGoNext = month < YearMonth.now(),
+            onPrevious = { month = month.minusMonths(1) },
+            onNext = { month = month.plusMonths(1) },
+            onDay = {},
+        )
+    }
+}
 
 /** How long each period lasted, the current one outlined. */
 @Composable

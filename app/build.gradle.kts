@@ -21,8 +21,8 @@ android {
         applicationId = "app.hibou.tracker"
         minSdk = 31
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1"
+        versionCode = 6
+        versionName = "1.0"
     }
 
     // Without these entries (as in CI) the standard debug key is used.
@@ -33,6 +33,11 @@ android {
             keyAlias = localProperties.getProperty("signing.keyAlias")
             keyPassword = localProperties.getProperty("signing.keyPassword")
         }
+    }
+
+    // The same key as in debug, so that one can update the other. Without it the release stays unsigned.
+    if (localProperties.getProperty("signing.storeFile") != null) {
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("debug")
     }
 
     buildFeatures {

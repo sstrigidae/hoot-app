@@ -104,20 +104,26 @@ fun MomentRow(label: String, value: String, onClick: () -> Unit) {
     }
 }
 
+/** From 1970, as in the import of CSV, up to [today]. The date picker counts days as UTC midnights. */
+@OptIn(ExperimentalMaterial3Api::class)
+internal class PastDates(private val today: LocalDate) : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long) =
+        utcTimeMillis in 0..today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+    override fun isSelectableYear(year: Int) = year in 1970..today.year
+}
+
 /** The date and then the time, both starting at [initial]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MomentPicker(initial: Instant, onPick: (Instant) -> Unit, onDismiss: () -> Unit) {
     val local = initial.atZone(ZoneId.systemDefault())
-    // The date picker counts days as UTC midnights.
-    val today = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val today = LocalDate.now()
     val date = rememberDatePickerState(
         initialSelectedDateMillis = local.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today
-
-            override fun isSelectableYear(year: Int) = year <= LocalDate.now().year
-        },
+        // A restored copy can have a time outside the selectable years, and the picker must still open on it.
+        yearRange = minOf(1970, local.year)..maxOf(today.year, local.year),
+        selectableDates = PastDates(today),
     )
     val time = rememberTimePickerState(local.hour, local.minute)
     var dateChosen by rememberSaveable { mutableStateOf(false) }

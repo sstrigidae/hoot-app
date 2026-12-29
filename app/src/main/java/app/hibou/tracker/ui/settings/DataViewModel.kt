@@ -195,7 +195,7 @@ class DataViewModel(
         save(file, csv)
     }
 
-    /** [builtinNames] are as in [importAddiction]. */
+    /** [builtinNames] are the starting triggers in the language on the screen. */
     fun exportAddiction(file: Uri, language: String, builtinNames: Map<BuiltinTrigger, String>) =
         run(DataAction.EXPORT_ADDICTION) {
             val addiction = selected.first() ?: return@run DataResult.SaveFailed
@@ -214,8 +214,8 @@ class DataViewModel(
         DataResult.SaveFailed
     }
 
-    /** [builtinNames] are the starting triggers in the language on the screen. */
-    fun importAddiction(file: Uri, builtinNames: Map<BuiltinTrigger, String>) = run(DataAction.IMPORT_ADDICTION) {
+    /** [builtinNames] are the starting triggers in every language. */
+    fun importAddiction(file: Uri, builtinNames: Map<BuiltinTrigger, List<String>>) = run(DataAction.IMPORT_ADDICTION) {
         val text = read(file) ?: return@run DataResult.ReadFailed
         val zone = ZoneId.systemDefault()
         when (val csv = parseAddictionCsv(text, zone, Instant.now())) {

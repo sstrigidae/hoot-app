@@ -12,8 +12,9 @@ import java.util.Locale
 internal val CSV_TIME: DateTimeFormatter =
     DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT)
 
+/** Null if it is not a time or its year is not from 1970 to 9999. */
 internal fun time(text: String, zone: ZoneId): ZonedDateTime? = try {
-    LocalDateTime.parse(text, CSV_TIME).atZone(zone)
+    LocalDateTime.parse(text, CSV_TIME).takeIf { it.year in 1970..9999 }?.atZone(zone)
 } catch (_: DateTimeParseException) {
     null
 }

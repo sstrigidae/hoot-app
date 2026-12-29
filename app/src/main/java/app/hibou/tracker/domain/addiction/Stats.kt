@@ -2,6 +2,7 @@ package app.hibou.tracker.domain.addiction
 
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** A value for the last days and for the same number of days before them. */
@@ -61,6 +62,7 @@ data class TriggerCount(val trigger: Trigger, val relapses: Int)
 data class Distributions(
     /** From the oldest, the last one still going. */
     val periods: List<Period>,
+    val relapseDays: Set<LocalDate>,
     /** Relapses in each of the 24 hours of the day, from midnight. */
     val byHour: List<Int>,
     /** Relapses on each day of the week, from Monday. */
@@ -88,6 +90,7 @@ fun distributions(history: History, now: Instant, zone: ZoneId): Distributions {
     val outcomes = urges.map { urgeOutcome(it.at, times, now) }
     return Distributions(
         periods = periods,
+        relapseDays = local.mapTo(mutableSetOf()) { it.toLocalDate() },
         byHour = List(24) { hours[it] ?: 0 },
         byWeekday = List(7) { weekdays[it + 1] ?: 0 },
         // The sort is stable, so equal counts keep the order of the list of triggers.

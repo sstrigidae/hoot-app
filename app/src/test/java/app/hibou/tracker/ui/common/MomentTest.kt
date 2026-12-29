@@ -5,6 +5,7 @@ import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.TimeZone
 import org.junit.After
@@ -72,5 +73,17 @@ class MomentTest {
             Instant.parse("2020-03-05T19:30:00Z"),
             pickedMoment(day, 21, 30, ZoneId.of("Europe/Kyiv")),
         )
+    }
+
+    @Test
+    fun onlyDaysFrom1970ToTodayCanBePicked() {
+        val dates = PastDates(LocalDate.of(2020, 2, 1))
+        fun selectable(date: String) = dates.isSelectableDate(Instant.parse("${date}T00:00:00Z").toEpochMilli())
+
+        assertEquals(
+            listOf(false, true, true, false),
+            listOf("1969-12-31", "1970-01-01", "2020-02-01", "2020-02-02").map(::selectable),
+        )
+        assertEquals(listOf(false, true, true, false), listOf(1969, 1970, 2020, 2021).map(dates::isSelectableYear))
     }
 }

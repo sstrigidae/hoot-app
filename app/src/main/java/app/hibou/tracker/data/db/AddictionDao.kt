@@ -235,7 +235,7 @@ interface AddictionDao {
     suspend fun importRelapses(
         rows: List<AddictionCsvRow>,
         zone: ZoneId,
-        builtinNames: Map<BuiltinTrigger, String>,
+        builtinNames: Map<BuiltinTrigger, List<String>>,
     ): ImportCount {
         var added = 0
         for ((name, ofAddiction) in rows.groupBy { it.addiction }) {
@@ -256,10 +256,13 @@ interface AddictionDao {
         return ImportCount(added, rows.size - added)
     }
 
-    /** The trigger shown as [name], a new one if there is none. */
+    /** The trigger with this own name, or else the starting one named so in any language, or else a new one. */
     @Transaction
-    suspend fun triggerIdByName(addictionId: Long, name: String, builtinNames: Map<BuiltinTrigger, String>): Long {
-        val found = triggerList(addictionId).find { it.shownName(builtinNames).equals(name, ignoreCase = true) }
+    suspend fun triggerIdByName(addictionId: Long, name: String, builtinNames: Map<BuiltinTrigger, List<String>>): Long {
+        val triggers = triggerList(addictionId)
+        val found = triggers.find { it.name.equals(name, ignoreCase = true) }
+            ?: triggers.filter { it.name == null }
+                .find { trigger -> builtinNames.getValue(trigger.builtin!!).any { it.equals(name, ignoreCase = true) } }
         return found?.id ?: insertTrigger(TriggerEntity(0, addictionId, null, name, hidden = false))
     }
 

@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -41,6 +42,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.data.transfer.BackupError
 import app.hibou.tracker.data.transfer.CsvError
+import app.hibou.tracker.ui.addiction.allBuiltinTriggerNames
 import app.hibou.tracker.ui.addiction.builtinTriggerNames
 import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.BackBar
@@ -190,10 +192,10 @@ internal fun datedName(name: String, extension: String, time: LocalDateTime = Lo
 /** Returns what opens the choice of a file with an addiction. */
 @Composable
 internal fun rememberAddictionImport(viewModel: DataViewModel): () -> Unit {
-    val builtinNames = builtinTriggerNames()
+    val context = LocalContext.current
     // No file means that the choice was cancelled, which is not an error.
     val chooseFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
-        if (file != null) viewModel.importAddiction(file, builtinNames)
+        if (file != null) viewModel.importAddiction(file, allBuiltinTriggerNames(context))
     }
     return { chooseFile.launch(FILE_TYPES) }
 }

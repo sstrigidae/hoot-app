@@ -10,6 +10,7 @@ import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.stats
+import app.hibou.tracker.ui.addiction.allBuiltinTriggerNames
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -27,7 +28,7 @@ class ImportRelapsesTest {
     private val database = AppDatabase.open(ApplicationProvider.getApplicationContext<Context>())
     private val repository = AddictionRepository(database.addictionDao())
     private val zone = ZoneId.of("Europe/Kyiv")
-    private val names = BuiltinTrigger.entries.associateWith { it.name.lowercase() }
+    private val names = BuiltinTrigger.entries.associateWith { listOf(it.name.lowercase()) }
 
     @After
     fun close() = database.close()
@@ -121,6 +122,23 @@ class ImportRelapsesTest {
         assertEquals(
             listOf(setOf(own), setOf(stress, own)),
             history.entries.map { (it as HistoryEntry.OfRelapse).triggerIds },
+        )
+    }
+
+    @Test
+    fun aStartingTriggerIsFoundInEitherLanguageAfterACustomOne() = runBlocking {
+        val id = repository.addAddiction("Example", day(1))!!
+        val names = allBuiltinTriggerNames(ApplicationProvider.getApplicationContext())
+        repository.saveTrigger(id, null, "Стрес", names.mapValues { it.value.last() })
+
+        repository.importRelapses(listOf(row(1, 2, triggers = listOf("втома", "Boredom", "Стрес"))), zone, names)
+
+        val history = repository.history(id).first()
+        assertEquals(BuiltinTrigger.entries.size + 1, history.triggers.size)
+        val marked = (history.entries.single() as HistoryEntry.OfRelapse).triggerIds
+        assertEquals(
+            setOf(BuiltinTrigger.TIREDNESS to null, BuiltinTrigger.BOREDOM to null, null to "Стрес"),
+            history.triggers.filter { it.id in marked }.map { it.builtin to it.name }.toSet(),
         )
     }
 

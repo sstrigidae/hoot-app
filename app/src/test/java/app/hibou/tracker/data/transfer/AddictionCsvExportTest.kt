@@ -45,7 +45,7 @@ class AddictionCsvExportTest {
 
     private suspend fun import(csv: String): ImportCount {
         val parsed = parseAddictionCsv(csv, zone, now) as AddictionCsv.Valid
-        return repository.importRelapses(parsed.rows, zone, names)
+        return repository.importRelapses(parsed.rows, zone, names.mapValues { listOf(it.value) })
     }
 
     private fun cleanDatabase() {
