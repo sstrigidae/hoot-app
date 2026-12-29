@@ -59,6 +59,16 @@
     <string name="level_primary">Основні</string>
     <string name="level_secondary">Допоміжні</string>
     <string name="level_minor">Незначні</string>
+    <string name="new_exercise">Нова вправа</string>
+    <string name="exercise_name">Назва</string>
+    <string name="type_seconds">Секунди</string>
+    <string name="zone_primary">Основний</string>
+    <string name="zone_secondary">Допоміжний</string>
+    <string name="zone_minor">Незначний</string>
+    <string name="discard_changes">Відкинути зміни?</string>
+    <string name="discard">Відкинути</string>
+    <string name="stay">Лишитися</string>
+    <string name="create_named">Створити «%1$s»</string>
     <plurals name="days_value">
         <item quantity="one">%1$d день</item>
         <item quantity="few">%1$d дні</item>

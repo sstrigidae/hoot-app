@@ -27,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -68,6 +69,7 @@ import app.hibou.tracker.ui.sport.setValue
 fun ExercisePickerScreen(
     onBack: () -> Unit,
     onSelect: (exerciseId: String) -> Unit,
+    onCreate: (name: String) -> Unit,
     viewModel: ExercisePickerViewModel = viewModel(factory = ExercisePickerViewModel.Factory),
 ) {
     val data by viewModel.data.collectAsStateWithLifecycle()
@@ -97,10 +99,14 @@ fun ExercisePickerScreen(
         }
     }
     BackHandler(enabled = query.isNotEmpty() || category != null) { stepBack() }
+    val create = { name: String ->
+        focusManager.clearFocus()
+        onCreate(name)
+    }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(
-            modifier = Modifier.padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = stepBack) {
@@ -135,6 +141,9 @@ fun ExercisePickerScreen(
                     unfocusedIndicatorColor = Color.Transparent,
                 ),
             )
+            IconButton(onClick = { create("") }) {
+                Icon(painterResource(R.drawable.ic_add), stringResource(R.string.new_exercise))
+            }
         }
 
         if (!searching) {
@@ -192,6 +201,15 @@ fun ExercisePickerScreen(
                             otherName = result.otherName?.let { underlined(it, result.ranges) },
                         ) {
                             ExerciseMuscleMark(exercise)
+                        }
+                    }
+                    item("create") {
+                        val name = query.trim()
+                        TextButton(
+                            onClick = { create(name) },
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp),
+                        ) {
+                            Text(stringResource(R.string.create_named, name), textAlign = TextAlign.Center)
                         }
                     }
                 }

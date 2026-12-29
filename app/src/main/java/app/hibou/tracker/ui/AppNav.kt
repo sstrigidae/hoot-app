@@ -61,6 +61,8 @@ import app.hibou.tracker.R
 import app.hibou.tracker.ui.sport.addset.AddSetScreen
 import app.hibou.tracker.ui.sport.addset.EXERCISE_ID
 import app.hibou.tracker.ui.sport.addset.ExercisePickerScreen
+import app.hibou.tracker.ui.sport.exercise.EXERCISE_NAME
+import app.hibou.tracker.ui.sport.exercise.ExerciseEditorScreen
 import app.hibou.tracker.ui.sport.today.TodayScreen
 
 internal enum class Tab(
@@ -75,6 +77,7 @@ internal enum class Tab(
 private const val SETTINGS = "settings"
 private const val PICKER = "picker"
 private const val ADD_SET = "set/{$EXERCISE_ID}"
+private const val NEW_EXERCISE = "exercise/new?$EXERCISE_NAME={$EXERCISE_NAME}"
 
 @Composable
 fun AppNav() {
@@ -111,6 +114,22 @@ fun AppNav() {
                     ExercisePickerScreen(
                         onBack = { navController.popBackStack(PICKER, inclusive = true) },
                         onSelect = openSet,
+                        onCreate = { name ->
+                            navController.navigate("exercise/new?$EXERCISE_NAME=${Uri.encode(name)}") {
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+                screen(NEW_EXERCISE) {
+                    ExerciseEditorScreen(
+                        onBack = { navController.popBackStack(NEW_EXERCISE, inclusive = true) },
+                        // The new exercise takes the editor's place, so "Back" returns to the picker.
+                        onSaved = { id ->
+                            navController.navigate("set/${Uri.encode(id)}") {
+                                popUpTo(NEW_EXERCISE) { inclusive = true }
+                            }
+                        },
                     )
                 }
                 screen(ADD_SET) {

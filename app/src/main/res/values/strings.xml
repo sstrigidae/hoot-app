@@ -59,6 +59,16 @@
     <string name="level_primary">Primary</string>
     <string name="level_secondary">Secondary</string>
     <string name="level_minor">Minor</string>
+    <string name="new_exercise">New exercise</string>
+    <string name="exercise_name">Name</string>
+    <string name="type_seconds">Seconds</string>
+    <string name="zone_primary">Primary</string>
+    <string name="zone_secondary">Secondary</string>
+    <string name="zone_minor">Minor</string>
+    <string name="discard_changes">Discard changes?</string>
+    <string name="discard">Discard</string>
+    <string name="stay">Stay</string>
+    <string name="create_named">Create “%1$s”</string>
     <plurals name="days_value">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
