@@ -14,6 +14,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 
 /** The navigation argument: an ISO date. */
@@ -22,11 +23,16 @@ const val DAY_DATE = "date"
 class DayViewModel(repository: SportRepository, state: SavedStateHandle) : ViewModel() {
     val date: LocalDate = LocalDate.parse(checkNotNull(state[DAY_DATE]))
 
-    /** The workouts of the [date], newest first. Null while loading. */
-    val workouts = combine(repository.exercises, repository.sets) { exercises, sets ->
+    private val stored = combine(repository.exercises, repository.sets) { exercises, sets ->
         dayWorkouts(exercises, sets, date, ZoneId.systemDefault())
     }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The workouts of the [date], newest first. Null while loading. */
+    val workouts = stored.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Whether there is nothing left to show or to bring back. */
+    // Read anew: the [workouts] can still be behind an undo.
+    suspend fun isOver(undoPending: Boolean) = !undoPending && stored.first().isEmpty()
 
     companion object {
         val Factory = viewModelFactory {

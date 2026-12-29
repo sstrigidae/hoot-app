@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +39,10 @@ fun DayScreen(
     val locale = LocalConfiguration.current.locales[0]
     var editedId by rememberSaveable { mutableStateOf<Long?>(null) }
     ForgetUndoOnLeave(editViewModel)
+    val undoPending = editViewModel.undoPending
+    LaunchedEffect(data, undoPending) {
+        if (viewModel.isOver(undoPending)) onBack()
+    }
 
     val workouts = data.orEmpty()
     val date = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale)
