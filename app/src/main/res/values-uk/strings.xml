@@ -164,4 +164,12 @@
     <string name="urge_hint">Зроби підхід</string>
     <string name="urge_resisted">Пережив</string>
     <string name="urge_not_recorded">Потяг не записано</string>
+    <string name="history">Історія</string>
+    <string name="history_empty">Записів нема</string>
+    <string name="period_length">Період: %1$s</string>
+    <string name="urge_entry">Потяг</string>
+    <string name="urge_overcome">Подолано</string>
+    <string name="urge_unanswered">Без відповіді</string>
+    <string name="delete_relapse_question">Видалити зрив? Сусідні періоди об\'єднаються</string>
+    <string name="urge_deleted">Потяг видалено</string>
 </resources>

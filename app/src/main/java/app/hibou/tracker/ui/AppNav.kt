@@ -60,6 +60,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.addiction.history.HistoryScreen
 import app.hibou.tracker.ui.addiction.home.AddAddictionScreen
 import app.hibou.tracker.ui.addiction.home.HomeScreen
 import app.hibou.tracker.ui.addiction.home.HomeViewModel
@@ -97,6 +98,7 @@ private const val SETTINGS = "settings"
 private const val NEW_ADDICTION = "addiction/new"
 private const val RELAPSE = "addiction/{$ADDICTION_ID}/relapse/{$RELAPSE_ID}"
 private const val URGE = "addiction/{$ADDICTION_ID}/urge/{$URGE_ID}"
+private const val HISTORY = "addiction/{$ADDICTION_ID}/history"
 private const val PICKER = "picker"
 private const val CALENDAR = "calendar"
 private const val DAY = "day/{$DAY_DATE}"
@@ -165,6 +167,9 @@ fun AppNav(navController: NavHostController) {
                         onUrge = { addictionId, urgeId ->
                             navController.navigate("addiction/$addictionId/urge/$urgeId") { launchSingleTop = true }
                         },
+                        onHistory = { addictionId ->
+                            navController.navigate("addiction/$addictionId/history") { launchSingleTop = true }
+                        },
                         actions = { SettingsButton(openSettings) },
                     )
                 }
@@ -173,6 +178,9 @@ fun AppNav(navController: NavHostController) {
                 }
                 screen(RELAPSE) {
                     RelapseScreen(onBack = { navController.popBackStack(RELAPSE, inclusive = true) })
+                }
+                screen(HISTORY) {
+                    HistoryScreen(onBack = { navController.popBackStack(HISTORY, inclusive = true) })
                 }
                 screen(URGE) { entry ->
                     // The home screen's, which outlives this one and offers to undo.

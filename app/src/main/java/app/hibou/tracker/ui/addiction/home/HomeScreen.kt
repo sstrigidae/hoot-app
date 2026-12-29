@@ -32,6 +32,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -83,6 +84,7 @@ fun HomeScreen(
     onAdd: () -> Unit,
     onRelapse: (addictionId: Long, relapseId: Long) -> Unit,
     onUrge: (addictionId: Long, urgeId: Long) -> Unit,
+    onHistory: (addictionId: Long) -> Unit,
     actions: @Composable () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
@@ -127,7 +129,14 @@ fun HomeScreen(
                     AddictionMenu(home!!, viewModel::select, onAdd)
                 }
             },
-            actions = { actions() },
+            actions = {
+                if (current != null) {
+                    IconButton(onClick = { onHistory(current.addiction.id) }) {
+                        Icon(painterResource(R.drawable.ic_history), stringResource(R.string.history))
+                    }
+                }
+                actions()
+            },
             windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
         )
         when {

@@ -158,4 +158,12 @@
     <string name="urge_hint">Do a set</string>
     <string name="urge_resisted">Got through it</string>
     <string name="urge_not_recorded">Urge not recorded</string>
+    <string name="history">History</string>
+    <string name="history_empty">No records</string>
+    <string name="period_length">Period: %1$s</string>
+    <string name="urge_entry">Urge</string>
+    <string name="urge_overcome">Overcome</string>
+    <string name="urge_unanswered">No answer</string>
+    <string name="delete_relapse_question">Delete the relapse? The periods next to it will merge</string>
+    <string name="urge_deleted">Urge deleted</string>
 </resources>

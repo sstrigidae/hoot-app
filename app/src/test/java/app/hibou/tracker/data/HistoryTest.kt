@@ -1,0 +1,101 @@
+package app.hibou.tracker.data
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import app.hibou.tracker.data.db.AppDatabase
+import app.hibou.tracker.domain.addiction.HistoryEntry
+import app.hibou.tracker.domain.addiction.UrgeOutcome
+import app.hibou.tracker.domain.addiction.stats
+import java.time.Duration
+import java.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class HistoryTest {
+    private val database = AppDatabase.open(ApplicationProvider.getApplicationContext<Context>())
+    private val repository = AddictionRepository(database.addictionDao())
+    private val start = Instant.parse("2020-01-01T08:00:00Z")
+    private val day = Duration.ofDays(1)
+    private val addiction = runBlocking { checkNotNull(repository.addAddiction("Example", start)) }
+
+    @After
+    fun close() = database.close()
+
+    private fun history(id: Long = addiction) = runBlocking { repository.history(id).first() }
+
+    private fun relapse(at: Instant) = runBlocking { checkNotNull(repository.addRelapse(addiction, at)) }
+
+    private fun relapses() = history().entries.filterIsInstance<HistoryEntry.OfRelapse>()
+
+    private fun count(table: String): Int =
+        database.openHelper.readableDatabase.query("SELECT COUNT(*) FROM `$table`").use {
+            it.moveToFirst()
+            it.getInt(0)
+        }
+
+    @Test
+    fun relapsesAndUrgesGoInOneListFromTheNewest() = runBlocking {
+        relapse(start + day.multipliedBy(3))
+        relapse(start + day)
+        val urge = repository.addUrge(addiction, start + day.multipliedBy(2))
+        repository.resistUrge(urge)
+        val other = checkNotNull(repository.addAddiction("Another example", start))
+        repository.addRelapse(other, start + day)
+        repository.addUrge(other, start + day)
+
+        val entries = history().entries
+
+        assertEquals(listOf(3L, 2L, 1L).map { start + day.multipliedBy(it) }, entries.map { it.at })
+        assertEquals(listOf(day.multipliedBy(2), day), relapses().map { it.period })
+        assertEquals(UrgeOutcome.RESISTED, (entries[1] as HistoryEntry.OfUrge).urge.outcome)
+    }
+
+    @Test
+    fun aHiddenTriggerStaysInTheRelapseAfterSaving() = runBlocking {
+        val id = relapse(start + day)
+        val (hidden, added) = history().triggers.map { it.id }
+        repository.updateRelapse(id, start + day, null, setOf(hidden))
+        database.openHelper.writableDatabase.execSQL("UPDATE `trigger` SET hidden = 1 WHERE id = $hidden")
+
+        val marked = relapses().single().triggerIds
+        repository.updateRelapse(id, start + day, "Text", marked + added)
+
+        assertEquals(setOf(hidden, added), relapses().single().triggerIds)
+        assertEquals(true, history().triggers.single { it.id == hidden }.hidden)
+    }
+
+    @Test
+    fun deletingARelapseMergesThePeriodsAndKeepsTheUrge() = runBlocking {
+        relapse(start + day)
+        val urge = repository.addUrge(addiction, start + day.multipliedBy(2))
+        val middle = checkNotNull(repository.addRelapseOfUrge(urge, start + day.multipliedBy(2)))
+        relapse(start + day.multipliedBy(4))
+        val trigger = history().triggers.first().id
+        repository.updateRelapse(middle, start + day.multipliedBy(2), null, setOf(trigger))
+
+        repository.deleteRelapse(middle)
+
+        assertEquals(listOf(day.multipliedBy(3), day), relapses().map { it.period })
+        assertEquals(0, count("relapse_trigger"))
+        assertEquals(1, count("urge"))
+        val times = relapses().map { it.at }
+        assertEquals(day.multipliedBy(3), stats(start, times, start + day.multipliedBy(5)).bestStreak)
+    }
+
+    @Test
+    fun anAnsweredUrgeIsDeletedAndTheRelapseStays() = runBlocking {
+        val urge = repository.addUrge(addiction, start + day)
+        repository.addRelapseOfUrge(urge, start + day)
+
+        repository.deleteUrge(urge)
+
+        assertEquals(0, count("urge"))
+        assertEquals(1, relapses().size)
+    }
+}

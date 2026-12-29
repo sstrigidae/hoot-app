@@ -56,6 +56,19 @@ interface AddictionDao {
         insertRelapseTriggers(triggerIds.map { RelapseTriggerEntity(id, it) })
     }
 
+    /** Its triggers go with it by the cascade. */
+    @Query("DELETE FROM relapse WHERE id = :id")
+    suspend fun deleteRelapse(id: Long)
+
+    @Query("SELECT * FROM urge WHERE addiction_id = :addictionId ORDER BY at")
+    fun urges(addictionId: Long): Flow<List<UrgeEntity>>
+
+    @Query(
+        "SELECT relapse_trigger.* FROM relapse_trigger JOIN relapse ON relapse.id = relapse_id " +
+            "WHERE addiction_id = :addictionId",
+    )
+    fun relapseTriggersOfAddiction(addictionId: Long): Flow<List<RelapseTriggerEntity>>
+
     @Insert
     suspend fun insertUrge(urge: UrgeEntity): Long
 

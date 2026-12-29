@@ -181,7 +181,7 @@ fun RelapseScreen(
             initial = time ?: relapse.at,
             onPick = {
                 picking = false
-                if (!isSameMinute(it, time ?: relapse.at)) time = it
+                if (!isSameMinute(it, time ?: relapse.at)) time = it.takeUnless { picked -> isSameMinute(picked, relapse.at) }
             },
             onDismiss = { picking = false },
         )

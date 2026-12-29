@@ -5,12 +5,16 @@ import app.hibou.tracker.data.db.AddictionEntity
 import app.hibou.tracker.data.db.RelapseEntity
 import app.hibou.tracker.data.db.UrgeEntity
 import app.hibou.tracker.domain.addiction.Addiction
+import app.hibou.tracker.domain.addiction.History
+import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.Relapse
 import app.hibou.tracker.domain.addiction.Trigger
 import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.domain.addiction.UrgeOutcome
+import app.hibou.tracker.domain.addiction.periods
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 class AddictionRepository(private val dao: AddictionDao) {
@@ -26,6 +30,23 @@ class AddictionRepository(private val dao: AddictionDao) {
         rows.map { Relapse(it.id, it.at, it.note) }
     }
 
+    /** The relapses and urges of one addiction. */
+    fun history(addictionId: Long): Flow<History> = combine(
+        addictions,
+        relapses(addictionId),
+        dao.urges(addictionId),
+        triggers(addictionId),
+        dao.relapseTriggersOfAddiction(addictionId),
+    ) { addictions, relapses, urges, triggers, marked ->
+        val startAt = addictions.find { it.id == addictionId }?.startAt ?: Instant.EPOCH
+        val triggerIds = marked.groupBy({ it.relapseId }, { it.triggerId })
+        val ofRelapses = relapses.zip(periods(startAt, relapses.map { it.at })) { relapse, period ->
+            HistoryEntry.OfRelapse(relapse, period.duration(relapse.at), triggerIds[relapse.id].orEmpty().toSet())
+        }
+        val entries = ofRelapses + urges.map { HistoryEntry.OfUrge(it.toUrge()) }
+        History(startAt, entries.sortedByDescending { it.at }, triggers)
+    }
+
     /** Adds the starting triggers too. Returns null and changes nothing if the name is taken. */
     suspend fun addAddiction(name: String, startAt: Instant): Long? =
         dao.insertAddictionWithTriggers(AddictionEntity(0, name, startAt)).takeIf { it != -1L }
@@ -39,6 +60,12 @@ class AddictionRepository(private val dao: AddictionDao) {
         dao.updateRelapseWithTriggers(id, at, note, triggerIds)
 
     fun relapseTriggers(relapseId: Long): Flow<Set<Long>> = dao.relapseTriggers(relapseId).map { it.toSet() }
+
+    /** The periods on both sides of it become one. */
+    suspend fun deleteRelapse(id: Long) = dao.deleteRelapse(id)
+
+    /** Also an answered one. The relapse it led to stays. */
+    suspend fun deleteUrge(id: Long) = dao.deleteUrge(id)
 
     suspend fun addUrge(addictionId: Long, at: Instant): Long =
         dao.insertUrge(UrgeEntity(0, addictionId, at, triggerId = null, outcome = null))

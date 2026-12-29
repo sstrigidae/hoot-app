@@ -1,5 +1,6 @@
 package app.hibou.tracker.domain.addiction
 
+import java.time.Duration
 import java.time.Instant
 
 /** The triggers every new addiction starts with. The names are stored in the database. */
@@ -19,3 +20,19 @@ data class Relapse(val id: Long, val at: Instant, val note: String?)
 
 /** A null [outcome] means it got no answer: it is still going, or the app was closed. */
 data class Urge(val id: Long, val addictionId: Long, val at: Instant, val triggerId: Long?, val outcome: UrgeOutcome?)
+
+sealed interface HistoryEntry {
+    val at: Instant
+
+    /** [period] is how long the one that this relapse ended has lasted. */
+    data class OfRelapse(val relapse: Relapse, val period: Duration, val triggerIds: Set<Long>) : HistoryEntry {
+        override val at get() = relapse.at
+    }
+
+    data class OfUrge(val urge: Urge) : HistoryEntry {
+        override val at get() = urge.at
+    }
+}
+
+/** The [entries] go from the newest. The [triggers] include the hidden ones. */
+data class History(val startAt: Instant, val entries: List<HistoryEntry>, val triggers: List<Trigger>)
