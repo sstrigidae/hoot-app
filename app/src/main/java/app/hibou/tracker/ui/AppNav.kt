@@ -65,6 +65,7 @@ import app.hibou.tracker.ui.settings.SettingsScreen
 import app.hibou.tracker.ui.sport.addset.AddSetScreen
 import app.hibou.tracker.ui.sport.addset.EXERCISE_ID
 import app.hibou.tracker.ui.sport.addset.ExercisePickerScreen
+import app.hibou.tracker.ui.sport.charts.ChartsScreen
 import app.hibou.tracker.ui.sport.exercise.EXERCISE_NAME
 import app.hibou.tracker.ui.sport.exercise.ExerciseEditorScreen
 import app.hibou.tracker.ui.sport.exercise.ExerciseScreen
@@ -81,6 +82,8 @@ internal enum class Tab(
 
 private const val SETTINGS = "settings"
 private const val PICKER = "picker"
+private const val CHARTS = "charts"
+private const val CHARTS_PICKER = "charts/picker"
 private const val ADD_SET = "set/{$EXERCISE_ID}"
 private const val NEW_EXERCISE = "exercise/new?$EXERCISE_NAME={$EXERCISE_NAME}"
 private const val EDIT_EXERCISE = "exercise/edit/{$EXERCISE_ID}"
@@ -120,20 +123,34 @@ fun AppNav() {
                     TodayScreen(
                         bottomBar = with(LocalDensity.current) { barHeight.toDp() },
                         onExercise = openSet,
-                        actions = { SettingsButton(openSettings) },
+                        actions = {
+                            ChartsButton { navController.navigate(CHARTS) { launchSingleTop = true } }
+                            SettingsButton(openSettings)
+                        },
                     )
                 }
                 screen(Tab.ADDICTION.route) {
                     EmptyScreen(R.string.tab_addiction, actions = { SettingsButton(openSettings) })
                 }
-                screen(PICKER) {
+                // The same picker leads to "Set" when adding and to "Exercise" from the charts.
+                fun picker(route: String, onSelect: (String) -> Unit) = screen(route) {
                     ExercisePickerScreen(
-                        onBack = { navController.popBackStack(PICKER, inclusive = true) },
-                        onSelect = openSet,
+                        onBack = { navController.popBackStack(route, inclusive = true) },
+                        onSelect = onSelect,
                         onCreate = { name ->
                             navController.navigate("exercise/new?$EXERCISE_NAME=${Uri.encode(name)}") {
                                 launchSingleTop = true
                             }
+                        },
+                    )
+                }
+                picker(PICKER, openSet)
+                picker(CHARTS_PICKER, openProgress)
+                screen(CHARTS) {
+                    ChartsScreen(
+                        onBack = { navController.popBackStack(CHARTS, inclusive = true) },
+                        onExerciseProgress = {
+                            navController.navigate(CHARTS_PICKER) { launchSingleTop = true }
                         },
                     )
                 }
@@ -277,6 +294,13 @@ private fun EmptyScreen(@StringRes title: Int, actions: @Composable () -> Unit) 
             },
             actions = { actions() },
         )
+    }
+}
+
+@Composable
+private fun ChartsButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(painterResource(R.drawable.ic_chart), stringResource(R.string.charts))
     }
 }
 

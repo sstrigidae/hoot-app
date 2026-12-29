@@ -107,7 +107,7 @@ private fun description(intensity: Map<MuscleZone, Float>): String {
 internal fun names(zones: List<MuscleZone>): String = zones.map { stringResource(zoneName(it)) }.joinToString()
 
 @StringRes
-private fun zoneName(zone: MuscleZone) = when (zone) {
+internal fun zoneName(zone: MuscleZone) = when (zone) {
     MuscleZone.CHEST -> R.string.zone_chest
     MuscleZone.FRONT_DELT -> R.string.zone_front_delt
     MuscleZone.SIDE_DELT -> R.string.zone_side_delt

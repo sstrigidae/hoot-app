@@ -86,6 +86,10 @@
     <string name="cancel">Скасувати</string>
     <string name="exercise_deleted">Вправу видалено</string>
     <string name="delete_no_sets">Підходів нема</string>
+    <string name="charts">Графіки</string>
+    <string name="sets_per_week">Підходи на тиждень</string>
+    <string name="progress_by_exercise">Прогрес по вправі</string>
+    <string name="charts_empty">Потрібен хоча б один підхід на цю зону</string>
     <plurals name="delete_sets">
         <item quantity="one">Зникне %1$d підхід з історії, графіків, карти й рекордів. Повернути не можна.</item>
         <item quantity="few">Зникнуть %1$d підходи з історії, графіків, карти й рекордів. Повернути не можна.</item>
