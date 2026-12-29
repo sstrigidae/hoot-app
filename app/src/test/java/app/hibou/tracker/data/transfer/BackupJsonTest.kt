@@ -40,7 +40,7 @@ class BackupJsonTest {
         urges = emptyList(),
     )
     private val backup = Backup(
-        formatVersion = 6,
+        formatVersion = 7,
         exportedAt = now,
         settings = BackupSettings(weeklyGoalDays = 4, lastAddictionId = 2),
         customExercises = listOf(exercise, BackupExercise("custom:b", "No zones", ExerciseType.HOLD, emptyMap())),
@@ -73,7 +73,7 @@ class BackupJsonTest {
     fun timesAreIsoInUtcAndWholeSeconds() {
         val text = backupJson(backup.copy(exportedAt = now.plusMillis(123)))
 
-        assertTrue(text, text.startsWith("""{"formatVersion":6,"exportedAt":"2020-01-10T12:00:00Z","""))
+        assertTrue(text, text.startsWith("""{"formatVersion":7,"exportedAt":"2020-01-10T12:00:00Z","""))
         assertTrue(text, """"at":"2020-01-02T08:00:00Z"""" in text)
     }
 
@@ -81,20 +81,20 @@ class BackupJsonTest {
     fun aForeignOrDamagedFileIsRefused() {
         val text = backupJson(backup)
         val files = listOf(
-            "", "text", "[]", "{}", "null", """{"formatVersion":{}}""", """{"formatVersion":6}""",
+            "", "text", "[]", "{}", "null", """{"formatVersion":{}}""", """{"formatVersion":7}""",
             text.dropLast(1),
             text.replace("\"urges\"", "\"other\""),
             text.replace("2020-01-02T08:00:00Z", "soon"),
             text.replace("HOLD", "OTHER"),
             text.replace("62.5", "1e999"),
-            text.replace("\"formatVersion\":6", "\"formatVersion\":0"),
+            text.replace("\"formatVersion\":7", "\"formatVersion\":0"),
         )
         for (file in files) assertEquals(file, BackupError.NOT_A_BACKUP, error(file))
     }
 
     @Test
     fun aNewerVersionIsNamedEvenIfItsPartsAreUnknown() {
-        assertEquals(BackupError.NEWER_VERSION, error("""{"formatVersion":7,"everything":[]}"""))
+        assertEquals(BackupError.NEWER_VERSION, error("""{"formatVersion":8,"everything":[]}"""))
     }
 
     /** As the first version of the app wrote it. */
@@ -128,6 +128,25 @@ class BackupJsonTest {
             assertTrue(text, "lockEnabled" in text)
 
             assertEquals(BackupJson.Valid(backup.copy(formatVersion = version)), parse(text))
+        }
+    }
+
+    @Test
+    fun theLongerKeyOfRestInOlderVersionsIsRead() {
+        val rest = BackupTrigger(4, BuiltinTrigger.REST, null, hidden = true)
+        // The user's own trigger may have the same name.
+        val own = BackupTrigger(5, null, "Rest", hidden = false)
+        val linked = addiction.copy(
+            triggers = addiction.triggers + rest + own,
+            relapses = listOf(BackupRelapse(1, at, null, listOf(4, 5))),
+            urges = listOf(BackupUrge(1, at, listOf(4))),
+        )
+        for (version in 1..6) {
+            val old = with(linked).copy(formatVersion = version)
+            val text = backupJson(old).replace("\"REST\"", "\"REST_X\"")
+            assertTrue(text, "REST_X" in text)
+
+            assertEquals(BackupJson.Valid(old), parse(text))
         }
     }
 

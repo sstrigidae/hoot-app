@@ -25,7 +25,7 @@ import app.hibou.tracker.domain.addiction.presetsOf
         UrgeEntity::class,
         UrgeTriggerEntity::class,
     ],
-    version = 6,
+    version = 7,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @TypeConverters(Converters::class)
@@ -40,7 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
         // TRUNCATE instead of WAL: auto backup copies a single database file.
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "app.db")
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .setJournalMode(JournalMode.TRUNCATE)
                 .build()
     }
@@ -127,4 +127,10 @@ internal const val ANSWER_OLD_URGES =
 /** The tables stay the same. */
 internal val MIGRATION_5_6 = object : Migration(5, 6) {
     override fun migrate(connection: SQLiteConnection) = connection.execSQL(ANSWER_OLD_URGES)
+}
+
+/** The tables stay the same: a starting trigger got a shorter key. No other key begins like this. */
+internal val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(connection: SQLiteConnection) =
+        connection.execSQL("UPDATE `trigger` SET builtin_key = '${BuiltinTrigger.REST}' WHERE builtin_key LIKE 'REST_%'")
 }

@@ -26,10 +26,11 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonTransformingSerializer
 
 /** Grows only with a change that older versions of the app cannot read. */
-const val BACKUP_VERSION = 6
+const val BACKUP_VERSION = 7
 
 /** Everything the app keeps. Only "preset" and "outcome" have a default, so a file with another part missing is refused. */
 @Serializable
@@ -75,7 +76,7 @@ data class BackupAddiction(
     val name: String,
     val preset: AddictionPreset? = null,
     @Serializable(InstantSerializer::class) val startAt: Instant,
-    val triggers: List<BackupTrigger>,
+    val triggers: List<@Serializable(TriggerSerializer::class) BackupTrigger>,
     val relapses: List<BackupRelapse>,
     val urges: List<@Serializable(UrgeSerializer::class) BackupUrge>,
 )
@@ -106,6 +107,15 @@ private object UrgeSerializer : JsonTransformingSerializer<BackupUrge>(BackupUrg
         val triggerId = (element as? JsonObject)?.get("triggerId") ?: return element
         val triggerIds = JsonArray(listOf(triggerId).filter { it != JsonNull })
         return JsonObject(element - "triggerId" + ("triggerIds" to triggerIds))
+    }
+}
+
+/** Up to version 6 the key of [BuiltinTrigger.REST] was longer. */
+private object TriggerSerializer : JsonTransformingSerializer<BackupTrigger>(BackupTrigger.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement {
+        val builtin = (element as? JsonObject)?.get("builtin") as? JsonPrimitive ?: return element
+        if (!builtin.content.startsWith("REST_")) return element
+        return JsonObject(element + ("builtin" to JsonPrimitive(BuiltinTrigger.REST.name)))
     }
 }
 
