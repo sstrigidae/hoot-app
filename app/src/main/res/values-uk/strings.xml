@@ -187,6 +187,7 @@
     <string name="done">Готово</string>
     <string name="relapse_note">Свій текст</string>
     <string name="relapse_time">Час зриву</string>
+    <string name="urge_time">Час потягу</string>
     <string name="must_be_after">Має бути після %1$s</string>
     <string name="relapse_time_taken">На цей час уже є зрив</string>
     <string name="urge">Відчув потяг</string>

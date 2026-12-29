@@ -110,6 +110,25 @@ class HistoryTest {
     }
 
     @Test
+    fun anUrgeIsSavedWithItsTriggersOrNotAtAll() = runBlocking {
+        val urge = repository.addUrge(addiction, start + day)
+        val (first, second) = history().triggers.map { it.id }
+        repository.updateUrge(urge, start + day, setOf(first))
+
+        // A trigger that does not exist breaks the whole save.
+        runCatching { repository.updateUrge(urge, start + day.multipliedBy(2), setOf(second, -1)) }
+
+        val saved = checkNotNull(repository.urge(urge).first())
+        assertEquals(start + day, saved.at)
+        assertEquals(setOf(first), saved.triggerIds)
+
+        repository.deleteUrge(urge)
+        repository.updateUrge(urge, start + day, setOf(first))
+        assertEquals(0, count("urge"))
+        assertEquals(0, count("urge_trigger"))
+    }
+
+    @Test
     fun aTriggerOfAnUrgeThatIsGoneIsNotSaved() = runBlocking {
         val urge = repository.addUrge(addiction, start + day)
         repository.deleteUrge(urge)

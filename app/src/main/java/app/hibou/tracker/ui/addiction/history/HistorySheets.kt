@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -37,6 +35,7 @@ import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.ui.addiction.TriggerChip
 import app.hibou.tracker.ui.addiction.relapse.relapseTimeErrorText
 import app.hibou.tracker.ui.addiction.triggerLabel
+import app.hibou.tracker.ui.common.AppSheet
 import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.MomentPicker
 import app.hibou.tracker.ui.common.MomentRow
@@ -44,6 +43,7 @@ import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.momentText
 import app.hibou.tracker.ui.common.rememberSheetClose
+import app.hibou.tracker.ui.common.sheetScroll
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.time.Instant
 
@@ -70,7 +70,7 @@ internal fun RelapseSheet(
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val close = rememberSheetClose(sheet)
 
-    ModalBottomSheet(
+    AppSheet(
         onDismissRequest = onClose,
         sheetState = sheet,
         containerColor = LocalExtraColors.current.sheet,
@@ -78,7 +78,7 @@ internal fun RelapseSheet(
         Column(
             modifier = Modifier
                 .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
+                .sheetScroll(rememberScrollState())
                 .padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -96,20 +96,7 @@ internal fun RelapseSheet(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // A hidden trigger is offered only where it was chosen before.
-                triggers.filter { !it.hidden || it.id in entry.triggerIds }.forEach { trigger ->
-                    val on = trigger.id in selected
-                    TriggerChip(
-                        selected = on,
-                        onClick = {
-                            focusManager.clearFocus()
-                            selected = if (on) selected - trigger.id else selected + trigger.id
-                        },
-                        label = { Text(triggerLabel(trigger)) },
-                    )
-                }
-            }
+            TriggerChoice(triggers, entry.triggerIds, selected) { selected = it }
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
@@ -175,23 +162,101 @@ internal fun RelapseSheet(
     }
 }
 
-/** An urge can only be deleted. */
+/** The triggers to choose from; a hidden one is offered only where it was chosen before. */
+@Composable
+private fun TriggerChoice(triggers: List<Trigger>, saved: Set<Long>, selected: Set<Long>, onChange: (Set<Long>) -> Unit) {
+    val focusManager = LocalFocusManager.current
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        triggers.filter { !it.hidden || it.id in saved }.forEach { trigger ->
+            val on = trigger.id in selected
+            TriggerChip(
+                selected = on,
+                onClick = {
+                    focusManager.clearFocus()
+                    onChange(if (on) selected - trigger.id else selected + trigger.id)
+                },
+                label = { Text(triggerLabel(trigger)) },
+            )
+        }
+    }
+}
+
+/** A panel that changes or deletes one saved urge. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun UrgeSheet(urge: Urge, onDelete: () -> Unit, onClose: () -> Unit) {
-    val sheet = rememberModalBottomSheetState()
+internal fun UrgeSheet(
+    urge: Urge,
+    triggers: List<Trigger>,
+    viewModel: HistoryViewModel,
+    onDelete: () -> Unit,
+    onClose: () -> Unit,
+) {
+    // Outside the sheet, so what is changed is saved together with the screen.
+    var selected by key(urge.id) { rememberSaveable { mutableStateOf(urge.triggerIds) } }
+    /** Null while the time is not changed. */
+    var time by key(urge.id) { rememberSaveable { mutableStateOf<Instant?>(null) } }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val error = viewModel.urgeTimeError(time)
+
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val close = rememberSheetClose(sheet)
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = LocalExtraColors.current.sheet) {
-        Text(
-            momentText(LocalContext.current, urge.at),
-            Modifier.padding(horizontal = 20.dp),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        PrimaryButton(
-            onClick = { close(onDelete) },
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
+
+    AppSheet(
+        onDismissRequest = onClose,
+        sheetState = sheet,
+        containerColor = LocalExtraColors.current.sheet,
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .sheetScroll(rememberScrollState())
+                .padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.delete), textAlign = TextAlign.Center)
+            MomentRow(
+                label = stringResource(R.string.urge_time),
+                value = momentText(LocalContext.current, time ?: urge.at),
+            ) { picking = true }
+            if (error != null) {
+                Text(
+                    relapseTimeErrorText(error),
+                    Modifier.padding(horizontal = 8.dp),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            TriggerChoice(triggers, urge.triggerIds, selected) { selected = it }
         }
+        PrimaryButton(
+            onClick = {
+                viewModel.saveUrge(urge, time, selected)
+                close(onClose)
+            },
+            enabled = error == null,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+        ) {
+            Text(stringResource(R.string.save), textAlign = TextAlign.Center)
+        }
+        AppTextButton(
+            onClick = { close(onDelete) },
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(vertical = 4.dp)
+                .heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(R.string.delete))
+        }
+    }
+
+    if (picking) {
+        MomentPicker(
+            initial = time ?: urge.at,
+            onPick = {
+                picking = false
+                time = changedMoment(it, time, urge.at)
+            },
+            onDismiss = { picking = false },
+        )
     }
 }

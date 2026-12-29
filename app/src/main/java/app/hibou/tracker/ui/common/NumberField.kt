@@ -250,8 +250,9 @@ private fun NumberInput(
     // Sideways, because the screen and the edit panel already take up and down.
     // While the number is being typed, a drag is left to the cursor.
     var over by remember { mutableFloatStateOf(0f) }
-    val drag = Modifier.dragSideways(enabled = !focused, onOver = { over = it }) { up ->
-        (if (up) more else less).onStep()
+    val drag = Modifier.dragSideways(enabled = !focused, onOver = { over = it }) { right ->
+        // Swiping left counts up.
+        (if (right) less else more).onStep()
     }
     // Follows the finger at once, and springs back when it is lifted.
     val stretch by animateFloatAsState(
@@ -262,9 +263,9 @@ private fun NumberInput(
     // Made anew for each change, so the new number is never drawn in place first.
     val arrival = remember(change) { Animatable(if (change == null) 1f else 0f) }
     LaunchedEffect(arrival) { arrival.animateTo(1f, spring(stiffness = 900f)) }
-    // Like a wheel under the finger: going up, the old number leaves to the right and the new one
-    // comes from the left.
-    val slide = with(density) { SLIDE.toPx() } * if (change?.up == true) 1 else -1
+    // Like a wheel under the finger: going up, the old number leaves to the left and the new one
+    // comes from the right.
+    val slide = with(density) { SLIDE.toPx() } * if (change?.up == true) -1 else 1
     BoxWithConstraints(Modifier.fillMaxWidth().height(NUMBER_HEIGHT).then(drag)) {
         val shown = state.text.toString().ifEmpty { placeholder }
         // Fitted as if all digits were as wide, so the size does not change from one step to the next.
@@ -334,12 +335,12 @@ private fun NumberInput(
     }
 }
 
-/** Right steps up, left steps down. A tap and an up or down swipe are left alone. */
+/** [step] gets true for a drag to the right. A tap and an up or down swipe are left alone. */
 @Composable
 private fun Modifier.dragSideways(
     enabled: Boolean,
     onOver: (Float) -> Unit,
-    step: (up: Boolean) -> Boolean,
+    step: (right: Boolean) -> Boolean,
 ): Modifier {
     val isEnabled by rememberUpdatedState(enabled)
     val onStep by rememberUpdatedState(step)

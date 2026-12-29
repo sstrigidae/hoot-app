@@ -72,6 +72,10 @@ class AddictionRepository(private val dao: AddictionDao) {
     /** The periods on both sides of it become one. */
     suspend fun deleteRelapse(id: Long) = dao.deleteRelapse(id)
 
+    /** Sets the time and the triggers. The time must already be checked. */
+    suspend fun updateUrge(id: Long, at: Instant, triggerIds: Set<Long>) =
+        dao.updateUrgeWithTriggers(id, at, triggerIds)
+
     /** The relapse it led to stays. */
     suspend fun deleteUrge(id: Long) = dao.deleteUrge(id)
 

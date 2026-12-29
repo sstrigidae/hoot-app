@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,12 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -48,6 +46,8 @@ import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.zonesByLevel
+import app.hibou.tracker.ui.common.AppSheet
+import app.hibou.tracker.ui.common.sheetScroll
 import app.hibou.tracker.ui.sport.BodyFigures
 import app.hibou.tracker.ui.sport.figure.ExerciseFigure
 import app.hibou.tracker.ui.sport.figure.Figures
@@ -86,8 +86,10 @@ private val FIGURE_HEIGHT = 400.dp
 fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Unit) {
     val colors = LocalExtraColors.current
     val container = (LocalContext.current.applicationContext as App).container
-    val figures by produceState<Figures?>(null) { value = withContext(Dispatchers.IO) { container.figures } }
-    val figure = figures?.exercises?.get(exercise.id) // custom exercises have none
+    val read by produceState<Figures?>(null) { value = withContext(Dispatchers.IO) { container.figures } }
+    // Opened only with everything in it: what appears while it slides in would make it stutter.
+    val figures = read ?: return
+    val figure = figures.exercises[exercise.id] // custom exercises have none
     val animations = animationsOn()
     var playing by rememberSaveable(exercise.id) { mutableStateOf(animations) }
     val palette = figurePalette(MaterialTheme.colorScheme.surfaceContainer)
@@ -96,14 +98,16 @@ fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Un
         if (figure == null) levelColor(level, colors.heatLow, colors.heatHigh) else Color(palette.level(level))
     }
 
-    ModalBottomSheet(
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    AppSheet(
         onDismissRequest = onClose,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = sheet,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
             Modifier
-                .verticalScroll(rememberScrollState())
+                .sheetScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
         ) {
             // With a large font the button goes under the name, so the name keeps the whole width.
@@ -141,21 +145,20 @@ fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Un
                 }
             }
             val place = Modifier.fillMaxWidth().height(FIGURE_HEIGHT).padding(vertical = 16.dp)
-            val loaded = figures
-            when {
-                // Holds the place, so nothing jumps when the file is read.
-                loaded == null && !exercise.isCustom -> Spacer(place)
-                loaded != null && figure != null -> ExerciseFigure(
-                    loaded,
+            if (figure != null) {
+                ExerciseFigure(
+                    figures,
                     figure,
                     exercise.zones,
                     palette,
                     stringResource(R.string.figure_description, exercise.name(language)),
                     language,
-                    playing,
+                    // Still while the panel slides in, so the slide has the frames to itself.
+                    playing && sheet.currentValue == SheetValue.Expanded,
                     place,
                 )
-                else -> BodyFigures(place) { zone -> exercise.zones[zone]?.let(color) ?: colors.zoneIdle }
+            } else {
+                BodyFigures(place) { zone -> exercise.zones[zone]?.let(color) ?: colors.zoneIdle }
             }
             exercise.zonesByLevel().forEach { (level, zones) ->
                 Row(
@@ -173,11 +176,11 @@ fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Un
                     Text(names(zones), Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-            if (loaded != null && figure != null) {
+            if (figure != null) {
                 listOfNotNull(figure.hands, figure.feet).forEach {
-                    GripAndStance(loaded.grips.getValue(it), language, Modifier.padding(top = 16.dp))
+                    GripAndStance(figures.grips.getValue(it), language, Modifier.padding(top = 16.dp))
                 }
-                MuscleCloseUp(loaded.anatomy, figure.detail, language, Modifier.padding(top = 16.dp))
+                MuscleCloseUp(figures.anatomy, figure.detail, language, Modifier.padding(top = 16.dp))
             }
         }
     }

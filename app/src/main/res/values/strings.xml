@@ -177,6 +177,7 @@
     <string name="done">Done</string>
     <string name="relapse_note">Your own text</string>
     <string name="relapse_time">Relapse time</string>
+    <string name="urge_time">Urge time</string>
     <string name="must_be_after">Must be after %1$s</string>
     <string name="relapse_time_taken">There is already a relapse at this time</string>
     <string name="urge">I feel an urge</string>

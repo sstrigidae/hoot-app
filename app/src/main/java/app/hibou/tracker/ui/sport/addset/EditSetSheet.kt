@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -35,6 +33,7 @@ import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.WorkoutSet
 import app.hibou.tracker.domain.sport.typedSet
+import app.hibou.tracker.ui.common.AppSheet
 import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.MomentPicker
 import app.hibou.tracker.ui.common.MomentRow
@@ -44,6 +43,7 @@ import app.hibou.tracker.ui.common.UndoSnackbar
 import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.momentText
 import app.hibou.tracker.ui.common.rememberSheetClose
+import app.hibou.tracker.ui.common.sheetScroll
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.text.DecimalFormatSymbols
 import java.time.Instant
@@ -70,7 +70,7 @@ fun EditSetSheet(
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val close = rememberSheetClose(sheet)
 
-    ModalBottomSheet(
+    AppSheet(
         onDismissRequest = onClose,
         sheetState = sheet,
         containerColor = LocalExtraColors.current.sheet,
@@ -78,7 +78,7 @@ fun EditSetSheet(
         Column(
             modifier = Modifier
                 .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
+                .sheetScroll(rememberScrollState())
                 .padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -178,7 +178,7 @@ fun RemoveExerciseSheet(
 ) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val close = rememberSheetClose(sheet)
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = LocalExtraColors.current.sheet) {
+    AppSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = LocalExtraColors.current.sheet) {
         Text(name, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium)
         PrimaryButton(
             onClick = {

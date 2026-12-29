@@ -68,6 +68,18 @@ class HistoryViewModel(
         viewModelScope.launch { repository.deleteRelapse(relapse.id) }
     }
 
+    /** Like [timeError]; unlike relapses, urges may share a time. */
+    fun urgeTimeError(time: Instant?): RelapseTimeError? {
+        val history = history.value ?: return null
+        if (time == null) return null
+        return relapseTimeError(time, history.startAt, emptyList(), now())
+    }
+
+    fun saveUrge(urge: Urge, time: Instant?, triggerIds: Set<Long>) {
+        if (urgeTimeError(time) != null) return
+        viewModelScope.launch { repository.updateUrge(urge.id, time ?: urge.at, triggerIds) }
+    }
+
     fun deleteUrge(urge: Urge) {
         deletedUrge = urge
         undoTimeout?.cancel()

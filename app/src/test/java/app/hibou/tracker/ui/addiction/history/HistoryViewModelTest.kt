@@ -138,6 +138,40 @@ class HistoryViewModelTest {
     }
 
     @Test
+    fun theTimeAndTriggersOfAnUrgeAreSavedAndItsOutcomeFollows() {
+        load()
+        val (first, second) = viewModel.history.value!!.triggers.map { it.id }
+        viewModel.saveUrge(urge(), null, setOf(first))
+        await { urge().triggerIds == setOf(first) }
+        assertEquals(at - Duration.ofHours(1), urge().at)
+
+        // Before the window of the relapse.
+        val earlier = at - Duration.ofHours(4)
+        viewModel.saveUrge(urge(), earlier, setOf(first, second))
+
+        await { urge().at == earlier }
+        assertEquals(setOf(first, second), urge().triggerIds)
+        assertEquals(urgeId, urge().id)
+        assertEquals(UrgeOutcome.RESISTED, viewModel.outcome(urge()))
+    }
+
+    @Test
+    fun aWrongUrgeTimeSavesNothing() {
+        load()
+
+        assertEquals(RelapseTimeError.NotAfterStart(start), viewModel.urgeTimeError(start))
+        assertEquals(RelapseTimeError.InFuture, viewModel.urgeTimeError(now + Duration.ofSeconds(1)))
+        // A relapse at the same time is no obstacle.
+        assertNull(viewModel.urgeTimeError(at))
+        viewModel.saveUrge(urge(), now + Duration.ofSeconds(1), setOf(1))
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val saved = runBlocking { checkNotNull(repository.urge(urgeId).first()) }
+        assertEquals(at - Duration.ofHours(1), saved.at)
+        assertEquals(emptySet<Long>(), saved.triggerIds)
+    }
+
+    @Test
     fun deletingARelapseLeavesTheUrge() {
         load()
         assertEquals(relapseId, relapse().id)

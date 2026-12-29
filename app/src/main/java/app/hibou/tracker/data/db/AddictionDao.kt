@@ -118,6 +118,21 @@ interface AddictionDao {
         }
     }
 
+    /** Returns how many rows were changed. */
+    @Query("UPDATE urge SET at = :at WHERE id = :id")
+    suspend fun updateUrge(id: Long, at: Instant): Int
+
+    @Query("DELETE FROM urge_trigger WHERE urge_id = :urgeId")
+    suspend fun deleteUrgeTriggers(urgeId: Long)
+
+    /** Does nothing if the urge is gone. */
+    @Transaction
+    suspend fun updateUrgeWithTriggers(id: Long, at: Instant, triggerIds: Set<Long>) {
+        if (updateUrge(id, at) == 0) return
+        deleteUrgeTriggers(id)
+        insertUrgeTriggers(triggerIds.map { UrgeTriggerEntity(id, it) })
+    }
+
     /** Its triggers go with it by the cascade. */
     @Query("DELETE FROM urge WHERE id = :id")
     suspend fun deleteUrge(id: Long)

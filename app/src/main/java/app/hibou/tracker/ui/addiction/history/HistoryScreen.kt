@@ -141,6 +141,8 @@ fun HistoryScreen(
     entries.filterIsInstance<HistoryEntry.OfUrge>().find { it.urge.id == openedUrge }?.let {
         UrgeSheet(
             it.urge,
+            triggers,
+            viewModel,
             onDelete = {
                 openedUrge = null
                 viewModel.deleteUrge(it.urge)

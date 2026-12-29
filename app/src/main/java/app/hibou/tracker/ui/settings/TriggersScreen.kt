@@ -19,12 +19,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,11 +49,13 @@ import app.hibou.tracker.domain.addiction.Trigger
 import app.hibou.tracker.domain.addiction.TriggerNameError
 import app.hibou.tracker.ui.addiction.builtinTriggerNames
 import app.hibou.tracker.ui.addiction.triggerLabel
+import app.hibou.tracker.ui.common.AppSheet
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.bottomFade
 import app.hibou.tracker.ui.common.groupShape
 import app.hibou.tracker.ui.common.rememberSheetClose
+import app.hibou.tracker.ui.common.sheetScroll
 import app.hibou.tracker.ui.theme.LocalExtraColors
 
 /** Stands for a new trigger; the ids in the database start at 1. */
@@ -186,12 +186,12 @@ private fun NameSheet(
     val close = rememberSheetClose(sheet)
     LaunchedEffect(saved) { if (saved) close(onClose) }
 
-    ModalBottomSheet(
+    AppSheet(
         onDismissRequest = onClose,
         sheetState = sheet,
         containerColor = LocalExtraColors.current.sheet,
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+        Column(Modifier.sheetScroll(rememberScrollState())) {
             OutlinedTextField(
                 value = name,
                 onValueChange = onName,
