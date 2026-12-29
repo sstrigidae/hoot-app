@@ -69,10 +69,13 @@ import app.hibou.tracker.ui.addiction.relapse.RELAPSE_ID
 import app.hibou.tracker.ui.addiction.relapse.RelapseScreen
 import app.hibou.tracker.ui.addiction.urge.URGE_ID
 import app.hibou.tracker.ui.addiction.urge.UrgeScreen
+import app.hibou.tracker.ui.settings.AddictionScreen
+import app.hibou.tracker.ui.settings.AddictionsScreen
 import app.hibou.tracker.ui.settings.CustomExercisesScreen
 import app.hibou.tracker.ui.settings.DataScreen
 import app.hibou.tracker.ui.settings.DeleteExerciseScreen
 import app.hibou.tracker.ui.settings.SettingsScreen
+import app.hibou.tracker.ui.settings.TriggersScreen
 import app.hibou.tracker.ui.sport.addset.AddSetScreen
 import app.hibou.tracker.ui.sport.addset.EXERCISE_ID
 import app.hibou.tracker.ui.sport.addset.ExercisePickerScreen
@@ -109,6 +112,9 @@ private const val NEW_EXERCISE = "exercise/new?$EXERCISE_NAME={$EXERCISE_NAME}"
 private const val EDIT_EXERCISE = "exercise/edit/{$EXERCISE_ID}"
 private const val CUSTOM_EXERCISES = "settings/exercises"
 private const val DATA = "settings/data"
+private const val ADDICTIONS = "settings/addictions"
+private const val MANAGED_ADDICTION = "settings/addictions/{$ADDICTION_ID}"
+private const val TRIGGERS = "settings/addictions/{$ADDICTION_ID}/triggers"
 private const val PROGRESS = "progress/{$EXERCISE_ID}"
 private const val DELETE_EXERCISE = "settings/exercises/delete/{$EXERCISE_ID}"
 
@@ -268,8 +274,29 @@ fun AppNav(navController: NavHostController) {
                         onCustomExercises = {
                             navController.navigate(CUSTOM_EXERCISES) { launchSingleTop = true }
                         },
+                        onAddictions = { navController.navigate(ADDICTIONS) { launchSingleTop = true } },
                         onData = { navController.navigate(DATA) { launchSingleTop = true } },
                     )
+                }
+                screen(ADDICTIONS) {
+                    AddictionsScreen(
+                        onBack = { navController.popBackStack(ADDICTIONS, inclusive = true) },
+                        onAddiction = { id ->
+                            navController.navigate("settings/addictions/$id") { launchSingleTop = true }
+                        },
+                    )
+                }
+                screen(MANAGED_ADDICTION) { entry ->
+                    AddictionScreen(
+                        onBack = { navController.popBackStack(MANAGED_ADDICTION, inclusive = true) },
+                        onTriggers = {
+                            val id = entry.arguments?.getString(ADDICTION_ID)
+                            navController.navigate("settings/addictions/$id/triggers") { launchSingleTop = true }
+                        },
+                    )
+                }
+                screen(TRIGGERS) {
+                    TriggersScreen(onBack = { navController.popBackStack(TRIGGERS, inclusive = true) })
                 }
                 screen(DATA) {
                     DataScreen(onBack = { navController.popBackStack(DATA, inclusive = true) })

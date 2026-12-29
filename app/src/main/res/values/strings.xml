@@ -166,4 +166,16 @@
     <string name="urge_unanswered">No answer</string>
     <string name="delete_relapse_question">Delete the relapse? The periods next to it will merge</string>
     <string name="urge_deleted">Urge deleted</string>
+    <string name="addictions">Addictions</string>
+    <string name="no_addictions_yet">No addictions</string>
+    <string name="delete_addiction_question">Delete “%1$s”?</string>
+    <plurals name="delete_addiction_relapses">
+        <item quantity="one">%1$d relapse, the urges and the triggers will disappear. This cannot be undone.</item>
+        <item quantity="other">%1$d relapses, the urges and the triggers will disappear. This cannot be undone.</item>
+    </plurals>
+    <string name="add_trigger">Add trigger</string>
+    <string name="hide_trigger">Hide “%1$s”</string>
+    <string name="show_trigger">Show “%1$s” again</string>
+    <string name="name_without_separator">Without the ; character</string>
+    <string name="name_one_line">One line only</string>
 </resources>

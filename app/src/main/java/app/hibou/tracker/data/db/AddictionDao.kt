@@ -6,7 +6,9 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.TriggerNameError
 import app.hibou.tracker.domain.addiction.UrgeOutcome
+import app.hibou.tracker.domain.addiction.triggerNameError
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
@@ -108,6 +110,46 @@ interface AddictionDao {
 
     @Query("SELECT trigger_id FROM relapse_trigger WHERE relapse_id = :relapseId")
     fun relapseTriggers(relapseId: Long): Flow<List<Long>>
+
+    /** Returns 0 and changes nothing if the name is taken. */
+    @Query("UPDATE OR IGNORE addiction SET name = :name WHERE id = :id")
+    suspend fun renameAddiction(id: Long, name: String): Int
+
+    @Query("SELECT * FROM `trigger` WHERE addiction_id = :addictionId")
+    suspend fun triggerList(addictionId: Long): List<TriggerEntity>
+
+    @Query("UPDATE `trigger` SET name = :name WHERE id = :id")
+    suspend fun renameTrigger(id: Long, name: String)
+
+    @Query("UPDATE `trigger` SET hidden = :hidden WHERE id = :id")
+    suspend fun setTriggerHidden(id: Long, hidden: Boolean)
+
+    /**
+     * A null [id] adds a new trigger. Returns why the name is refused. A trigger saved under the name it is
+     * shown with stays as it is, so a starting one keeps following the language.
+     */
+    @Transaction
+    suspend fun saveTrigger(
+        addictionId: Long,
+        id: Long?,
+        name: String,
+        builtinNames: Map<BuiltinTrigger, String>,
+    ): TriggerNameError? {
+        fun shown(trigger: TriggerEntity) = trigger.name ?: builtinNames.getValue(trigger.builtin!!)
+
+        val triggers = triggerList(addictionId)
+        val current = triggers.find { it.id == id }
+        if (id != null && (current == null || shown(current) == name)) return null
+        val error = triggerNameError(name, triggers.filter { it.id != id }.map(::shown))
+        if (error == null) {
+            if (id == null) {
+                insertTriggers(listOf(TriggerEntity(0, addictionId, null, name, hidden = false)))
+            } else {
+                renameTrigger(id, name)
+            }
+        }
+        return error
+    }
 
     /** Its relapses, urges and triggers go with it by the cascade. */
     @Query("DELETE FROM addiction WHERE id = :id")

@@ -58,6 +58,7 @@ import app.hibou.tracker.ui.lock.isDeviceSecure
 fun SettingsScreen(
     onBack: () -> Unit,
     onCustomExercises: () -> Unit,
+    onAddictions: () -> Unit,
     onData: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
@@ -78,6 +79,7 @@ fun SettingsScreen(
             lockEnabled?.let { LockCard(it, viewModel::setLockEnabled) }
             weeklyGoal?.let { WeeklyGoalCard(it, viewModel::changeWeeklyGoal) }
             RowCard(R.string.custom_exercises, onClick = onCustomExercises)
+            RowCard(R.string.addictions, onClick = onAddictions)
             RowCard(R.string.data, onClick = onData)
         }
     }

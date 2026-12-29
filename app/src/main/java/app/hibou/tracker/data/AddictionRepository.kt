@@ -5,10 +5,12 @@ import app.hibou.tracker.data.db.AddictionEntity
 import app.hibou.tracker.data.db.RelapseEntity
 import app.hibou.tracker.data.db.UrgeEntity
 import app.hibou.tracker.domain.addiction.Addiction
+import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.History
 import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.Relapse
 import app.hibou.tracker.domain.addiction.Trigger
+import app.hibou.tracker.domain.addiction.TriggerNameError
 import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.periods
@@ -88,7 +90,26 @@ class AddictionRepository(private val dao: AddictionDao) {
         dao.insertUrge(UrgeEntity(urge.id, urge.addictionId, urge.at, urge.triggerId, urge.outcome))
     }
 
+    /** Returns false and changes nothing if the name is blank or another addiction has it. */
+    suspend fun renameAddiction(id: Long, name: String): Boolean =
+        name.isNotBlank() && dao.renameAddiction(id, name.trim()) == 1
+
+    /** With its relapses, urges and triggers. */
     suspend fun deleteAddiction(id: Long) = dao.deleteAddiction(id)
+
+    /**
+     * A null [id] adds a new trigger. Returns why the name is refused, or null when it is saved.
+     * [builtinNames] are the starting triggers in the language on the screen.
+     */
+    suspend fun saveTrigger(
+        addictionId: Long,
+        id: Long?,
+        name: String,
+        builtinNames: Map<BuiltinTrigger, String>,
+    ): TriggerNameError? = dao.saveTrigger(addictionId, id, name.trim(), builtinNames)
+
+    /** Triggers are only hidden, never deleted: the history keeps pointing at them. */
+    suspend fun setTriggerHidden(id: Long, hidden: Boolean) = dao.setTriggerHidden(id, hidden)
 
     private fun UrgeEntity.toUrge() = Urge(id, addictionId, at, triggerId, outcome)
 }

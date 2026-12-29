@@ -172,4 +172,18 @@
     <string name="urge_unanswered">Без відповіді</string>
     <string name="delete_relapse_question">Видалити зрив? Сусідні періоди об\'єднаються</string>
     <string name="urge_deleted">Потяг видалено</string>
+    <string name="addictions">Залежності</string>
+    <string name="no_addictions_yet">Залежностей нема</string>
+    <string name="delete_addiction_question">Видалити «%1$s»?</string>
+    <plurals name="delete_addiction_relapses">
+        <item quantity="one">Зникне %1$d зрив, потяги й тригери. Повернути не можна.</item>
+        <item quantity="few">Зникнуть %1$d зриви, потяги й тригери. Повернути не можна.</item>
+        <item quantity="many">Зникнуть %1$d зривів, потяги й тригери. Повернути не можна.</item>
+        <item quantity="other">Зникне %1$d зриву, потяги й тригери. Повернути не можна.</item>
+    </plurals>
+    <string name="add_trigger">Додати тригер</string>
+    <string name="hide_trigger">Приховати «%1$s»</string>
+    <string name="show_trigger">Повернути «%1$s»</string>
+    <string name="name_without_separator">Без символу ;</string>
+    <string name="name_one_line">Лише один рядок</string>
 </resources>
