@@ -2,26 +2,31 @@ package app.hibou.tracker.ui.addiction.home
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -46,11 +51,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -69,6 +80,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.domain.addiction.Compared
+import app.hibou.tracker.domain.addiction.RECENT_PERIODS
 import app.hibou.tracker.domain.addiction.Stats
 import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.ui.addiction.relapse.RelapseQuestion
@@ -172,6 +185,7 @@ fun HomeScreen(
                 bottomBar,
                 onRelapse = viewModel::askRelapse,
                 onRelapseAfterUrge = viewModel::askWhen,
+                onCharts = { onCharts(current.addiction.id) },
             ) {
                 SnackbarMotion(viewModel.discarded != null) {
                     UndoSnackbar(R.string.urge_not_recorded, viewModel::restoreUrge)
@@ -249,7 +263,7 @@ private fun AddictionMenu(home: Home, onSelect: (Long) -> Unit, onAdd: () -> Uni
             Text(
                 selected.name,
                 Modifier.weight(1f, fill = false),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Icon(painterResource(R.drawable.ic_expand), contentDescription = null)
@@ -316,6 +330,7 @@ private fun Counter(
     bottomBar: Dp,
     onRelapse: () -> Unit,
     onRelapseAfterUrge: () -> Unit,
+    onCharts: () -> Unit,
     /** Shown over the list, just above the rows under it. */
     message: @Composable () -> Unit,
 ) {
@@ -334,30 +349,41 @@ private fun Counter(
                     .fillMaxSize()
                     .bottomFade()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                StreakCard(stats)
-                StatRow(
-                    stringResource(R.string.total_clean),
-                    stringResource(R.string.days_short, stats.cleanDays.toString()),
-                    first = true,
-                )
-                StatRow(
-                    stringResource(R.string.relapses_7_days),
-                    stats.relapses7Days.last.toString(),
-                    before = stats.relapses7Days.before.toString(),
-                )
-                StatRow(
-                    stringResource(R.string.relapses_30_days),
-                    stats.relapses30Days.last.toString(),
-                    before = stats.relapses30Days.before.toString(),
-                )
-                StatRow(
-                    stringResource(R.string.average_period_30_days),
-                    days(average.last),
-                    before = average.before?.let { decimalDays(it, locale) } ?: noValue,
-                    last = true,
+                StreakCard(stats, onCharts)
+                fun count(value: Compared<Int>) =
+                    trend(value.last.toDouble(), value.before.toDouble(), moreIsBetter = false)
+                StatGrid(
+                    listOf(
+                        StatValue(
+                            stringResource(R.string.total_clean),
+                            stringResource(R.string.days_short, stats.cleanDays.toString()),
+                        ),
+                        StatValue(
+                            stringResource(R.string.relapses_7_days),
+                            stats.relapses7Days.last.toString(),
+                            before = stats.relapses7Days.before.toString(),
+                            trend = count(stats.relapses7Days),
+                        ),
+                        StatValue(
+                            stringResource(R.string.relapses_30_days),
+                            stats.relapses30Days.last.toString(),
+                            before = stats.relapses30Days.before.toString(),
+                            trend = count(stats.relapses30Days),
+                        ),
+                        StatValue(
+                            stringResource(R.string.average_period_30_days),
+                            days(average.last),
+                            before = days(average.before),
+                            trend = trend(
+                                average.last?.let(::tenthsOfDays),
+                                average.before?.let(::tenthsOfDays),
+                                moreIsBetter = true,
+                            ),
+                        ),
+                    ),
                 )
             }
             message()
@@ -395,10 +421,12 @@ private fun UrgeRow(at: Instant, onRelapse: () -> Unit) {
 }
 
 @Composable
-private fun StreakCard(stats: Stats) {
+private fun StreakCard(stats: Stats, onCharts: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    // With a large font the chart goes under the numbers, which need the whole width then.
+    val below = LocalDensity.current.fontScale > 1.3f
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         color = colors.surfaceContainer,
     ) {
@@ -407,45 +435,134 @@ private fun StreakCard(stats: Stats) {
             Box(Modifier.matchParentSize()) {
                 Flask(flaskLevel(stats.currentStreak, stats.bestStreak))
             }
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(start = 76.dp).heightIn(min = 248.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column {
-                    val unit = stringResource(R.string.days_unit)
-                    BigNumber(
-                        buildAnnotatedString {
-                            append(stats.currentStreak.toDays().toString())
-                            withStyle(SpanStyle(fontSize = 0.25.em, letterSpacing = 0.em)) { append(" $unit") }
-                        },
-                        96.sp,
-                    )
-                    BigNumber(
-                        buildAnnotatedString { append(hoursMinutes(stats.currentStreak)) },
-                        32.sp,
-                        FontWeight.Normal,
-                    )
+            val beside = Modifier.fillMaxWidth().padding(start = 68.dp).heightIn(min = 200.dp)
+            if (below) {
+                Column(beside, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    StreakNumbers(stats, Modifier.fillMaxWidth())
+                    RecentPeriods(stats.recentPeriods, onCharts, Modifier.fillMaxWidth().height(160.dp))
                 }
-                Column(Modifier.padding(top = 8.dp).semantics(mergeDescendants = true) {}) {
-                    Text(stringResource(R.string.best_streak), color = colors.onSurfaceVariant)
-                    Text(
-                        stringResource(R.string.days_short, stats.bestStreak.toDays().toString()),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
+            } else {
+                Row(
+                    beside,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    StreakNumbers(stats, Modifier.weight(1.2f))
+                    RecentPeriods(stats.recentPeriods, onCharts, Modifier.weight(1f).height(200.dp))
                 }
             }
         }
     }
 }
 
+@Composable
+private fun StreakNumbers(stats: Stats, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val unit = stringResource(R.string.days_unit)
+            BigNumber(
+                buildAnnotatedString {
+                    append(stats.currentStreak.toDays().toString())
+                    withStyle(SpanStyle(fontSize = 0.3.em, letterSpacing = 0.em)) { append(unit) }
+                },
+                96.sp,
+            )
+            // Digits of one width, so the running time does not shift.
+            BigNumber(
+                buildAnnotatedString { append(hoursMinutes(stats.currentStreak)) },
+                36.sp,
+                FontWeight.Normal,
+                digits = "tnum",
+            )
+        }
+        Column(
+            Modifier.padding(top = 8.dp).semantics(mergeDescendants = true) {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(stringResource(R.string.best_streak), color = colors.onSurfaceVariant)
+            Text(
+                stringResource(R.string.days_short, stats.bestStreak.toDays().toString()),
+                style = MaterialTheme.typography.titleLarge,
+            )
+        }
+    }
+}
+
+/**
+ * The lengths of the last periods as bars, the one going on at the right in the strong colour, a dot
+ * over the longest of them. Places for periods that are not there yet hold a short stub.
+ */
+@Composable
+private fun RecentPeriods(periods: List<Duration>, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val current = LocalExtraColors.current.progress
+    val values = periods.map { stringResource(R.string.days_short, it.toDays().toString()) }
+    val longest = periods.indices.maxBy { periods[it] }
+    val description = stringResource(R.string.recent_periods_description, values.joinToString(), values[longest])
+    val label = stringResource(R.string.charts)
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = description },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Canvas(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 4.dp)) {
+            val slot = size.width / RECENT_PERIODS
+            val width = (slot * 0.6f).coerceAtMost(12.dp.toPx())
+            val dot = 3.dp.toPx()
+            val top = dot * 2 + 6.dp.toPx()
+            val room = size.height - top
+            val highest = periods.max().toMillis().coerceAtLeast(1)
+            val first = RECENT_PERIODS - periods.size
+            repeat(RECENT_PERIODS) { place ->
+                val index = place - first
+                val height = if (index < 0) width else (room * periods[index].toMillis() / highest).coerceAtLeast(width)
+                val left = place * slot + (slot - width) / 2
+                drawRoundRect(
+                    when {
+                        index < 0 -> colors.background
+                        index == periods.lastIndex -> current
+                        else -> colors.secondaryContainer
+                    },
+                    Offset(left, size.height - height),
+                    Size(width, height),
+                    CornerRadius(width / 2),
+                )
+                if (index == longest) {
+                    drawCircle(colors.onSurface, dot, Offset(left + width / 2, size.height - height - dot - 4.dp.toPx()))
+                }
+            }
+        }
+        // Spoken as a part of the description.
+        Text(
+            stringResource(R.string.recent_periods),
+            Modifier.padding(top = 6.dp).clearAndSetSemantics {},
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
 /** One line that shrinks to fit the width. */
 @Composable
-private fun BigNumber(text: AnnotatedString, size: TextUnit, weight: FontWeight = FontWeight.SemiBold) {
+private fun BigNumber(
+    text: AnnotatedString,
+    size: TextUnit,
+    weight: FontWeight = FontWeight.SemiBold,
+    digits: String = "pnum",
+) {
     val style = MaterialTheme.typography.displayLarge.copy(
         color = MaterialTheme.colorScheme.onSurface,
         fontWeight = weight,
         lineHeight = 1.1.em,
         letterSpacing = (-0.04).em,
+        fontFeatureSettings = digits,
     )
     Text(
         text,
@@ -472,42 +589,70 @@ private fun Flask(level: Float) {
     }
 }
 
-/** A row of the list; [before] is the value for the same number of days earlier. */
+/** [before] is the value for the same number of days earlier. */
+private class StatValue(val label: String, val value: String, val before: String? = null, val trend: Trend? = null)
+
+/** Equal tiles, two in a row; with a large font one, as two would not hold the words. */
 @Composable
-private fun StatRow(
-    label: String,
-    value: String,
-    before: String? = null,
-    first: Boolean = false,
-    last: Boolean = false,
-) {
-    val colors = MaterialTheme.colorScheme
-    val top = if (first) 24.dp else 8.dp
-    val bottom = if (last) 24.dp else 8.dp
-    Surface(
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom),
-        color = colors.surfaceContainer,
-    ) {
-        FlowRow(
-            modifier = Modifier.heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.Center,
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                label,
-                Modifier.weight(1f).widthIn(min = 128.dp).padding(end = 8.dp),
-                color = colors.onSurfaceVariant,
-            )
-            Text(value, style = MaterialTheme.typography.titleLarge)
-            if (before != null) {
-                Text(
-                    stringResource(R.string.value_before, before),
-                    Modifier.widthIn(min = 108.dp),
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.End,
-                )
+private fun StatGrid(stats: List<StatValue>) {
+    val columns = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        stats.chunked(columns).forEach { row ->
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { StatTile(it, Modifier.weight(1f).fillMaxHeight()) }
             }
         }
+    }
+}
+
+@Composable
+private fun StatTile(stat: StatValue, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.large,
+        color = colors.surfaceContainer,
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(stat.label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            Text(
+                stat.value,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            stat.before?.let { TrendBadge(it, stat.trend) }
+        }
+    }
+}
+
+/** The arrow shows where the value went, the colour whether that is good, so it reads without colour. */
+@Composable
+private fun TrendBadge(before: String, trend: Trend?) {
+    val colors = MaterialTheme.colorScheme
+    val extra = LocalExtraColors.current
+    val (background, ink) = when (trend?.good) {
+        true -> extra.good to extra.onGood
+        false -> colors.secondaryContainer to colors.onSecondaryContainer
+        null -> colors.background to colors.onSurfaceVariant
+    }
+    val description = stringResource(R.string.value_before, before)
+    Row(
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .background(background, CircleShape)
+            .padding(horizontal = 10.dp, vertical = 2.dp)
+            .clearAndSetSemantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (trend != null) {
+            Icon(
+                painterResource(if (trend.up) R.drawable.ic_trend_up else R.drawable.ic_trend_down),
+                contentDescription = null,
+                Modifier.size(16.dp),
+                tint = ink,
+            )
+        }
+        Text(before, color = ink, style = MaterialTheme.typography.bodyMedium)
     }
 }

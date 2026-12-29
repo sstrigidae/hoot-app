@@ -45,6 +45,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -110,7 +112,8 @@ fun ExercisePickerScreen(
         onCreate(name)
     }
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+    val title = stringResource(R.string.search_exercise)
+    Column(Modifier.fillMaxSize().safeDrawingPadding().semantics { paneTitle = title }) {
         Row(
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

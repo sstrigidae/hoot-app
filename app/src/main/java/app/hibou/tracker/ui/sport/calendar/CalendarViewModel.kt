@@ -41,8 +41,8 @@ data class CalendarData(
 }
 
 /** Whether the calendar offers the undo: only when the deletion has left its day without sets. */
-fun offersUndo(deleted: WorkoutSet?, days: Set<LocalDate>, zone: ZoneId) =
-    deleted != null && dayOf(deleted.at, zone) !in days
+fun offersUndo(deleted: List<WorkoutSet>, days: Set<LocalDate>, zone: ZoneId) =
+    deleted.any { dayOf(it.at, zone) !in days }
 
 class CalendarViewModel(
     repository: SportRepository,

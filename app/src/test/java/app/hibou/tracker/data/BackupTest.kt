@@ -85,7 +85,7 @@ class BackupTest {
     }
 
     private suspend fun clear() {
-        sport.sets.first().forEach { sport.deleteSet(it) }
+        sport.sets.first().forEach { sport.deleteSets(listOf(it)) }
         sport.customExercises.first().forEach { sport.deleteCustomExercise(it.id) }
         addictions.addictions.first().forEach { addictions.deleteAddiction(it.id) }
         settings.replace(lockEnabled = true, weeklyGoal = 2, lastAddictionId = null)

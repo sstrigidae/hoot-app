@@ -14,11 +14,17 @@ import app.hibou.tracker.R
 
 /** A filled pill; a chosen one differs by its colour and a check mark. */
 @Composable
-internal fun TriggerChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit) {
+internal fun TriggerChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    label: @Composable () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     FilterChip(
         selected = selected,
         onClick = onClick,
+        enabled = enabled,
         label = label,
         leadingIcon = if (selected) {
             { Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(18.dp)) }

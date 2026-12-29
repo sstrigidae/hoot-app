@@ -82,6 +82,29 @@ class AddSetViewModelTest {
     }
 
     @Test
+    fun theMusclesFlashForAMomentAfterASavedSet() {
+        assertFalse(viewModel.flash)
+        viewModel.add(exercise, texts)
+
+        await { viewModel.flash.takeIf { it } }
+        passMillis(899)
+        assertTrue(viewModel.flash)
+        // The next set is not held back by the flash.
+        viewModel.add(exercise, texts)
+        assertEquals(2, saved(2).size)
+        passMillis(900)
+        assertFalse(viewModel.flash)
+    }
+
+    @Test
+    fun anExerciseWithoutZonesDoesNotFlash() {
+        viewModel.add(exercise.copy(zones = emptyMap()), texts)
+
+        await { viewModel.haptic }
+        assertFalse(viewModel.flash)
+    }
+
+    @Test
     fun tapsAreIgnoredFor500MillisAfterTheEditPanelCloses() {
         viewModel.ignoreTaps()
         passMillis(499)

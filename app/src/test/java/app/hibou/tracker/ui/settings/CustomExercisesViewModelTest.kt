@@ -50,7 +50,7 @@ class CustomExercisesViewModelTest {
         val set = WorkoutSet(exerciseId = id, at = Instant.parse("2020-01-01T08:00:00Z"), seconds = 30)
         val added = set.copy(id = repository.addSet(set))
         awaitEditable(false)
-        repository.deleteSet(added)
+        repository.deleteSets(listOf(added))
         awaitEditable(true)
     }
 

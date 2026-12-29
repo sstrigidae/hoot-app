@@ -2,6 +2,8 @@ package app.hibou.tracker.domain.addiction
 
 import java.time.Duration
 import java.time.Instant
+import java.time.YearMonth
+import java.time.ZoneId
 
 /** The triggers every new addiction starts with. The names are stored in the database. */
 enum class BuiltinTrigger {
@@ -36,3 +38,7 @@ sealed interface HistoryEntry {
 
 /** The [entries] go from the newest. The [triggers] include the hidden ones. */
 data class History(val startAt: Instant, val entries: List<HistoryEntry>, val triggers: List<Trigger>)
+
+/** The entries by the local month they were in, keeping their order. */
+fun byMonth(entries: List<HistoryEntry>, zone: ZoneId): Map<YearMonth, List<HistoryEntry>> =
+    entries.groupBy { YearMonth.from(it.at.atZone(zone)) }

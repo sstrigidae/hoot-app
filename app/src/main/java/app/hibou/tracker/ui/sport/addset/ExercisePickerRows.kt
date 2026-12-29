@@ -8,11 +8,13 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -105,14 +107,22 @@ internal fun ExerciseRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             mark()
-            Column(Modifier.weight(1f)) {
-                Text(name)
-                if (otherName != null) {
-                    Text(otherName, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            // The value goes under the name when a large font leaves no room beside it.
+            FlowRow(Modifier.weight(1f), itemVerticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).widthIn(min = 150.dp).padding(end = 8.dp)) {
+                    Text(name)
+                    if (otherName != null) {
+                        Text(otherName, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
-            }
-            if (value != null) {
-                Text(value, color = colors.onSurfaceVariant, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                if (value != null) {
+                    Text(
+                        value,
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
         }
     }

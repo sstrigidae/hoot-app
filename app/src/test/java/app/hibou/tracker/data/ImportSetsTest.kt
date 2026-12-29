@@ -70,10 +70,10 @@ class ImportSetsTest {
             assertEquals(ImportCount(0, 5), importFile(file))
 
             val sets = repository.sets.first()
-            sets.forEach { repository.deleteSet(it) }
+            sets.forEach { repository.deleteSets(listOf(it)) }
             assertEquals(ImportCount(5, 0), importFile(file))
             assertEquals(file, export(language))
-            repository.sets.first().forEach { repository.deleteSet(it) }
+            repository.sets.first().forEach { repository.deleteSets(listOf(it)) }
             sets.forEach { repository.addSet(it) }
         }
         assertEquals(1, repository.customExercises.first().size)

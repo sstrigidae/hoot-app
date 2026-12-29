@@ -156,8 +156,15 @@ fun MuscleCloseUp(anatomy: Anatomy, detail: Detail, language: String, modifier: 
                 ) {
                     val ink = if (chosen) scheme.onSecondaryContainer else scheme.onSurface
                     Box(Modifier.size(14.dp).background(tiers[tier], CircleShape))
-                    Text(anatomy.names.getValue(muscle).get(language), Modifier.weight(1f), color = ink, fontSize = 14.sp)
-                    Text(stringResource(tierNames[tier]), color = ink, fontSize = 14.sp)
+                    FlowRow(Modifier.weight(1f), itemVerticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            anatomy.names.getValue(muscle).get(language),
+                            Modifier.weight(1f).widthIn(min = 180.dp).padding(end = 8.dp),
+                            color = ink,
+                            fontSize = 14.sp,
+                        )
+                        Text(stringResource(tierNames[tier]), color = ink, fontSize = 14.sp)
+                    }
                 }
             }
         }

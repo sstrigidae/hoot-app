@@ -3,7 +3,8 @@ package app.hibou.tracker.ui.sport.today
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -52,7 +55,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -75,6 +77,7 @@ import app.hibou.tracker.ui.sport.BodyMap
 import app.hibou.tracker.ui.sport.addset.EditSetSheet
 import app.hibou.tracker.ui.sport.addset.EditSetViewModel
 import app.hibou.tracker.ui.sport.addset.ForgetUndoOnLeave
+import app.hibou.tracker.ui.sport.addset.RemoveExerciseSheet
 import app.hibou.tracker.ui.sport.addset.UndoDelete
 import app.hibou.tracker.ui.sport.setValue
 import java.util.Locale
@@ -92,6 +95,7 @@ fun TodayScreen(
     val data by viewModel.data.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
     var editedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var removedId by rememberSaveable { mutableStateOf<String?>(null) }
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose {}
@@ -122,6 +126,7 @@ fun TodayScreen(
                 onPeriod = viewModel::selectPeriod,
                 onExercise,
                 onSet = { set -> editedId = set.id },
+                onRemove = { removedId = it },
             )
             val background = MaterialTheme.colorScheme.background
             Box(
@@ -136,6 +141,22 @@ fun TodayScreen(
     }
 
     EditedSet(data?.workouts.orEmpty(), editedId, editViewModel, onClose = { editedId = null })
+    RemovedExercise(data?.workouts.orEmpty(), removedId, editViewModel, onClose = { removedId = null })
+}
+
+/** The panel that deletes the exercise with [exerciseId] from the day of the [workouts]. */
+@Composable
+fun RemovedExercise(
+    workouts: List<TodayWorkout>,
+    exerciseId: String?,
+    viewModel: EditSetViewModel,
+    onClose: () -> Unit,
+) {
+    val groups = workouts.flatMap { it.exercises }.filter { it.exercise.id == exerciseId }
+    groups.firstOrNull()?.let { group ->
+        val language = LocalConfiguration.current.locales[0].language
+        RemoveExerciseSheet(group.exercise.name(language), groups.flatMap { it.sets }, viewModel, onClose)
+    }
 }
 
 /** The edit panel for the set with [editedId], while it is among the [workouts]. */
@@ -163,6 +184,7 @@ private fun TodayList(
     onPeriod: (Int) -> Unit,
     onExercise: (String) -> Unit,
     onSet: (WorkoutSet) -> Unit,
+    onRemove: (String) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -182,16 +204,20 @@ private fun TodayList(
                 )
             }
         }
-        workoutList(today.workouts, locale, onExercise, onSet)
+        workoutList(today.workouts, locale, onExercise, onSet, onRemove)
     }
 }
 
-/** The sets of one day by workout and exercise. A null [onExercise] leaves the names inactive. */
+/**
+ * The sets of one day by workout and exercise. With a null [onExercise] a tap on a name does what a
+ * long press on the card does: [onRemove].
+ */
 fun LazyListScope.workoutList(
     workouts: List<TodayWorkout>,
     locale: Locale,
     onExercise: ((String) -> Unit)?,
     onSet: (WorkoutSet) -> Unit,
+    onRemove: (String) -> Unit,
 ) {
     workouts.forEach { workout ->
         if (workouts.size > 1) {
@@ -217,6 +243,7 @@ fun LazyListScope.workoutList(
                     last = index == workout.exercises.lastIndex,
                     onExercise,
                     onSet,
+                    onRemove,
                 )
             }
         }
@@ -289,8 +316,11 @@ private fun ExerciseRow(
     last: Boolean,
     onExercise: ((String) -> Unit)?,
     onSet: (WorkoutSet) -> Unit,
+    onRemove: (String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val remove = { onRemove(group.exercise.id) }
+    val removeLabel = stringResource(R.string.delete_exercise)
     val seconds = stringResource(R.string.seconds_value)
     val values = group.sets.map { setValue(group.exercise.type, it, locale, seconds) }
     val style = MaterialTheme.typography.titleMedium
@@ -303,12 +333,12 @@ private fun ExerciseRow(
         Box(
             modifier = modifier
                 .heightIn(min = 48.dp)
-                .then(
-                    if (onExercise == null) {
-                        Modifier
-                    } else {
-                        Modifier.clickable(role = Role.Button) { onExercise(group.exercise.id) }
-                    },
+                .combinedClickable(
+                    role = Role.Button,
+                    onLongClickLabel = removeLabel,
+                    onLongClick = remove,
+                    hapticFeedbackEnabled = false,
+                    onClick = { if (onExercise == null) remove() else onExercise(group.exercise.id) },
                 )
                 .padding(start = 8.dp),
             contentAlignment = Alignment.CenterStart,
@@ -322,13 +352,20 @@ private fun ExerciseRow(
         group.sets.forEachIndexed { index, set ->
             // The surface is 44 dp high and takes 48 dp as a touch target.
             Surface(
-                onClick = { onSet(set) },
-                modifier = Modifier.width(chipWidth).semantics { role = Role.Button },
+                modifier = Modifier.width(chipWidth).minimumInteractiveComponentSize(),
                 shape = CircleShape,
                 color = colors.background,
             ) {
                 Box(
-                    Modifier.heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 4.dp),
+                    Modifier
+                        .combinedClickable(
+                            role = Role.Button,
+                            onLongClickLabel = removeLabel,
+                            onLongClick = remove,
+                            hapticFeedbackEnabled = false,
+                        ) { onSet(set) }
+                        .heightIn(min = 44.dp)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(values[index], style = style, textAlign = TextAlign.Center)
@@ -338,7 +375,12 @@ private fun ExerciseRow(
     }
 
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(bottom = if (last) 0.dp else 3.dp).animateContentSize(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = if (last) 0.dp else 3.dp)
+            .animateContentSize()
+            // The free parts of the card; the name and the values have their own long press.
+            .pointerInput(group.exercise.id) { detectTapGestures(onLongPress = { remove() }) },
         shape = groupShape(first, last),
         color = colors.surfaceContainer,
     ) {

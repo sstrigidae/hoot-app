@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Tracker</string>
     <string name="tab_sport">Sport</string>
     <string name="tab_addiction">Addiction</string>
@@ -11,7 +11,7 @@
     <string name="search_exercise">Search exercise</string>
     <string name="recent">Recent</string>
     <string name="frequent">Frequent</string>
-    <string name="seconds_value">%1$d s</string>
+    <string name="seconds_value">%1$ds</string>
     <string name="category_chest">Chest</string>
     <string name="category_back">Back</string>
     <string name="category_shoulders">Shoulders</string>
@@ -26,8 +26,15 @@
     <string name="nothing_found">Nothing found</string>
     <string name="unit_kg">kg</string>
     <string name="unit_added_kg">+ kg</string>
-    <string name="unit_reps">reps</string>
-    <string name="unit_seconds">seconds</string>
+    <!-- The number stands above the word, not in it. -->
+    <plurals name="unit_reps" tools:ignore="ImpliedQuantity">
+        <item quantity="one">rep</item>
+        <item quantity="other">reps</item>
+    </plurals>
+    <plurals name="unit_seconds" tools:ignore="ImpliedQuantity">
+        <item quantity="one">second</item>
+        <item quantity="other">seconds</item>
+    </plurals>
     <string name="error_from_one">From 1</string>
     <string name="error_not_below_zero">At least 0</string>
     <string name="error_too_big">Up to %1$d</string>
@@ -155,12 +162,12 @@
     <string name="time_in_future">The time is in the future</string>
     <string name="add">Add</string>
     <string name="days_unit">d</string>
-    <string name="days_short">%1$s d</string>
+    <string name="days_short">%1$sd</string>
     <string name="best_streak">Best</string>
-    <string name="total_clean">Clean days in total</string>
-    <string name="relapses_7_days">Relapses, 7 days</string>
-    <string name="relapses_30_days">Relapses, 30 days</string>
-    <string name="average_period_30_days">Average period, 30 days</string>
+    <string name="total_clean">Clean days</string>
+    <string name="relapses_7_days">Relapses · 7d</string>
+    <string name="relapses_30_days">Relapses · 30d</string>
+    <string name="average_period_30_days">Avg period · 30d</string>
     <string name="value_before">before %1$s</string>
     <string name="relapse">Relapse</string>
     <string name="record_relapse_question">Record a relapse now?</string>
@@ -252,4 +259,14 @@
     <string name="chart_needs_trigger">Mark a trigger in a relapse</string>
     <string name="chart_needs_urge">At least one urge is needed</string>
     <string name="chart_most">Most: %1$s, %2$s</string>
+    <plurals name="delete_day_exercise">
+        <item quantity="one">Delete exercise from this day · %1$d set</item>
+        <item quantity="other">Delete exercise from this day · %1$d sets</item>
+    </plurals>
+    <plurals name="sets_deleted">
+        <item quantity="one">%1$d set deleted</item>
+        <item quantity="other">%1$d sets deleted</item>
+    </plurals>
+    <string name="recent_periods">Recent periods</string>
+    <string name="recent_periods_description">Recent periods, oldest first: %1$s. The last one is going on. The longest of them: %2$s</string>
 </resources>

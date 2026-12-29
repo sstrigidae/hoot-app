@@ -23,7 +23,7 @@ private fun onestFont(weight: FontWeight, drawn: FontWeight = weight) = Font(
     variationSettings = FontVariation.Settings(drawn, FontStyle.Normal),
 )
 
-private fun TextStyle.onest() = copy(fontFamily = Onest, fontFeatureSettings = "tnum")
+private fun TextStyle.onest() = copy(fontFamily = Onest, fontFeatureSettings = "pnum")
 
 private fun TextStyle.onest(size: Int, lineHeight: Int, weight: FontWeight = FontWeight.Normal) =
     onest().copy(fontSize = size.sp, lineHeight = lineHeight.sp, fontWeight = weight)

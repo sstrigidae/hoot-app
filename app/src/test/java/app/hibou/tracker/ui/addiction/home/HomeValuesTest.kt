@@ -3,6 +3,7 @@ package app.hibou.tracker.ui.addiction.home
 import java.time.Duration
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class HomeValuesTest {
@@ -31,5 +32,27 @@ class HomeValuesTest {
     fun theNextCountIsAtTheNextMinuteOfTheStreak() {
         assertEquals(60_000, untilNextMinute(Duration.ZERO))
         assertEquals(40_000, untilNextMinute(Duration.ofMinutes(5).plusSeconds(20)))
+    }
+
+    @Test
+    fun fewerRelapsesAndLongerPeriodsAreForTheBetter() {
+        assertEquals(Trend(up = false, good = true), trend(1.0, 3.0, moreIsBetter = false))
+        assertEquals(Trend(up = true, good = false), trend(3.0, 1.0, moreIsBetter = false))
+        assertEquals(Trend(up = true, good = true), trend(3.0, 1.0, moreIsBetter = true))
+        assertEquals(Trend(up = false, good = false), trend(1.0, 3.0, moreIsBetter = true))
+    }
+
+    @Test
+    fun noChangeOrNoDataHasNoTrend() {
+        assertNull(trend(2.0, 2.0, moreIsBetter = false))
+        assertNull(trend(null, 2.0, moreIsBetter = true))
+        assertNull(trend(2.0, null, moreIsBetter = true))
+        // Both are shown as 1,9 days.
+        val day = Duration.ofDays(1).toMillis()
+        assertEquals(
+            tenthsOfDays(Duration.ofMillis(day * 188 / 100)),
+            tenthsOfDays(Duration.ofMillis(day * 192 / 100)),
+            0.0,
+        )
     }
 }

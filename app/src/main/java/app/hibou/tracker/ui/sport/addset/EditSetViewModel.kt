@@ -25,8 +25,8 @@ class EditSetViewModel(
     private val repository: SportRepository,
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
-    /** The set that can still be brought back. */
-    var deleted by mutableStateOf<WorkoutSet?>(null)
+    /** The sets that can still be brought back, of the last deletion. */
+    var deleted by mutableStateOf<List<WorkoutSet>>(emptyList())
         private set
 
     private var undoTimeout: Job? = null
@@ -40,28 +40,30 @@ class EditSetViewModel(
         viewModelScope.launch { repository.updateSet(changed) }
     }
 
-    fun delete(set: WorkoutSet) {
-        deleted = set
+    fun delete(set: WorkoutSet) = delete(listOf(set))
+
+    fun delete(sets: List<WorkoutSet>) {
+        deleted = sets
         undoTimeout?.cancel()
         undoTimeout = viewModelScope.launch {
             delay(UNDO_MILLIS)
-            deleted = null
+            deleted = emptyList()
         }
-        viewModelScope.launch { repository.deleteSet(set) }
+        viewModelScope.launch { repository.deleteSets(sets) }
     }
 
     /** The undo lives only on the screen of the deletion. */
     fun forget() {
-        deleted = null
+        deleted = emptyList()
         undoTimeout?.cancel()
     }
 
     fun undo() {
-        val set = deleted ?: return
-        deleted = null
+        val sets = deleted.ifEmpty { return }
+        deleted = emptyList()
         undoTimeout?.cancel()
-        // With its old id, so the restored set is the same in every way.
-        viewModelScope.launch { repository.restoreSet(set) }
+        // With their old ids, so the restored sets are the same in every way.
+        viewModelScope.launch { repository.restoreSets(sets) }
     }
 
     companion object {

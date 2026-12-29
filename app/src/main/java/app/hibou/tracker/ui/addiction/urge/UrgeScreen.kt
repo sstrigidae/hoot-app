@@ -80,6 +80,7 @@ fun UrgeScreen(
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold,
                 lineHeight = 1.1.em,
+                fontFeatureSettings = "tnum",
             )
             Text(
                 timerText(form!!.remaining),

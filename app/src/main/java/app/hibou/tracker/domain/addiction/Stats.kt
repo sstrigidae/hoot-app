@@ -7,6 +7,9 @@ import java.time.ZoneId
 /** A value for the last days and for the same number of days before them. */
 data class Compared<T>(val last: T, val before: T)
 
+/** How many periods the home screen draws. */
+const val RECENT_PERIODS = 8
+
 data class Stats(
     val currentStreak: Duration,
     val bestStreak: Duration,
@@ -15,6 +18,8 @@ data class Stats(
     val relapses30Days: Compared<Int>,
     /** Of the periods that ended within the 30 days, null if none did. */
     val averagePeriod30Days: Compared<Duration?>,
+    /** The lengths of the last [RECENT_PERIODS] periods, the one going on last. */
+    val recentPeriods: List<Duration>,
 )
 
 fun stats(startAt: Instant, relapses: List<Instant>, now: Instant): Stats {
@@ -45,6 +50,7 @@ fun stats(startAt: Instant, relapses: List<Instant>, now: Instant): Stats {
         relapses7Days = compare(7) { it.size },
         relapses30Days = compare(30) { it.size },
         averagePeriod30Days = compare(30, ::average),
+        recentPeriods = durations.takeLast(RECENT_PERIODS),
     )
 }
 

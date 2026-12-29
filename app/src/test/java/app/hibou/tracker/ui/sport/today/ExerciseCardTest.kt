@@ -48,13 +48,13 @@ class ExerciseCardTest {
 
     private fun nodes(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::nodes)
 
-    private fun card(sets: List<WorkoutSet>): List<SemanticsNode> {
+    private fun card(sets: List<WorkoutSet>, onRemove: (String) -> Unit = {}): List<SemanticsNode> {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val workout = TodayWorkout(1, 5, listOf(TodayExercise(exercise, sets)))
         activity.setContent {
             AppTheme {
                 LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp)) {
-                    workoutList(listOf(workout), Locale.UK, onExercise = {}, onSet = {})
+                    workoutList(listOf(workout), Locale.UK, onExercise = {}, onSet = {}, onRemove = onRemove)
                 }
             }
         }
@@ -100,5 +100,17 @@ class ExerciseCardTest {
         val name = nodes.first { "Barbell row" in it.texts() }.boundsInRoot
 
         assertTrue(nodes.chips().all { it.boundsInRoot.top >= name.bottom })
+    }
+
+    @Test
+    fun `a long press on the name or a set asks to remove the exercise`() {
+        val removed = mutableListOf<String>()
+        val nodes = card(sets(2), onRemove = { removed += it })
+        val pressable = nodes.filter { SemanticsActions.OnLongClick in it.config }
+
+        pressable.forEach { it.config[SemanticsActions.OnLongClick].action!!() }
+
+        // The name and both chips.
+        assertEquals(listOf("row", "row", "row"), removed)
     }
 }

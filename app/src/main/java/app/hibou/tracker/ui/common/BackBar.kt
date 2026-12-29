@@ -1,6 +1,7 @@
 package app.hibou.tracker.ui.common
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.hibou.tracker.R
@@ -35,18 +38,23 @@ internal fun BackBar(title: String, onBack: () -> Unit, actions: @Composable Row
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
             )
             .heightIn(min = 64.dp)
-            .padding(horizontal = 4.dp, vertical = 4.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+            // A screen reader is told of the new screen and moves to it.
+            .semantics { if (title.isNotEmpty()) paneTitle = title },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
             Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
         }
-        Text(
-            title,
-            Modifier.weight(1f).padding(start = 4.dp).semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-        )
-        actions()
+        // The actions go under the title when a large font leaves no room for its words.
+        FlowRow(Modifier.weight(1f), itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title,
+                Modifier.weight(1f).widthIn(min = 170.dp).padding(start = 4.dp).semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+        }
     }
 }
 

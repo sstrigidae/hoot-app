@@ -90,10 +90,10 @@ class DeleteExerciseTest {
     fun aDeletedSetDoesNotComeBackAfterItsExerciseIsDeleted() = runBlocking {
         val id = exercise("Sample pull")
         val set = add(id, 0)
-        repository.deleteSet(set)
+        repository.deleteSets(listOf(set))
         repository.deleteCustomExercise(id)
 
-        repository.restoreSet(set)
+        repository.restoreSets(listOf(set))
 
         assertEquals(emptyList<WorkoutSet>(), repository.sets.first())
     }

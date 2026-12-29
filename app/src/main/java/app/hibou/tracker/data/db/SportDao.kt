@@ -26,8 +26,9 @@ interface SportDao {
     @Update
     suspend fun updateSet(set: WorkoutSetEntity)
 
+    /** All of them or none. */
     @Delete
-    suspend fun deleteSet(set: WorkoutSetEntity)
+    suspend fun deleteSets(sets: List<WorkoutSetEntity>)
 
     @Transaction
     @Query("SELECT * FROM custom_exercise")
@@ -49,8 +50,8 @@ interface SportDao {
     suspend fun customType(exerciseId: String): ExerciseType?
 
     @Transaction
-    suspend fun insertSetIf(set: WorkoutSetEntity, allowed: (ExerciseType?) -> Boolean) {
-        if (allowed(customType(set.exerciseId))) insertSet(set)
+    suspend fun insertSetsIf(sets: List<WorkoutSetEntity>, allowed: (WorkoutSetEntity, ExerciseType?) -> Boolean) {
+        sets.forEach { if (allowed(it, customType(it.exerciseId))) insertSet(it) }
     }
 
     @Query("SELECT EXISTS(SELECT 1 FROM workout_set WHERE exercise_id = :exerciseId)")

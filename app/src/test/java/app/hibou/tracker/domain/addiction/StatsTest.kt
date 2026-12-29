@@ -15,7 +15,7 @@ class StatsTest {
     @Test
     fun withoutRelapsesTheCurrentStreakIsTheBest() {
         assertEquals(
-            Stats(days(4), days(4), 4, Compared(0, 0), Compared(0, 0), Compared(null, null)),
+            Stats(days(4), days(4), 4, Compared(0, 0), Compared(0, 0), Compared(null, null), listOf(days(4))),
             stats(ago(4), emptyList(), now),
         )
     }
@@ -96,5 +96,16 @@ class StatsTest {
         assertEquals(days(6), average(ago(14), ago(8)))
         assertEquals(days(8), average(ago(14), ago(4)))
         assertEquals(days(12), average(ago(8)))
+    }
+
+    @Test
+    fun theRecentPeriodsAreTheLastEightWithTheCurrentOneLast() {
+        val start = Instant.parse("2020-01-01T00:00:00Z")
+        val relapses = (1..10L).map { start + Duration.ofDays(it * (it + 1) / 2) }
+
+        val recent = stats(start, relapses, relapses.last() + Duration.ofHours(5)).recentPeriods
+
+        assertEquals((4..10L).map(Duration::ofDays) + Duration.ofHours(5), recent)
+        assertEquals(listOf(Duration.ofDays(2)), stats(start, emptyList(), start + Duration.ofDays(2)).recentPeriods)
     }
 }

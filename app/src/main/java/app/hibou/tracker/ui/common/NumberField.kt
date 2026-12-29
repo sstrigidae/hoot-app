@@ -60,9 +60,11 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -149,10 +151,15 @@ fun NumberField(
     val colors = MaterialTheme.colorScheme
     // Only the buttons and dragging slide the number; typing just shows what is typed.
     var change by remember { mutableStateOf<NumberChange?>(null) }
+    // Spoken by a screen reader after a step, not while typing.
+    var stepped by remember { mutableStateOf<String?>(null) }
     fun Step.sliding(up: Boolean) = Step(label) {
         val old = state.text.toString()
         val moved = onStep()
-        if (state.text.toString() != old) change = NumberChange(old, up)
+        if (state.text.toString() != old) {
+            change = NumberChange(old, up)
+            stepped = state.text.toString()
+        }
         moved
     }
     val down = less.sliding(up = false)
@@ -181,9 +188,13 @@ fun NumberField(
             // The small buttons sit under the big ones.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (fineDown != null) SmallStepButton(fineDown)
+                val spoken = stepped?.let { "$it $unit" }
                 Text(
                     unit,
-                    Modifier.weight(1f),
+                    Modifier.weight(1f).semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        if (spoken != null) contentDescription = spoken
+                    },
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )

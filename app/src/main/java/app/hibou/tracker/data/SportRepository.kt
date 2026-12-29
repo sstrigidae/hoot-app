@@ -45,16 +45,16 @@ class SportRepository(
 
     suspend fun addSet(set: WorkoutSet): Long = dao.insertSet(set.toEntity())
 
-    /** Puts a deleted set back, unless its own exercise is gone or has got a type that it does not fit. */
-    suspend fun restoreSet(set: WorkoutSet) =
+    /** Puts deleted sets back, except where their own exercise is gone or has got a type that they do not fit. */
+    suspend fun restoreSets(sets: List<WorkoutSet>) =
         // A catalog exercise has no own type here, is never deleted and never changes it.
-        dao.insertSetIf(set.toEntity()) { type ->
-            if (set.exerciseId.startsWith(CUSTOM_PREFIX)) type != null && set.fits(type) else true
+        dao.insertSetsIf(sets.map { it.toEntity() }) { entity, type ->
+            !entity.exerciseId.startsWith(CUSTOM_PREFIX) || type != null && sets.first { it.id == entity.id }.fits(type)
         }
 
     suspend fun updateSet(set: WorkoutSet) = dao.updateSet(set.toEntity())
 
-    suspend fun deleteSet(set: WorkoutSet) = dao.deleteSet(set.toEntity())
+    suspend fun deleteSets(sets: List<WorkoutSet>) = dao.deleteSets(sets.map { it.toEntity() })
 
     suspend fun addCustomExercise(name: String, type: ExerciseType, zones: Map<MuscleZone, Involvement>): String {
         val id = newCustomId()

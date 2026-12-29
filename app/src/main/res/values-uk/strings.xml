@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Трекер</string>
     <string name="tab_sport">Спорт</string>
     <string name="tab_addiction">Залежність</string>
@@ -11,7 +11,7 @@
     <string name="search_exercise">Пошук вправи</string>
     <string name="recent">Недавні</string>
     <string name="frequent">Часті</string>
-    <string name="seconds_value">%1$d с</string>
+    <string name="seconds_value">%1$dс</string>
     <string name="category_chest">Груди</string>
     <string name="category_back">Спина</string>
     <string name="category_shoulders">Плечі</string>
@@ -26,8 +26,19 @@
     <string name="nothing_found">Нічого не знайдено</string>
     <string name="unit_kg">кг</string>
     <string name="unit_added_kg">+ кг</string>
-    <string name="unit_reps">повторень</string>
-    <string name="unit_seconds">секунд</string>
+    <!-- The number stands above the word, not in it. -->
+    <plurals name="unit_reps" tools:ignore="ImpliedQuantity">
+        <item quantity="one">повторення</item>
+        <item quantity="few">повторення</item>
+        <item quantity="many">повторень</item>
+        <item quantity="other">повторення</item>
+    </plurals>
+    <plurals name="unit_seconds" tools:ignore="ImpliedQuantity">
+        <item quantity="one">секунда</item>
+        <item quantity="few">секунди</item>
+        <item quantity="many">секунд</item>
+        <item quantity="other">секунди</item>
+    </plurals>
     <string name="error_from_one">Від 1</string>
     <string name="error_not_below_zero">Не менше 0</string>
     <string name="error_too_big">Не більше %1$d</string>
@@ -160,13 +171,13 @@
     <string name="name_taken">Така назва вже є</string>
     <string name="time_in_future">Час у майбутньому</string>
     <string name="add">Додати</string>
-    <string name="days_unit">дн</string>
-    <string name="days_short">%1$s дн</string>
+    <string name="days_unit">д</string>
+    <string name="days_short">%1$sд</string>
     <string name="best_streak">Найкращий</string>
-    <string name="total_clean">Усього чистих</string>
-    <string name="relapses_7_days">Зриви, 7 днів</string>
-    <string name="relapses_30_days">Зриви, 30 днів</string>
-    <string name="average_period_30_days">Середній період, 30 днів</string>
+    <string name="total_clean">Чисті дні</string>
+    <string name="relapses_7_days">Зриви · 7д</string>
+    <string name="relapses_30_days">Зриви · 30д</string>
+    <string name="average_period_30_days">Сер. період · 30д</string>
     <string name="value_before">перед тим %1$s</string>
     <string name="relapse">Зрив</string>
     <string name="record_relapse_question">Записати зрив зараз?</string>
@@ -262,4 +273,18 @@
     <string name="chart_needs_trigger">Познач тригер у зриві</string>
     <string name="chart_needs_urge">Потрібен хоча б один потяг</string>
     <string name="chart_most">Найбільше: %1$s, %2$s</string>
+    <plurals name="delete_day_exercise">
+        <item quantity="one">Видалити вправу за цей день · %1$d підхід</item>
+        <item quantity="few">Видалити вправу за цей день · %1$d підходи</item>
+        <item quantity="many">Видалити вправу за цей день · %1$d підходів</item>
+        <item quantity="other">Видалити вправу за цей день · %1$d підходу</item>
+    </plurals>
+    <plurals name="sets_deleted">
+        <item quantity="one">Видалено %1$d підхід</item>
+        <item quantity="few">Видалено %1$d підходи</item>
+        <item quantity="many">Видалено %1$d підходів</item>
+        <item quantity="other">Видалено %1$d підходу</item>
+    </plurals>
+    <string name="recent_periods">Останні періоди</string>
+    <string name="recent_periods_description">Останні періоди, від найдавнішого: %1$s. Останній триває. Найдовший із них: %2$s</string>
 </resources>

@@ -39,7 +39,11 @@ internal fun SnackbarMotion(visible: Boolean, modifier: Modifier = Modifier, con
 
 /** The message with "Undo". The caller decides how long it stays. */
 @Composable
-fun UndoSnackbar(@StringRes message: Int, onUndo: () -> Unit, modifier: Modifier = Modifier) {
+fun UndoSnackbar(@StringRes message: Int, onUndo: () -> Unit, modifier: Modifier = Modifier) =
+    UndoSnackbar(stringResource(message), onUndo, modifier)
+
+@Composable
+fun UndoSnackbar(message: String, onUndo: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Snackbar(
         modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
@@ -55,6 +59,6 @@ fun UndoSnackbar(@StringRes message: Int, onUndo: () -> Unit, modifier: Modifier
         containerColor = colors.onSurface,
         contentColor = colors.surfaceContainer,
     ) {
-        Text(stringResource(message))
+        Text(message)
     }
 }

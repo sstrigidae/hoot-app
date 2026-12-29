@@ -118,7 +118,7 @@ class TodayViewModelTest {
         viewModel.data.launchIn(scope)
         waitForMinutes(13)
 
-        runBlocking { repository.deleteSet(last.copy(id = lastId)) }
+        runBlocking { repository.deleteSets(listOf(last.copy(id = lastId))) }
 
         waitForMinutes(3)
         assertEquals(listOf(8), viewModel.data.value!!.workouts.single().exercises.single().sets.map { it.reps })

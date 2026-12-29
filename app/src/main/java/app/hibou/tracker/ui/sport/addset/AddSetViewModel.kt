@@ -36,6 +36,7 @@ internal const val EXERCISE_ID = "exerciseId"
 
 private const val DOUBLE_TAP_MILLIS = 500L
 private const val MARK_MILLIS = 3_000L
+private const val FLASH_MILLIS = 900L
 
 /** What a just added set is praised for: a record, a number of training days or both. */
 data class SetMark(val setId: Long, val record: Boolean, val milestone: Int?)
@@ -81,7 +82,13 @@ class AddSetViewModel(
     var haptic by mutableStateOf<Haptic?>(null)
         private set
 
+    /** True for a moment after a set is saved, while the trained muscles are shown. */
+    var flash by mutableStateOf(false)
+        private set
+
     private var unblock: Job? = null
+
+    private var flashTimeout: Job? = null
 
     private var markTimeout: Job? = null
 
@@ -109,6 +116,7 @@ class AddSetViewModel(
             val record = isRecord(exercise.type, earlier.filter { it.exerciseId == set.exerciseId }, set)
             val milestone = milestoneReached(earlier, set, ZoneId.systemDefault())
             haptic = if (record) Haptic.RECORD else Haptic.SET_ADDED
+            if (exercise.zones.isNotEmpty()) flashMuscles()
             if (record || milestone != null) show(SetMark(id, record, milestone))
         }
     }
@@ -124,6 +132,15 @@ class AddSetViewModel(
         markTimeout = viewModelScope.launch {
             delay(MARK_MILLIS)
             mark = null
+        }
+    }
+
+    private fun flashMuscles() {
+        flash = true
+        flashTimeout?.cancel()
+        flashTimeout = viewModelScope.launch {
+            delay(FLASH_MILLIS)
+            flash = false
         }
     }
 

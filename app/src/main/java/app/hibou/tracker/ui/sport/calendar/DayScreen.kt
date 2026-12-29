@@ -27,6 +27,7 @@ import app.hibou.tracker.ui.sport.addset.EditSetViewModel
 import app.hibou.tracker.ui.sport.addset.ForgetUndoOnLeave
 import app.hibou.tracker.ui.sport.addset.UndoDelete
 import app.hibou.tracker.ui.sport.today.EditedSet
+import app.hibou.tracker.ui.sport.today.RemovedExercise
 import app.hibou.tracker.ui.sport.today.workoutList
 import java.time.format.DateTimeFormatter
 
@@ -41,6 +42,7 @@ fun DayScreen(
     val data by viewModel.workouts.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
     var editedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var removedId by rememberSaveable { mutableStateOf<String?>(null) }
     var emptied by remember { mutableStateOf(false) }
     ForgetUndoOnLeave(editViewModel, keep = { emptied })
     LaunchedEffect(data) {
@@ -67,11 +69,18 @@ fun DayScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
             ) {
-                workoutList(workouts, locale, onExercise = null, onSet = { set -> editedId = set.id })
+                workoutList(
+                    workouts,
+                    locale,
+                    onExercise = null,
+                    onSet = { set -> editedId = set.id },
+                    onRemove = { removedId = it },
+                )
             }
             UndoDelete(editViewModel, Modifier.align(Alignment.BottomCenter))
         }
     }
 
     EditedSet(workouts, editedId, editViewModel, onClose = { editedId = null })
+    RemovedExercise(workouts, removedId, editViewModel, onClose = { removedId = null })
 }

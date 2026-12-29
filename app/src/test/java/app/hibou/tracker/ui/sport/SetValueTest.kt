@@ -18,7 +18,7 @@ class SetValueTest {
         type,
         WorkoutSet(exerciseId = "x", at = Instant.EPOCH, weightKg = weightKg, reps = reps, seconds = seconds),
         Locale.forLanguageTag(language),
-        "%1\$d с",
+        "%1\$dс",
     )
 
     @Test
@@ -26,8 +26,8 @@ class SetValueTest {
         assertEquals("24 × 10", value(ExerciseType.WEIGHT_REPS, weightKg = 24.0, reps = 10))
         assertEquals("8", value(ExerciseType.BODYWEIGHT_REPS, reps = 8))
         assertEquals("+10 × 8", value(ExerciseType.BODYWEIGHT_REPS, weightKg = 10.0, reps = 8))
-        assertEquals("60 с", value(ExerciseType.HOLD, seconds = 60))
-        assertEquals("+10 × 20 с", value(ExerciseType.HOLD, weightKg = 10.0, seconds = 20))
+        assertEquals("60с", value(ExerciseType.HOLD, seconds = 60))
+        assertEquals("+10 × 20с", value(ExerciseType.HOLD, weightKg = 10.0, seconds = 20))
     }
 
     @Test

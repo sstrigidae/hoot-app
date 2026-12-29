@@ -49,7 +49,7 @@ class SportRepositoryTest {
         repository.updateSet(changed)
         assertEquals(listOf(changed), repository.sets.first())
 
-        repository.deleteSet(changed)
+        repository.deleteSets(listOf(changed))
         assertEquals(emptyList<WorkoutSet>(), repository.sets.first())
     }
 
@@ -65,7 +65,7 @@ class SportRepositoryTest {
     fun deletedSetCanBeRestored() = runBlocking {
         val set = WorkoutSet(exerciseId = "pull_up", at = at, reps = 5)
         val added = set.copy(id = repository.addSet(set))
-        repository.deleteSet(added)
+        repository.deleteSets(listOf(added))
         repository.addSet(added)
 
         assertEquals(listOf(added), repository.sets.first())
@@ -128,7 +128,7 @@ class SportRepositoryTest {
         assertEquals(before, repository.customExercises.first())
         assertEquals(listOf(added), repository.sets.first())
 
-        repository.deleteSet(added)
+        repository.deleteSets(listOf(added))
 
         assertTrue(repository.updateCustomExercise(id, "Sample hang", ExerciseType.HOLD, newZones))
         assertEquals("Sample hang", repository.customExercises.first().single().nameEn)
@@ -158,14 +158,14 @@ class SportRepositoryTest {
         val id = repository.addCustomExercise("Sample hold", ExerciseType.HOLD, zones)
         val set = WorkoutSet(exerciseId = id, at = at, seconds = 30)
         val added = set.copy(id = repository.addSet(set))
-        repository.deleteSet(added)
+        repository.deleteSets(listOf(added))
 
         repository.updateCustomExercise(id, "Sample pull", ExerciseType.BODYWEIGHT_REPS, zones)
-        repository.restoreSet(added)
+        repository.restoreSets(listOf(added))
         assertEquals(emptyList<WorkoutSet>(), repository.sets.first())
 
         repository.updateCustomExercise(id, "Sample hold", ExerciseType.HOLD, zones)
-        repository.restoreSet(added)
+        repository.restoreSets(listOf(added))
         assertEquals(listOf(added), repository.sets.first())
     }
 

@@ -17,7 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -25,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -152,7 +155,45 @@ fun ForgetUndoOnLeave(viewModel: EditSetViewModel, keep: () -> Boolean = { false
 /** Shown for a few seconds after a set is deleted. */
 @Composable
 fun UndoDelete(viewModel: EditSetViewModel, modifier: Modifier = Modifier, offered: Boolean = true) {
-    SnackbarMotion(offered && viewModel.deleted != null, modifier) {
-        UndoSnackbar(R.string.set_deleted, viewModel::undo)
+    val count = viewModel.deleted.size
+    // Kept for the message to fade out with.
+    var shown by remember { mutableIntStateOf(count) }
+    if (count > 0) shown = count
+    SnackbarMotion(offered && count > 0, modifier) {
+        UndoSnackbar(
+            if (shown > 1) pluralStringResource(R.plurals.sets_deleted, shown, shown) else stringResource(R.string.set_deleted),
+            viewModel::undo,
+        )
+    }
+}
+
+/** A panel that deletes all [sets] of an exercise of one day. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RemoveExerciseSheet(
+    name: String,
+    sets: List<WorkoutSet>,
+    viewModel: EditSetViewModel,
+    onClose: () -> Unit,
+) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val close = rememberSheetClose(sheet)
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = LocalExtraColors.current.sheet) {
+        Text(name, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium)
+        PrimaryButton(
+            onClick = {
+                // Deleted once the panel is gone: without its sets it would vanish at once.
+                close {
+                    viewModel.delete(sets)
+                    onClose()
+                }
+            },
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
+        ) {
+            Text(
+                pluralStringResource(R.plurals.delete_day_exercise, sets.size, sets.size),
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }

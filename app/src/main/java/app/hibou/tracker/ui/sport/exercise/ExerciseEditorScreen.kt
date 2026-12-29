@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,6 +56,7 @@ import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.canSave
 import app.hibou.tracker.domain.sport.nextLevel
+import app.hibou.tracker.ui.addiction.TriggerChip
 import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.PrimaryButton
@@ -166,6 +169,17 @@ private val ExerciseType.choiceLabel: Int
 
 @Composable
 private fun TypeChoice(selected: ExerciseType, enabled: Boolean, onSelect: (ExerciseType) -> Unit) {
+    if (largeFont()) {
+        // Three parts of one row would break the words.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ExerciseType.entries.forEach { type ->
+                TriggerChip(selected = type == selected, enabled = enabled, onClick = { onSelect(type) }) {
+                    Text(stringResource(type.choiceLabel))
+                }
+            }
+        }
+        return
+    }
     // The row grows with its tallest label, so a large font is not clipped.
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         ExerciseType.entries.forEachIndexed { index, type ->
@@ -181,6 +195,9 @@ private fun TypeChoice(selected: ExerciseType, enabled: Boolean, onSelect: (Exer
         }
     }
 }
+
+@Composable
+private fun largeFont() = LocalDensity.current.fontScale > 1.3f
 
 /** A small map of the chosen zones. It is not tappable, the zones are too small for that. */
 @Composable
@@ -211,7 +228,8 @@ private fun ZoneButtons(zones: Map<MuscleZone, Involvement>, onTap: (MuscleZone)
     val heat = LocalExtraColors.current
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        MuscleZone.entries.chunked(2).forEach { pair ->
+        val columns = if (largeFont()) 1 else 2
+        MuscleZone.entries.chunked(columns).forEach { pair ->
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 pair.forEach { zone ->
                     val level = zones[zone]
@@ -246,7 +264,7 @@ private fun ZoneButtons(zones: Map<MuscleZone, Involvement>, onTap: (MuscleZone)
                         }
                     }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                if (pair.size < columns) Spacer(Modifier.weight(1f))
             }
         }
     }

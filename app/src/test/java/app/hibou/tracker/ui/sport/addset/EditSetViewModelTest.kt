@@ -24,7 +24,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -148,12 +147,12 @@ class EditSetViewModelTest {
         viewModel.delete(set)
         awaitSets(listOf(other))
         passMillis(4_999)
-        assertEquals(set, viewModel.deleted)
+        assertEquals(listOf(set), viewModel.deleted)
 
         viewModel.undo()
         viewModel.undo()
 
-        assertNull(viewModel.deleted)
+        assertEquals(emptyList<WorkoutSet>(), viewModel.deleted)
         awaitSets(listOf(other, set))
     }
 
@@ -164,7 +163,7 @@ class EditSetViewModelTest {
         viewModel.delete(set)
         awaitSets(emptyList())
         passMillis(5_000)
-        assertNull(viewModel.deleted)
+        assertEquals(emptyList<WorkoutSet>(), viewModel.deleted)
 
         viewModel.undo()
         passMillis(0)
@@ -181,7 +180,7 @@ class EditSetViewModelTest {
         viewModel.undo()
         passMillis(0)
 
-        assertNull(viewModel.deleted)
+        assertEquals(emptyList<WorkoutSet>(), viewModel.deleted)
         assertEquals(emptyList<WorkoutSet>(), runBlocking { repository.sets.first() })
     }
 
@@ -195,6 +194,19 @@ class EditSetViewModelTest {
         viewModel.delete(second)
         passMillis(4_000)
 
-        assertEquals(second, viewModel.deleted)
+        assertEquals(listOf(second), viewModel.deleted)
+    }
+
+    @Test
+    fun severalSetsAreDeletedAndRestoredTogetherAndOthersStay() {
+        val first = add(WorkoutSet(exerciseId = "sample", at = at, seconds = 20))
+        val second = add(WorkoutSet(exerciseId = "sample", at = at + Duration.ofMinutes(5), seconds = 30))
+        val earlierDay = add(WorkoutSet(exerciseId = "sample", at = at - Duration.ofDays(1), seconds = 40))
+
+        viewModel.delete(listOf(first, second))
+        awaitSets(listOf(earlierDay))
+
+        viewModel.undo()
+        awaitSets(listOf(earlierDay, first, second))
     }
 }

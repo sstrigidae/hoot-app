@@ -1,6 +1,7 @@
 package app.hibou.tracker.ui.addiction.history
 
 import androidx.activity.compose.LocalActivity
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,9 +27,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,13 +42,18 @@ import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.Trigger
 import app.hibou.tracker.domain.addiction.UrgeOutcome
+import app.hibou.tracker.domain.addiction.byMonth
 import app.hibou.tracker.ui.addiction.home.hoursMinutes
 import app.hibou.tracker.ui.addiction.triggerLabel
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.SnackbarMotion
 import app.hibou.tracker.ui.common.UndoSnackbar
-import app.hibou.tracker.ui.common.momentText
+import app.hibou.tracker.ui.common.groupShape
+import app.hibou.tracker.ui.common.shortMomentText
 import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun HistoryScreen(
@@ -75,34 +84,47 @@ fun HistoryScreen(
                     textAlign = TextAlign.Center,
                 )
             }
+            val locale = LocalConfiguration.current.locales[0]
+            val monthName = DateTimeFormatter.ofPattern("LLLL yyyy", locale)
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                itemsIndexed(
-                    entries,
-                    // The ids of relapses and urges are counted separately.
-                    key = { _, entry ->
-                        when (entry) {
-                            is HistoryEntry.OfRelapse -> "relapse ${entry.relapse.id}"
-                            is HistoryEntry.OfUrge -> "urge ${entry.urge.id}"
-                        }
-                    },
-                ) { index, entry ->
-                    val top = if (index == 0) 24.dp else 8.dp
-                    val bottom = if (index == entries.lastIndex) 24.dp else 8.dp
-                    val shape = RoundedCornerShape(top, top, bottom, bottom)
-                    // The rows around a deleted or restored one slide, not jump.
-                    Box(Modifier.animateItem()) {
-                        when (entry) {
-                            is HistoryEntry.OfRelapse ->
-                                RelapseRow(entry, triggers, shape) { openedRelapse = entry.relapse.id }
+                byMonth(entries, ZoneId.systemDefault()).forEach { (month, ofMonth) ->
+                    item(key = month.toString()) {
+                        Text(
+                            monthName.format(month).replaceFirstChar { it.titlecase(locale) },
+                            Modifier
+                                .animateItem()
+                                .padding(start = 8.dp, top = 12.dp, bottom = 5.dp)
+                                .semantics { heading() },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                    }
+                    itemsIndexed(
+                        ofMonth,
+                        // The ids of relapses and urges are counted separately.
+                        key = { _, entry ->
+                            when (entry) {
+                                is HistoryEntry.OfRelapse -> "relapse ${entry.relapse.id}"
+                                is HistoryEntry.OfUrge -> "urge ${entry.urge.id}"
+                            }
+                        },
+                    ) { index, entry ->
+                        val shape = groupShape(first = index == 0, last = index == ofMonth.lastIndex)
+                        // The rows around a deleted or restored one slide, not jump.
+                        Box(Modifier.animateItem()) {
+                            when (entry) {
+                                is HistoryEntry.OfRelapse ->
+                                    RelapseRow(entry, triggers, shape) { openedRelapse = entry.relapse.id }
 
-                            is HistoryEntry.OfUrge ->
-                                UrgeRow(entry, viewModel.outcome(entry.urge), triggers, shape) {
-                                    openedUrge = entry.urge.id
-                                }
+                                is HistoryEntry.OfUrge ->
+                                    UrgeRow(entry, viewModel.outcome(entry.urge), triggers, shape) {
+                                        openedUrge = entry.urge.id
+                                    }
+                            }
                         }
                     }
                 }
@@ -135,29 +157,19 @@ private fun RelapseRow(
     shape: RoundedCornerShape,
     onClick: () -> Unit,
 ) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val names = triggers.filter { it.id in entry.triggerIds }.map { triggerLabel(it) }
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+    val period = stringResource(R.string.period_length, periodText(entry.period))
+    EntryRow(
+        icon = R.drawable.ic_relapse,
+        at = entry.at,
+        type = "${stringResource(R.string.relapse)} · $period",
+        triggers = triggers.filter { it.id in entry.triggerIds }.map { triggerLabel(it) },
+        note = entry.relapse.note,
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(
-            Modifier.heightIn(min = 72.dp).padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(momentText(LocalContext.current, entry.at), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.period_length, periodText(entry.period)), color = muted)
-            if (names.isNotEmpty()) Text(names.joinToString(", "), color = muted)
-            entry.relapse.note?.let {
-                Text(it, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
+        onClick = onClick,
+    )
 }
 
-/** "4 d 07:32", like the counter. */
+/** "4d 07:32", like the counter. */
 @Composable
 private fun periodText(period: Duration): String =
     "${stringResource(R.string.days_short, period.toDays().toString())} ${hoursMinutes(period)}"
@@ -170,12 +182,35 @@ private fun UrgeRow(
     shape: RoundedCornerShape,
     onClick: () -> Unit,
 ) {
-    val trigger = triggers.find { it.id == entry.urge.triggerId }?.let { triggerLabel(it) }
+    val urge = stringResource(R.string.urge_entry)
     val result = when (outcome) {
         UrgeOutcome.RESISTED -> stringResource(R.string.urge_no_relapse)
         UrgeOutcome.RELAPSED -> stringResource(R.string.relapse)
         null -> null
     }
+    EntryRow(
+        icon = R.drawable.ic_clock,
+        at = entry.at,
+        type = listOfNotNull(urge, result).joinToString(" · "),
+        triggers = triggers.filter { it.id == entry.urge.triggerId }.map { triggerLabel(it) },
+        note = null,
+        shape = shape,
+        onClick = onClick,
+    )
+}
+
+/** When it was, then what it was, why and the note; all entries are laid out alike. */
+@Composable
+private fun EntryRow(
+    @DrawableRes icon: Int,
+    at: Instant,
+    type: String,
+    triggers: List<String>,
+    note: String?,
+    shape: RoundedCornerShape,
+    onClick: () -> Unit,
+) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -183,23 +218,23 @@ private fun UrgeRow(
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
-            Modifier.heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            Modifier.heightIn(min = 72.dp).padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Icon(
-                painterResource(R.drawable.ic_clock),
-                stringResource(R.string.urge_entry),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Column {
-                Text(momentText(LocalContext.current, entry.at))
-                val details = listOfNotNull(trigger, result)
-                if (details.isNotEmpty()) {
+            Icon(painterResource(icon), contentDescription = null, tint = muted)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(shortMomentText(LocalContext.current, at), style = MaterialTheme.typography.titleMedium)
+                Text(type, color = muted, style = MaterialTheme.typography.bodyMedium)
+                if (triggers.isNotEmpty()) {
+                    Text(triggers.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
+                }
+                if (note != null) {
                     Text(
-                        details.joinToString(" · "),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
+                        note,
+                        color = muted,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

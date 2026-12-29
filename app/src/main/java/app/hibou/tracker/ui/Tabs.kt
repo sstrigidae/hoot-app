@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -70,6 +71,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -161,11 +163,17 @@ internal fun Tabs(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TabBar(
-                selected,
-                position = { pager.currentPage + pager.currentPageOffsetFraction },
-                onSelect = { tab -> scope.launch { show(tab.ordinal) } },
-            )
+            // The tabs grow with the font only so far, or the button beside them loses its words.
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f)),
+            ) {
+                TabBar(
+                    selected,
+                    position = { pager.currentPage + pager.currentPageOffsetFraction },
+                    onSelect = { tab -> scope.launch { show(tab.ordinal) } },
+                )
+            }
             ActionButton(selected, onAddSet, onAddAddiction, Modifier.weight(1f))
         }
     }

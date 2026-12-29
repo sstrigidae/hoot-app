@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.hibou.tracker.R
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -64,7 +67,8 @@ fun MonthCalendar(
     val title = formatter("LLLLy").format(month).replaceFirstChar { it.titlecase(locale) }
     val dayDescription = formatter("dMMMM")
 
-    Column(modifier.padding(8.dp)) {
+    // No room at the sides: the seven days need their 48 dp each.
+    Column(modifier.padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onPrevious) {
                 Icon(painterResource(R.drawable.ic_back), stringResource(R.string.previous_month))
@@ -87,6 +91,12 @@ fun MonthCalendar(
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 8.sp,
+                        maxFontSize = MaterialTheme.typography.bodySmall.fontSize,
+                    ),
+                    softWrap = false,
+                    maxLines = 1,
                 )
             }
         }
@@ -121,6 +131,7 @@ fun MonthCalendar(
                                 date.dayOfMonth.toString(),
                                 color = if (on) colors.onPrimary else colors.onSurface,
                                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                             )
                             if (dot) {
                                 Box(

@@ -26,6 +26,9 @@ data class ExtraColors(
     val tierStrong: Color,
     val tierMedium: Color,
     val tierLight: Color,
+    /** A change for the better: the badge and what is written on it. */
+    val good: Color,
+    val onGood: Color,
 )
 
 internal val LightColors = colors(
@@ -69,6 +72,8 @@ internal val LightExtraColors = ExtraColors(
     tierStrong = Color(0xFFC1001E),
     tierMedium = Color(0xFFEE6C12),
     tierLight = Color(0xFFD9A62B),
+    good = Color(0xFFD5EFD6),
+    onGood = Color(0xFF12561F),
 )
 
 internal val DarkExtraColors = ExtraColors(
@@ -86,6 +91,8 @@ internal val DarkExtraColors = ExtraColors(
     tierStrong = Color(0xFFE0112B),
     tierMedium = Color(0xFFF58A2E),
     tierLight = Color(0xFFE8C66A),
+    good = Color(0xFF1E4327),
+    onGood = Color(0xFFBDF0C3),
 )
 
 // Also sets roles the design does not name, to keep default purple out of common components.
