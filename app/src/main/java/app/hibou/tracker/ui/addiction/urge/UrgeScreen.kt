@@ -1,15 +1,11 @@
 package app.hibou.tracker.ui.addiction.urge
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -23,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,7 +41,7 @@ import app.hibou.tracker.ui.addiction.relapse.RelapseQuestion
 import app.hibou.tracker.ui.addiction.relapse.RelapseRefused
 import app.hibou.tracker.ui.addiction.triggerLabel
 
-/** [onDiscard] is "Back": the urge was recorded by mistake. */
+/** [onClose] keeps the urge, [onDiscard] is for one recorded by mistake. */
 @Composable
 fun UrgeScreen(
     onDiscard: (urgeId: Long) -> Unit,
@@ -55,24 +52,22 @@ fun UrgeScreen(
 ) {
     val form by viewModel.form.collectAsStateWithLifecycle()
     val urge = form?.urge
-    val answered = form != null && (urge == null || urge.outcome != null)
-    LaunchedEffect(answered, viewModel.relapsing, viewModel.relapseId) {
+    val gone = form != null && urge == null
+    LaunchedEffect(gone, viewModel.relapseId) {
         val relapseId = viewModel.relapseId
         if (relapseId != null) {
             urge?.let { onRelapse(it.addictionId, relapseId) }
-        } else if (answered && !viewModel.relapsing) {
+        } else if (gone) {
             onClose()
         }
     }
-    val discard = { urge?.let { onDiscard(it.id) } ?: Unit }
-    BackHandler(enabled = urge != null, onBack = discard)
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(
             modifier = Modifier.heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = discard) {
+            IconButton(onClick = onClose) {
                 Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
             }
             Text(
@@ -80,6 +75,9 @@ fun UrgeScreen(
                 Modifier.weight(1f).padding(start = 4.dp).semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
             )
+            if (urge != null) {
+                TextButton(onClick = { onDiscard(urge.id) }) { Text(stringResource(R.string.urge_by_mistake)) }
+            }
         }
         if (urge == null) return@Column
 
@@ -131,18 +129,16 @@ fun UrgeScreen(
             ) {
                 Text(stringResource(R.string.add_set), fontSize = 22.sp, textAlign = TextAlign.Center)
             }
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val colors = ButtonDefaults.buttonColors(
+            Button(
+                onClick = viewModel::askRelapse,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-                val button = Modifier.weight(1f).fillMaxHeight().heightIn(min = 72.dp)
-                Button(onClick = viewModel::askRelapse, modifier = button, colors = colors) {
-                    Text(stringResource(R.string.relapse), fontSize = 18.sp, textAlign = TextAlign.Center)
-                }
-                Button(onClick = viewModel::resist, modifier = button, colors = colors) {
-                    Text(stringResource(R.string.urge_resisted), fontSize = 18.sp, textAlign = TextAlign.Center)
-                }
+                ),
+            ) {
+                Text(stringResource(R.string.had_relapse), fontSize = 18.sp, textAlign = TextAlign.Center)
             }
         }
     }

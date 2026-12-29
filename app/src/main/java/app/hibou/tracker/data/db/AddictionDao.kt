@@ -7,7 +7,6 @@ import androidx.room.Query
 import androidx.room.Transaction
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.TriggerNameError
-import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.triggerNameError
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -77,32 +76,31 @@ interface AddictionDao {
     @Query("SELECT * FROM urge WHERE id = :id")
     fun urge(id: Long): Flow<UrgeEntity?>
 
-    @Query("SELECT * FROM urge WHERE id = :id AND outcome IS NULL")
-    suspend fun unansweredUrge(id: Long): UrgeEntity?
+    @Query("SELECT * FROM urge WHERE addiction_id = :addictionId ORDER BY at DESC, id DESC LIMIT 1")
+    fun latestUrge(addictionId: Long): Flow<UrgeEntity?>
+
+    @Query("SELECT * FROM urge WHERE id = :id")
+    suspend fun findUrge(id: Long): UrgeEntity?
 
     @Query("UPDATE urge SET trigger_id = :triggerId WHERE id = :id")
     suspend fun setUrgeTrigger(id: Long, triggerId: Long?)
 
-    @Query("UPDATE urge SET outcome = :outcome WHERE id = :id AND outcome IS NULL")
-    suspend fun answerUrge(id: Long, outcome: UrgeOutcome)
-
     @Query("DELETE FROM urge WHERE id = :id")
     suspend fun deleteUrge(id: Long)
 
-    /** Returns the deleted urge, or null and deletes nothing if it already has an answer. */
+    /** Returns the deleted urge, or null if there is none. */
     @Transaction
-    suspend fun deleteUnansweredUrge(id: Long): UrgeEntity? = unansweredUrge(id)?.also { deleteUrge(id) }
+    suspend fun takeUrge(id: Long): UrgeEntity? = findUrge(id)?.also { deleteUrge(id) }
 
     /**
-     * Saves the relapse with the trigger of the urge and answers the urge. Returns -1 and changes nothing if
-     * the urge is answered or gone, or there is already a relapse at that time.
+     * Saves the relapse with the trigger of the urge. Returns -1 and changes nothing if the urge is gone, or
+     * there is already a relapse at that time.
      */
     @Transaction
     suspend fun insertRelapseOfUrge(urgeId: Long, at: Instant): Long {
-        val urge = unansweredUrge(urgeId) ?: return -1
+        val urge = findUrge(urgeId) ?: return -1
         val id = insertRelapse(RelapseEntity(0, urge.addictionId, at, null))
         if (id != -1L) {
-            answerUrge(urgeId, UrgeOutcome.RELAPSED)
             urge.triggerId?.let { insertRelapseTriggers(listOf(RelapseTriggerEntity(id, it))) }
         }
         return id

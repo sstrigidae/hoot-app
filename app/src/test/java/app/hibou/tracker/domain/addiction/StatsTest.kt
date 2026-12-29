@@ -76,6 +76,20 @@ class StatsTest {
     }
 
     @Test
+    fun aRelapseInsertedBetweenOthersSplitsTheirPeriod() {
+        val before = stats(ago(40), listOf(ago(35), ago(5)), now)
+        val after = stats(ago(40), listOf(ago(35), ago(5), ago(15)), now)
+
+        assertEquals(days(30), before.bestStreak)
+        assertEquals(days(20), after.bestStreak)
+        assertEquals(before.currentStreak, after.currentStreak)
+        assertEquals(before.cleanDays, after.cleanDays)
+        assertEquals(Compared<Duration?>(days(30), days(5)), before.averagePeriod30Days)
+        // Periods of 20 and 10 days ended within the last 30 days.
+        assertEquals(Compared<Duration?>(days(15), days(5)), after.averagePeriod30Days)
+    }
+
+    @Test
     fun changingOrDeletingARelapseChangesTheAverage() {
         fun average(vararg relapses: Instant) = stats(ago(20), relapses.toList(), now).averagePeriod30Days.last
 

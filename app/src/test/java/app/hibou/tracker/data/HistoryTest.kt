@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.domain.addiction.HistoryEntry
-import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.stats
 import java.time.Duration
 import java.time.Instant
@@ -43,8 +42,7 @@ class HistoryTest {
     fun relapsesAndUrgesGoInOneListFromTheNewest() = runBlocking {
         relapse(start + day.multipliedBy(3))
         relapse(start + day)
-        val urge = repository.addUrge(addiction, start + day.multipliedBy(2))
-        repository.resistUrge(urge)
+        repository.addUrge(addiction, start + day.multipliedBy(2))
         val other = checkNotNull(repository.addAddiction("Another example", start))
         repository.addRelapse(other, start + day)
         repository.addUrge(other, start + day)
@@ -53,7 +51,16 @@ class HistoryTest {
 
         assertEquals(listOf(3L, 2L, 1L).map { start + day.multipliedBy(it) }, entries.map { it.at })
         assertEquals(listOf(day.multipliedBy(2), day), relapses().map { it.period })
-        assertEquals(UrgeOutcome.RESISTED, (entries[1] as HistoryEntry.OfUrge).urge.outcome)
+    }
+
+    @Test
+    fun aRelapseRecordedBetweenOthersSplitsTheirPeriod() {
+        relapse(start + day)
+        relapse(start + day.multipliedBy(6))
+
+        relapse(start + day.multipliedBy(4))
+
+        assertEquals(listOf(2L, 3L, 1L).map(day::multipliedBy), relapses().map { it.period })
     }
 
     @Test
@@ -89,7 +96,7 @@ class HistoryTest {
     }
 
     @Test
-    fun anAnsweredUrgeIsDeletedAndTheRelapseStays() = runBlocking {
+    fun aDeletedUrgeLeavesItsRelapse() = runBlocking {
         val urge = repository.addUrge(addiction, start + day)
         repository.addRelapseOfUrge(urge, start + day)
 

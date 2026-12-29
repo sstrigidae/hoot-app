@@ -12,7 +12,6 @@ import app.hibou.tracker.domain.addiction.Relapse
 import app.hibou.tracker.domain.addiction.Trigger
 import app.hibou.tracker.domain.addiction.TriggerNameError
 import app.hibou.tracker.domain.addiction.Urge
-import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.periods
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -66,7 +65,7 @@ class AddictionRepository(private val dao: AddictionDao) {
     /** The periods on both sides of it become one. */
     suspend fun deleteRelapse(id: Long) = dao.deleteRelapse(id)
 
-    /** Also an answered one. The relapse it led to stays. */
+    /** The relapse it led to stays. */
     suspend fun deleteUrge(id: Long) = dao.deleteUrge(id)
 
     suspend fun addUrge(addictionId: Long, at: Instant): Long =
@@ -76,14 +75,14 @@ class AddictionRepository(private val dao: AddictionDao) {
 
     suspend fun setUrgeTrigger(id: Long, triggerId: Long?) = dao.setUrgeTrigger(id, triggerId)
 
-    suspend fun resistUrge(id: Long) = dao.answerUrge(id, UrgeOutcome.RESISTED)
+    fun latestUrge(addictionId: Long): Flow<Urge?> = dao.latestUrge(addictionId).map { it?.toUrge() }
 
-    /** Returns null and changes nothing if the urge is answered, or there is a relapse at that second. */
+    /** Returns null and changes nothing if the urge is gone, or there is a relapse at that second. */
     suspend fun addRelapseOfUrge(urgeId: Long, at: Instant): Long? =
         dao.insertRelapseOfUrge(urgeId, at).takeIf { it != -1L }
 
-    /** For an urge recorded by mistake. Returns null and keeps it if it has an answer. */
-    suspend fun discardUrge(id: Long): Urge? = dao.deleteUnansweredUrge(id)?.toUrge()
+    /** For an urge recorded by mistake. Returns what was deleted. */
+    suspend fun discardUrge(id: Long): Urge? = dao.takeUrge(id)?.toUrge()
 
     /** With its old id and time, so it is the same urge again. */
     suspend fun restoreUrge(urge: Urge) {

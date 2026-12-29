@@ -96,7 +96,8 @@ fun HistoryScreen(
                         is HistoryEntry.OfRelapse ->
                             RelapseRow(entry, triggers, shape) { openedRelapse = entry.relapse.id }
 
-                        is HistoryEntry.OfUrge -> UrgeRow(entry, triggers, shape) { openedUrge = entry.urge.id }
+                        is HistoryEntry.OfUrge ->
+                            UrgeRow(entry, viewModel.outcome(entry.urge), triggers, shape) { openedUrge = entry.urge.id }
                     }
                 }
             }
@@ -158,18 +159,17 @@ private fun periodText(period: Duration): String =
 @Composable
 private fun UrgeRow(
     entry: HistoryEntry.OfUrge,
+    outcome: UrgeOutcome?,
     triggers: List<Trigger>,
     shape: RoundedCornerShape,
     onClick: () -> Unit,
 ) {
     val trigger = triggers.find { it.id == entry.urge.triggerId }?.let { triggerLabel(it) }
-    val outcome = stringResource(
-        when (entry.urge.outcome) {
-            UrgeOutcome.RESISTED -> R.string.urge_overcome
-            UrgeOutcome.RELAPSED -> R.string.relapse
-            null -> R.string.urge_unanswered
-        },
-    )
+    val result = when (outcome) {
+        UrgeOutcome.RESISTED -> stringResource(R.string.urge_no_relapse)
+        UrgeOutcome.RELAPSED -> stringResource(R.string.relapse)
+        null -> null
+    }
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -188,11 +188,14 @@ private fun UrgeRow(
             )
             Column {
                 Text(momentText(LocalContext.current, entry.at))
-                Text(
-                    listOfNotNull(trigger, outcome).joinToString(" · "),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                val details = listOfNotNull(trigger, result)
+                if (details.isNotEmpty()) {
+                    Text(
+                        details.joinToString(" · "),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
     }

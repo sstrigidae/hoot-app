@@ -5,7 +5,6 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.db.AppDatabase
-import app.hibou.tracker.domain.addiction.UrgeOutcome
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -90,17 +89,7 @@ class UrgeViewModelTest {
     }
 
     @Test
-    fun resistingKeepsTheUrgeAsResisted() {
-        load()
-
-        viewModel.resist()
-        await { saved().outcome == UrgeOutcome.RESISTED }
-
-        assertTrue(relapses().isEmpty())
-    }
-
-    @Test
-    fun aConfirmedRelapseAnswersTheUrgeAndTakesItsTrigger() {
+    fun aConfirmedRelapseTakesTheTriggerOfTheUrge() {
         val trigger = load().triggers.first().id
         viewModel.toggleTrigger(trigger)
         await { saved().triggerId == trigger }
@@ -111,7 +100,6 @@ class UrgeViewModelTest {
         await { viewModel.relapseId != null }
 
         assertEquals(listOf(now), relapses().map { it.at })
-        assertEquals(UrgeOutcome.RELAPSED, saved().outcome)
         assertEquals(setOf(trigger), runBlocking { repository.relapseTriggers(viewModel.relapseId!!).first() })
     }
 
@@ -125,19 +113,18 @@ class UrgeViewModelTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         assertTrue(relapses().isEmpty())
-        assertNull(saved().outcome)
     }
 
     @Test
-    fun aRefusedRelapseLeavesTheUrgeUnanswered() {
+    fun aRefusedRelapseSavesNothing() {
         load()
         now = start
 
         viewModel.askRelapse()
         viewModel.confirmRelapse()
-        await { viewModel.error != null && !viewModel.relapsing }
+        await { viewModel.error != null }
 
         assertTrue(relapses().isEmpty())
-        assertNull(saved().outcome)
+        assertNull(viewModel.relapseId)
     }
 }

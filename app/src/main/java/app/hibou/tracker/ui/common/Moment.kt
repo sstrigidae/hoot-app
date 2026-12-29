@@ -56,7 +56,7 @@ internal fun shortMomentText(context: Context, moment: Instant): String {
     return "${date.format(moment.atZone(ZoneId.systemDefault()))}, ${timeText(context, moment)}"
 }
 
-private fun timeText(context: Context, moment: Instant): String =
+internal fun timeText(context: Context, moment: Instant): String =
     DateFormat.getTimeFormat(context).format(Date.from(moment))
 
 /** The moment of a local time on the day that the date picker gives as UTC midnight [dateMillis]. */

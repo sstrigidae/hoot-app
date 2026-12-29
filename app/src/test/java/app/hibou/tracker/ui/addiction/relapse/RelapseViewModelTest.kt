@@ -122,7 +122,7 @@ class RelapseViewModelTest {
     fun aTimeNotAfterThePeriodStartOrInTheFutureSavesNothing() {
         load()
 
-        assertEquals(RelapseTimeError.NotAfterPeriodStart(start), viewModel.timeError(start))
+        assertEquals(RelapseTimeError.NotAfterStart(start), viewModel.timeError(start))
         assertEquals(RelapseTimeError.InFuture, viewModel.timeError(now + Duration.ofSeconds(1)))
         viewModel.save(start, "Text", emptySet())
         shadowOf(Looper.getMainLooper()).idle()

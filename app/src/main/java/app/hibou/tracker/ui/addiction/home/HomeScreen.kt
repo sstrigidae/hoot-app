@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -36,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -48,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -70,11 +73,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.Stats
+import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.ui.addiction.relapse.RelapseQuestion
 import app.hibou.tracker.ui.addiction.relapse.RelapseRefused
+import app.hibou.tracker.ui.addiction.relapse.isSameMinute
+import app.hibou.tracker.ui.common.MomentPicker
 import app.hibou.tracker.ui.common.UndoSnackbar
+import app.hibou.tracker.ui.common.timeText
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.time.Duration
+import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,7 +150,14 @@ fun HomeScreen(
         when {
             home == null -> Unit
             current == null -> NoAddictions(bottomBar, onAdd)
-            else -> Counter(current.stats, bottomBar, viewModel::askRelapse, viewModel::startUrge) {
+            else -> Counter(
+                current.stats,
+                current.urge,
+                bottomBar,
+                onRelapse = viewModel::askRelapse,
+                onUrge = viewModel::startUrge,
+                onRelapseAfterUrge = viewModel::askWhen,
+            ) {
                 if (viewModel.discarded != null) {
                     UndoSnackbar(R.string.urge_not_recorded, viewModel::restoreUrge)
                 }
@@ -151,7 +166,53 @@ fun HomeScreen(
     }
 
     if (viewModel.asking != null) RelapseQuestion(viewModel::confirmRelapse, viewModel::cancelRelapse)
+    viewModel.askingWhen?.let { urge ->
+        var picking by rememberSaveable { mutableStateOf(false) }
+        if (picking) {
+            MomentPicker(
+                initial = urge.at,
+                onPick = {
+                    viewModel.recordRelapseOfUrge(if (isSameMinute(it, urge.at)) urge.at else it)
+                },
+                onDismiss = viewModel::cancelWhen,
+            )
+        } else {
+            WhenQuestion(
+                urge.at,
+                onThen = { viewModel.recordRelapseOfUrge(urge.at) },
+                onNow = { viewModel.recordRelapseOfUrge(null) },
+                onOther = { picking = true },
+                onDismiss = viewModel::cancelWhen,
+            )
+        }
+    }
     viewModel.error?.let { RelapseRefused(it, viewModel::errorShown) }
+}
+
+@Composable
+private fun WhenQuestion(
+    urgeAt: Instant,
+    onThen: () -> Unit,
+    onNow: () -> Unit,
+    onOther: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.relapse_when_question)) },
+        text = {
+            Column {
+                val button = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                TextButton(onThen, button) {
+                    Text(stringResource(R.string.relapse_then, timeText(LocalContext.current, urgeAt)))
+                }
+                TextButton(onNow, button) { Text(stringResource(R.string.now)) }
+                TextButton(onOther, button) { Text(stringResource(R.string.other_time)) }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable
@@ -226,9 +287,12 @@ private fun NoAddictions(bottomBar: Dp, onAdd: () -> Unit) {
 @Composable
 private fun Counter(
     stats: Stats,
+    /** The urge to ask about, if any. */
+    urge: Urge?,
     bottomBar: Dp,
     onRelapse: () -> Unit,
     onUrge: () -> Unit,
+    onRelapseAfterUrge: () -> Unit,
     /** Shown over the list, just above the buttons. */
     message: @Composable () -> Unit,
 ) {
@@ -274,6 +338,7 @@ private fun Counter(
             }
             message()
         }
+        if (urge != null) UrgeRow(urge.at, onRelapseAfterUrge)
         Row(
             modifier = Modifier
                 .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)
@@ -304,6 +369,21 @@ private fun Counter(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun UrgeRow(at: Instant, onRelapse: () -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(start = 32.dp, end = 12.dp, top = 8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.urge_at, timeText(LocalContext.current, at)),
+            Modifier.weight(1f).widthIn(min = 128.dp).padding(end = 8.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = onRelapse) { Text(stringResource(R.string.had_relapse)) }
     }
 }
 

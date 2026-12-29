@@ -1,7 +1,8 @@
 package app.hibou.tracker.domain.addiction
 
 import app.hibou.tracker.domain.addiction.RelapseTimeError.InFuture
-import app.hibou.tracker.domain.addiction.RelapseTimeError.NotAfterPeriodStart
+import app.hibou.tracker.domain.addiction.RelapseTimeError.NotAfterStart
+import app.hibou.tracker.domain.addiction.RelapseTimeError.Taken
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -19,18 +20,18 @@ class RelapseRulesTest {
         relapseTimeError(at, start, relapses, now, editing)
 
     @Test
-    fun newRelapseHasToBeAfterTheLastOne() {
+    fun aNewRelapseMayBeAnyTimeFromTheStartToNow() {
+        assertNull(error(start.plusSeconds(1)))
+        assertNull(error(second.plusSeconds(1)))
         assertNull(error(third.plusSeconds(1)))
         assertNull(error(now))
-        assertEquals(NotAfterPeriodStart(third), error(third))
-        assertEquals(NotAfterPeriodStart(third), error(second.plusSeconds(1)))
     }
 
     @Test
-    fun firstRelapseHasToBeAfterTheStart() {
-        assertNull(relapseTimeError(start.plusSeconds(1), start, emptyList(), now))
-        assertEquals(NotAfterPeriodStart(start), relapseTimeError(start, start, emptyList(), now))
-        assertEquals(NotAfterPeriodStart(start), relapseTimeError(start.minusSeconds(1), start, emptyList(), now))
+    fun aRelapseHasToBeAfterTheStart() {
+        assertEquals(NotAfterStart(start), error(start))
+        assertEquals(NotAfterStart(start), error(start.minusSeconds(1)))
+        assertEquals(NotAfterStart(start), error(start, editing = first))
     }
 
     @Test
@@ -41,25 +42,20 @@ class RelapseRulesTest {
 
     @Test
     fun fractionsOfASecondDoNotCount() {
-        assertEquals(NotAfterPeriodStart(third), error(third.plusMillis(900)))
+        assertEquals(Taken, error(third.plusMillis(900)))
         assertNull(error(now.plusMillis(900)))
     }
 
     @Test
-    fun editedRelapseStaysAfterTheStartOfItsPeriod() {
+    fun anEditedRelapseMayMovePastOthers() {
         assertNull(error(second, editing = second))
-        assertNull(error(first.plusSeconds(1), editing = second))
-        assertEquals(NotAfterPeriodStart(first), error(first, editing = second))
-        assertEquals(NotAfterPeriodStart(start), error(start, editing = first))
-    }
-
-    @Test
-    fun editedRelapseMayMovePastLaterOnes() {
+        assertNull(error(start.plusSeconds(1), editing = third))
         assertNull(error(third.plusSeconds(1), editing = first))
     }
 
     @Test
-    fun editedRelapseCannotTakeTheTimeOfAnother() {
-        assertEquals(NotAfterPeriodStart(third), error(third, editing = first))
+    fun twoRelapsesCannotShareASecond() {
+        assertEquals(Taken, error(second))
+        assertEquals(Taken, error(third, editing = first))
     }
 }

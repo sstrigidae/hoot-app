@@ -54,8 +54,9 @@ import java.time.temporal.ChronoUnit
 @Composable
 internal fun relapseTimeErrorText(error: RelapseTimeError): String = when (error) {
     RelapseTimeError.InFuture -> stringResource(R.string.time_in_future)
-    is RelapseTimeError.NotAfterPeriodStart ->
-        stringResource(R.string.must_be_after, shortMomentText(LocalContext.current, error.periodStart))
+    RelapseTimeError.Taken -> stringResource(R.string.relapse_time_taken)
+    is RelapseTimeError.NotAfterStart ->
+        stringResource(R.string.must_be_after, shortMomentText(LocalContext.current, error.startAt))
 }
 
 @Composable

@@ -59,10 +59,6 @@ class UrgeViewModel(
     var asking by mutableStateOf(false)
         private set
 
-    /** Set once a confirmed relapse is being saved, so the answered urge does not close the screen by itself. */
-    var relapsing by mutableStateOf(false)
-        private set
-
     /** The id of the saved relapse. */
     var relapseId by mutableStateOf<Long?>(null)
         private set
@@ -79,10 +75,6 @@ class UrgeViewModel(
         }
     }
 
-    fun resist() {
-        viewModelScope.launch { repository.resistUrge(urgeId) }
-    }
-
     fun askRelapse() {
         asking = true
     }
@@ -95,14 +87,12 @@ class UrgeViewModel(
     fun confirmRelapse() {
         if (!asking) return
         asking = false
-        relapsing = true
         val at = now()
         viewModelScope.launch {
             val addiction = repository.addictions.first().find { it.id == addictionId } ?: return@launch
             val times = repository.relapses(addictionId).first().map { it.at }
             error = relapseTimeError(at, addiction.startAt, times, at)
             if (error == null) relapseId = repository.addRelapseOfUrge(urgeId, at)
-            if (relapseId == null) relapsing = false
         }
     }
 

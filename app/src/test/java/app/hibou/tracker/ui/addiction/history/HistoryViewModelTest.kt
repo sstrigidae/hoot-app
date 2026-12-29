@@ -7,6 +7,7 @@ import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.RelapseTimeError
+import app.hibou.tracker.domain.addiction.UrgeOutcome
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -84,7 +85,7 @@ class HistoryViewModelTest {
     fun aWrongTimeSavesNothing() {
         load()
 
-        assertEquals(RelapseTimeError.NotAfterPeriodStart(start), viewModel.timeError(relapse(), start))
+        assertEquals(RelapseTimeError.NotAfterStart(start), viewModel.timeError(relapse(), start))
         assertEquals(RelapseTimeError.InFuture, viewModel.timeError(relapse(), now + Duration.ofSeconds(1)))
         assertNull(viewModel.timeError(relapse(), null))
         viewModel.save(relapse(), start, "Text", emptySet())
@@ -115,6 +116,22 @@ class HistoryViewModelTest {
         viewModel.restoreUrge()
         shadowOf(Looper.getMainLooper()).idle()
         assertNull(runBlocking { repository.urge(urgeId).first() })
+    }
+
+    @Test
+    fun theOutcomeFollowsChangesOfTheRelapse() {
+        load()
+        assertEquals(UrgeOutcome.RELAPSED, viewModel.outcome(urge()))
+
+        // Moved out of the window of the urge, and back into it.
+        viewModel.save(relapse(), at + Duration.ofHours(3), "", emptySet())
+        await { viewModel.outcome(urge()) == UrgeOutcome.RESISTED }
+        viewModel.save(relapse(), at, "", emptySet())
+        await { viewModel.outcome(urge()) == UrgeOutcome.RELAPSED }
+
+        viewModel.deleteRelapse(relapse())
+        await { entries().size == 1 }
+        assertEquals(UrgeOutcome.RESISTED, viewModel.outcome(urge()))
     }
 
     @Test

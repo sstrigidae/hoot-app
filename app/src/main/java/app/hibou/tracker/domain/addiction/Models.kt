@@ -18,7 +18,7 @@ data class Trigger(val id: Long, val builtin: BuiltinTrigger?, val name: String?
 
 data class Relapse(val id: Long, val at: Instant, val note: String?)
 
-/** A null [outcome] means it got no answer: it is still going, or the app was closed. */
+/** [outcome] is only kept for urges saved by older versions; what is shown comes from [urgeOutcome]. */
 data class Urge(val id: Long, val addictionId: Long, val at: Instant, val triggerId: Long?, val outcome: UrgeOutcome?)
 
 sealed interface HistoryEntry {
