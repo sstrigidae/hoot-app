@@ -92,6 +92,14 @@ internal fun RowCard(
     enabled: Boolean = true,
     trailing: @Composable () -> Unit = {},
     onClick: () -> Unit,
+) = RowCard(stringResource(title), enabled, trailing, onClick)
+
+@Composable
+internal fun RowCard(
+    title: String,
+    enabled: Boolean = true,
+    trailing: @Composable () -> Unit = {},
+    onClick: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -106,7 +114,7 @@ internal fun RowCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                stringResource(title),
+                title,
                 Modifier.weight(1f),
                 color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
             )

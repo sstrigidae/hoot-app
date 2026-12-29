@@ -27,6 +27,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -95,6 +96,43 @@ class DataViewModelTest {
     fun aFileThatCannotBeWrittenIsAFailure() = runBlocking {
         assertEquals(DataResult.SaveFailed, export { throw IOException() })
         assertEquals(DataResult.SaveFailed, export { null })
+    }
+
+    @Test
+    fun theSelectedAddictionIsWrittenToTheFile() = runBlocking {
+        val other = addictions.addAddiction("Another example", Instant.EPOCH)!!
+        addictions.addRelapse(other, Instant.parse("2020-01-01T08:00:00Z"))
+        val id = addictions.addAddiction("Example", Instant.EPOCH)!!
+        addictions.addRelapse(id, Instant.parse("2020-01-02T08:00:00Z"))
+        settings.setLastAddictionId(id)
+        val written = ByteArrayOutputStream()
+
+        val result = DataViewModel(repository, addictions, settings, { null }, { written })
+            .resultOf { exportAddiction(file, BuiltinTrigger.entries.associateWith { it.name }) }
+
+        assertEquals(DataResult.Saved, result)
+        val rows = written.toString("UTF-8").trim().lines().drop(1)
+        assertEquals("Example", rows.single().substringBefore(','))
+    }
+
+    @Test
+    fun theExportNamesTheSelectedAddictionAndNeedsARelapse() = runBlocking {
+        addictions.addAddiction("Another example", Instant.EPOCH)
+        val id = addictions.addAddiction("Example", Instant.EPOCH)!!
+        settings.setLastAddictionId(id)
+        val viewModel = DataViewModel(repository, addictions, settings, { null }, { null })
+        val collecting = launch(Dispatchers.Unconfined) { viewModel.selectedAddiction.collect {} }
+        suspend fun await(expected: SelectedAddiction) = withTimeout(5_000) {
+            while (viewModel.selectedAddiction.value != expected) {
+                shadowOf(Looper.getMainLooper()).idle()
+                delay(10)
+            }
+        }
+
+        await(SelectedAddiction("Example", hasRelapses = false))
+        addictions.addRelapse(id, Instant.parse("2020-01-02T08:00:00Z"))
+        await(SelectedAddiction("Example", hasRelapses = true))
+        collecting.cancel()
     }
 
     private val header = "addiction,reset,start,end,days,notes\n"

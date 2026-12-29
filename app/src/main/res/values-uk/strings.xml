@@ -195,6 +195,8 @@
     <string name="name_one_line">Лише один рядок</string>
     <string name="import_csv">Імпортувати з CSV</string>
     <string name="import_addiction_csv">Імпорт залежності (CSV)</string>
+    <string name="export_addiction_csv">Експорт залежності (CSV)</string>
+    <string name="export_named_addiction_csv">Експорт залежності «%1$s» (CSV)</string>
     <string name="imported">Додано %1$d, пропущено %2$d</string>
     <string name="read_failed">Не вдалося прочитати файл</string>
     <string name="csv_invalid">Рядок %1$d: %2$s. Нічого не імпортовано.</string>

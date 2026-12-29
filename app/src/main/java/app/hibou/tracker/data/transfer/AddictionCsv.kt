@@ -1,7 +1,13 @@
 package app.hibou.tracker.data.transfer
 
+import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.History
+import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.RelapseTimeError
 import app.hibou.tracker.domain.addiction.relapseTimeError
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -44,9 +50,7 @@ fun parseAddictionCsv(text: String, zone: ZoneId, now: Instant): AddictionCsv {
         if (name.isEmpty()) return invalid(CsvError.EMPTY_NAME)
         val start = time(fields[2], zone)?.toInstant() ?: return invalid(CsvError.DATE)
         val endTime = time(fields[3], zone) ?: return invalid(CsvError.DATE)
-        var end = endTime.toInstant()
-        // An hour that the clock shows twice is read as the first one, unless that puts the end too early.
-        if (end <= start) end = endTime.withLaterOffsetAtOverlap().toInstant()
+        val end = endInstant(endTime, start)
         when (relapseTimeError(end, start, emptyList(), now)) {
             is RelapseTimeError.NotAfterStart -> return invalid(CsvError.END_NOT_AFTER_START)
             RelapseTimeError.InFuture -> return invalid(CsvError.END_IN_FUTURE)
@@ -59,6 +63,42 @@ fun parseAddictionCsv(text: String, zone: ZoneId, now: Instant): AddictionCsv {
     }
     return AddictionCsv.Valid(rows)
 }
+
+/**
+ * Every relapse of an addiction as one row, from the oldest. The period still going has none. [builtinNames]
+ * are the starting triggers in the language on the screen.
+ */
+fun addictionCsv(name: String, history: History, builtinNames: Map<BuiltinTrigger, String>, zone: ZoneId): String {
+    val triggerNames = history.triggers.associate { it.id to (it.name ?: builtinNames.getValue(it.builtin!!)) }
+    val relapses = history.entries.filterIsInstance<HistoryEntry.OfRelapse>().asReversed()
+    val rows = relapses.mapIndexed { index, entry ->
+        val at = entry.relapse.at
+        val start = relapses.getOrNull(index - 1)?.at ?: history.startAt
+        val end = at.atZone(zone).toLocalDateTime()
+        var startText = start.atZone(zone).toLocalDateTime()
+        // In the second pass of a repeated hour the end is read right only with a start that is not before it
+        // by the clock. Only the earliest start is imported, so that one always stays as it is.
+        if (index > 0 && endInstant(end.atZone(zone), startText.atZone(zone).toInstant()) != at) startText = end
+        csvLine(
+            listOf(
+                name,
+                "Reset #${index + 1}",
+                CSV_TIME.format(startText),
+                CSV_TIME.format(end),
+                BigDecimal.valueOf(entry.period.seconds)
+                    .divide(BigDecimal.valueOf(Duration.ofDays(1).seconds), 2, RoundingMode.HALF_UP)
+                    .stripTrailingZeros().toPlainString(),
+                entry.relapse.note.orEmpty(),
+                entry.triggerIds.sorted().joinToString(";") { triggerNames.getValue(it) },
+            ),
+        )
+    }
+    return BOM + csvLine(COLUMNS + TRIGGERS) + rows.joinToString("")
+}
+
+/** An hour that the clock shows twice is read as the first one, unless that puts the end too early. */
+private fun endInstant(end: ZonedDateTime, start: Instant): Instant =
+    end.toInstant().takeIf { it > start } ?: end.withLaterOffsetAtOverlap().toInstant()
 
 private fun time(text: String, zone: ZoneId): ZonedDateTime? = try {
     LocalDateTime.parse(text, CSV_TIME).atZone(zone)

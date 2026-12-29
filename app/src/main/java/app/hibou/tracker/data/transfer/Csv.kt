@@ -8,6 +8,9 @@ import java.util.Locale
 internal val CSV_TIME: DateTimeFormatter =
     DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT)
 
+/** Without it Excel does not read Cyrillic in a UTF-8 file. */
+internal const val BOM = "\uFEFF"
+
 /** One line of CSV by RFC 4180: quotes only where the field needs them. */
 fun csvLine(fields: List<String>): String = fields.joinToString(",", postfix = "\r\n") { field ->
     if (field.any { it in ",\"\r\n" }) "\"${field.replace("\"", "\"\"")}\"" else field

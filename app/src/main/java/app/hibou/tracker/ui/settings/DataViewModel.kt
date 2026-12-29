@@ -15,6 +15,7 @@ import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.data.settings.SettingsStore
 import app.hibou.tracker.data.transfer.AddictionCsv
 import app.hibou.tracker.data.transfer.CsvError
+import app.hibou.tracker.data.transfer.addictionCsv
 import app.hibou.tracker.data.transfer.parseAddictionCsv
 import app.hibou.tracker.data.transfer.sportCsv
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
@@ -25,9 +26,13 @@ import java.nio.ByteBuffer
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -36,7 +41,10 @@ import kotlinx.coroutines.withContext
 /** Far more than a real file has, and little enough to hold in memory. */
 const val MAX_IMPORT_BYTES = 10 * 1024 * 1024
 
-enum class DataAction { IMPORT_ADDICTION, EXPORT_SPORT }
+enum class DataAction { IMPORT_ADDICTION, EXPORT_ADDICTION, EXPORT_SPORT }
+
+/** The selected addiction, as the export of it needs to show it. */
+data class SelectedAddiction(val name: String, val hasRelapses: Boolean)
 
 sealed interface DataResult {
     data object Saved : DataResult
@@ -61,6 +69,23 @@ class DataViewModel(
     val hasSets = repository.sets.map { it.isNotEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    /** The same one as on the home screen. */
+    private val selected = combine(addictions.addictions, settings.lastAddictionId) { all, lastId ->
+        all.find { it.id == lastId } ?: all.firstOrNull()
+    }
+
+    /** Null while loading, and without addictions. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val selectedAddiction = selected
+        .flatMapLatest { addiction ->
+            if (addiction == null) {
+                flowOf(null)
+            } else {
+                addictions.relapses(addiction.id).map { SelectedAddiction(addiction.name, it.isNotEmpty()) }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** One at a time. */
     var running by mutableStateOf<DataAction?>(null)
         private set
@@ -76,13 +101,22 @@ class DataViewModel(
             language,
             ZoneId.systemDefault(),
         )
-        // Whatever the app behind the chosen place throws, it is the same failure.
-        try {
-            checkNotNull(openOutput(file)).use { it.write(csv.toByteArray()) }
-            DataResult.Saved
-        } catch (_: Exception) {
-            DataResult.SaveFailed
-        }
+        save(file, csv)
+    }
+
+    /** [builtinNames] are as in [importAddiction]. */
+    fun exportAddiction(file: Uri, builtinNames: Map<BuiltinTrigger, String>) = run(DataAction.EXPORT_ADDICTION) {
+        val addiction = selected.first() ?: return@run DataResult.SaveFailed
+        val history = addictions.history(addiction.id).first()
+        save(file, addictionCsv(addiction.name, history, builtinNames, ZoneId.systemDefault()))
+    }
+
+    // Whatever the app behind the chosen place throws, it is the same failure.
+    private fun save(file: Uri, text: String): DataResult = try {
+        checkNotNull(openOutput(file)).use { it.write(text.toByteArray()) }
+        DataResult.Saved
+    } catch (_: Exception) {
+        DataResult.SaveFailed
     }
 
     /** [builtinNames] are the starting triggers in the language on the screen. */

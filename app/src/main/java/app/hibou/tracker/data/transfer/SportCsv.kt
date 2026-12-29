@@ -5,9 +5,6 @@ import app.hibou.tracker.domain.sport.WorkoutSet
 import java.math.BigDecimal
 import java.time.ZoneId
 
-/** Without it Excel does not read Cyrillic in a UTF-8 file. */
-private const val BOM = "\uFEFF"
-
 /** Every set as one row, in the given order. Names are in [language], times are local to [zone]. */
 fun sportCsv(exercises: List<Exercise>, sets: List<WorkoutSet>, language: String, zone: ZoneId): String {
     val byId = exercises.associateBy { it.id }

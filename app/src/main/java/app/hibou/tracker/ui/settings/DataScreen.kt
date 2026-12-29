@@ -60,6 +60,12 @@ fun DataScreen(
         if (file != null) viewModel.exportSport(file, language)
     }
     val importAddiction = rememberAddictionImport(viewModel)
+    val selected by viewModel.selectedAddiction.collectAsStateWithLifecycle()
+    val builtinNames = builtinTriggerNames()
+    val chooseAddictionFile =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { file ->
+            if (file != null) viewModel.exportAddiction(file, builtinNames)
+        }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -79,6 +85,12 @@ fun DataScreen(
                     trailing = { if (viewModel.running == DataAction.IMPORT_ADDICTION) SlowIndicator() },
                     onClick = importAddiction,
                 )
+                RowCard(
+                    selected?.let { stringResource(R.string.export_named_addiction_csv, it.name) }
+                        ?: stringResource(R.string.export_addiction_csv),
+                    enabled = selected?.hasRelapses == true && viewModel.running == null,
+                    trailing = { if (viewModel.running == DataAction.EXPORT_ADDICTION) SlowIndicator() },
+                ) { chooseAddictionFile.launch("addiction.csv") }
                 RowCard(
                     R.string.export_sport_csv,
                     enabled = hasSets && viewModel.running == null,
