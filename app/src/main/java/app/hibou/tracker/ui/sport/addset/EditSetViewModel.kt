@@ -29,11 +29,6 @@ class EditSetViewModel(
     var deleted by mutableStateOf<WorkoutSet?>(null)
         private set
 
-    private var restoring by mutableStateOf(false)
-
-    /** From a deletion until its undo has run out or the set is back. */
-    val undoPending get() = deleted != null || restoring
-
     private var undoTimeout: Job? = null
 
     /** A set's own time is accepted even if the clock has since been turned back. */
@@ -65,12 +60,8 @@ class EditSetViewModel(
         val set = deleted ?: return
         deleted = null
         undoTimeout?.cancel()
-        restoring = true
-        viewModelScope.launch {
-            // With its old id, so the restored set is the same in every way.
-            repository.restoreSet(set)
-            restoring = false
-        }
+        // With its old id, so the restored set is the same in every way.
+        viewModelScope.launch { repository.restoreSet(set) }
     }
 
     companion object {

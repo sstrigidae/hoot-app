@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -78,6 +79,7 @@ import app.hibou.tracker.ui.settings.SettingsScreen
 import app.hibou.tracker.ui.settings.TriggersScreen
 import app.hibou.tracker.ui.sport.addset.AddSetScreen
 import app.hibou.tracker.ui.sport.addset.EXERCISE_ID
+import app.hibou.tracker.ui.sport.addset.EditSetViewModel
 import app.hibou.tracker.ui.sport.addset.ExercisePickerScreen
 import app.hibou.tracker.ui.sport.calendar.CalendarScreen
 import app.hibou.tracker.ui.sport.calendar.DAY_DATE
@@ -87,6 +89,7 @@ import app.hibou.tracker.ui.sport.exercise.EXERCISE_NAME
 import app.hibou.tracker.ui.sport.exercise.ExerciseEditorScreen
 import app.hibou.tracker.ui.sport.exercise.ExerciseScreen
 import app.hibou.tracker.ui.sport.today.TodayScreen
+import kotlin.math.abs
 
 internal enum class Tab(
     val route: String,
@@ -241,8 +244,13 @@ fun AppNav(navController: NavHostController) {
                         onDay = { date -> navController.navigate("day/$date") { launchSingleTop = true } },
                     )
                 }
-                screen(DAY) {
-                    DayScreen(onBack = { navController.popBackStack(DAY, inclusive = true) })
+                screen(DAY) { entry ->
+                    // The calendar's, which outlives this one and offers to undo.
+                    val edit: EditSetViewModel = viewModel(
+                        remember(entry) { navController.getBackStackEntry(CALENDAR) },
+                        factory = EditSetViewModel.Factory,
+                    )
+                    DayScreen(onBack = { navController.popBackStack(DAY, inclusive = true) }, editViewModel = edit)
                 }
                 screen(CHARTS) {
                     ChartsScreen(
@@ -349,10 +357,19 @@ fun AppNav(navController: NavHostController) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TabBar(selected = currentTab, onSelect = openTab)
+                    val main = Modifier.weight(1f)
                     if (currentTab == Tab.SPORT) {
-                        AddSetButton(
+                        MainButton(
+                            stringResource(R.string.add_set),
                             onClick = { navController.navigate(PICKER) { launchSingleTop = true } },
-                            modifier = Modifier.weight(1f),
+                            modifier = main,
+                        )
+                    } else {
+                        // The screen's own model: its state decides what the button does.
+                        AddictionButton(
+                            viewModel(checkNotNull(entry), factory = HomeViewModel.Factory),
+                            onAdd = { navController.navigate(NEW_ADDICTION) { launchSingleTop = true } },
+                            modifier = main,
                         )
                     }
                 }
@@ -368,8 +385,21 @@ private fun NavGraphBuilder.screen(route: String, content: @Composable (NavBackS
     }
 }
 
+/** "Add addiction" without one, "I feel an urge" with one, nothing while loading. */
 @Composable
-private fun AddSetButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun AddictionButton(viewModel: HomeViewModel, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    val home by viewModel.home.collectAsStateWithLifecycle()
+    val loaded = home ?: return
+    if (loaded.current == null) {
+        MainButton(stringResource(R.string.add_addiction), onAdd, modifier)
+    } else {
+        MainButton(stringResource(R.string.urge), viewModel::startUrge, modifier)
+    }
+}
+
+/** The action of a tab, beside the tab bar. */
+@Composable
+private fun MainButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(
         onClick = onClick,
         modifier = modifier.height(64.dp),
@@ -377,11 +407,18 @@ private fun AddSetButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
         contentPadding = PaddingValues(horizontal = 12.dp),
     ) {
-        ButtonLabel(stringResource(R.string.add_set))
+        ButtonLabel(label)
     }
 }
 
-/** One line, or one word per line when that does not fit; shrinks rather than cutting a word. */
+/** The label in two lines, broken at the space nearest to its middle. */
+internal fun inTwoLines(label: String): String {
+    val space = label.indices.filter { label[it] == ' ' }.minByOrNull { abs(2 * it + 1 - label.length) }
+        ?: return label
+    return label.replaceRange(space, space + 1, "\n")
+}
+
+/** One line, or two when that does not fit; shrinks rather than cutting a word. */
 @Composable
 private fun ButtonLabel(label: String) {
     val style = MaterialTheme.typography.labelLarge.copy(lineHeight = 1.2.em, textAlign = TextAlign.Center)
@@ -389,7 +426,7 @@ private fun ButtonLabel(label: String) {
     BoxWithConstraints(contentAlignment = Alignment.Center) {
         val fits = measurer.measure(label, style, softWrap = false).size.width <= constraints.maxWidth
         Text(
-            if (fits) label else label.replace(' ', '\n'),
+            if (fits) label else inTwoLines(label),
             style = style,
             autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
             softWrap = false,

@@ -14,6 +14,7 @@ import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.SetField
 import app.hibou.tracker.domain.sport.WorkoutSet
+import app.hibou.tracker.domain.sport.dayOf
 import app.hibou.tracker.ui.sport.addset.EditSetViewModel
 import java.time.Duration
 import java.time.LocalDateTime
@@ -60,54 +61,63 @@ class DayViewModelTest {
         withTimeout(5_000) { repository.sets.first { it == expected } }
     }
 
-    private fun isOver() = runBlocking { viewModel.isOver(editViewModel.undoPending) }
+    private fun isEmpty() = runBlocking { viewModel.isEmpty() }
 
-    @Test
-    fun aDayWithSetsStays() {
-        add()
-
-        assertFalse(isOver())
+    private fun calendarOffersUndo() = runBlocking {
+        val zone = ZoneId.systemDefault()
+        val days = repository.sets.first().map { dayOf(it.at, zone) }.toSet()
+        offersUndo(editViewModel.deleted, days, zone)
     }
 
     @Test
-    fun aDeletedLastSetKeepsTheDayUntilTheUndoRunsOut() {
+    fun aDayWithSetsStaysAndKeepsItsUndo() {
+        add()
+        val second = add()
+
+        editViewModel.delete(second)
+        passMillis(0)
+        runBlocking { withTimeout(5_000) { repository.sets.first { it.size == 1 } } }
+
+        assertFalse(isEmpty())
+        assertFalse(calendarOffersUndo())
+    }
+
+    @Test
+    fun aDeletedLastSetEmptiesTheDayAtOnceAndTheCalendarOffersUndoForFiveSeconds() {
         val set = add()
 
         editViewModel.delete(set)
         awaitSets(emptyList())
+        assertTrue(isEmpty())
         passMillis(4_999)
-        assertFalse(isOver())
+        assertTrue(calendarOffersUndo())
 
         passMillis(1)
-        assertTrue(isOver())
+        assertFalse(calendarOffersUndo())
     }
 
     @Test
-    fun anUndoneDeletionKeepsTheDayEvenBeforeTheListIsBack() {
+    fun anUndoFromTheCalendarBringsTheDayBack() {
         val set = add()
         editViewModel.delete(set)
         awaitSets(emptyList())
 
         editViewModel.undo()
-        assertFalse(isOver())
-
         awaitSets(listOf(set))
-        repeat(500) {
-            passMillis(0)
-            if (editViewModel.undoPending) Thread.sleep(10)
-        }
-        assertFalse(editViewModel.undoPending)
-        assertFalse(isOver())
+
+        assertFalse(isEmpty())
+        assertFalse(calendarOffersUndo())
     }
 
     @Test
-    fun aLastSetMovedToAnotherDateEndsTheDayAtOnce() {
+    fun aLastSetMovedToAnotherDateEmptiesTheDayWithoutUndo() {
         val set = add()
         val moved = at - Duration.ofDays(1)
 
         editViewModel.save(exercise, set, mapOf(SetField.SECONDS to "30", SetField.ADDED_WEIGHT to ""), moved)
         awaitSets(listOf(set.copy(at = moved)))
 
-        assertTrue(isOver())
+        assertTrue(isEmpty())
+        assertFalse(calendarOffersUndo())
     }
 }

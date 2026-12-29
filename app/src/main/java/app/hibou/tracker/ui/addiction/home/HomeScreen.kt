@@ -7,14 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -157,7 +155,6 @@ fun HomeScreen(
             home == null -> Unit
             current == null -> NoAddictions(
                 bottomBar,
-                onAdd,
                 onImport = importCsv.takeIf { dataViewModel.running == null },
             ) {
                 DataSnackbar(dataViewModel)
@@ -167,7 +164,6 @@ fun HomeScreen(
                 current.urge,
                 bottomBar,
                 onRelapse = viewModel::askRelapse,
-                onUrge = viewModel::startUrge,
                 onRelapseAfterUrge = viewModel::askWhen,
             ) {
                 if (viewModel.discarded != null) {
@@ -279,10 +275,9 @@ private fun AddictionMenu(home: Home, onSelect: (Long) -> Unit, onAdd: () -> Uni
 @Composable
 private fun NoAddictions(
     bottomBar: Dp,
-    onAdd: () -> Unit,
     /** Null while a file is being imported. */
     onImport: (() -> Unit)?,
-    /** Shown just above the buttons. */
+    /** Shown just above the link. */
     message: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(bottom = bottomBar)) {
@@ -304,13 +299,6 @@ private fun NoAddictions(
         ) {
             Text(stringResource(R.string.import_csv), textAlign = TextAlign.Center)
         }
-        Button(
-            onClick = onAdd,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 64.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-        ) {
-            Text(stringResource(R.string.add_addiction), textAlign = TextAlign.Center)
-        }
     }
 }
 
@@ -321,9 +309,8 @@ private fun Counter(
     urge: Urge?,
     bottomBar: Dp,
     onRelapse: () -> Unit,
-    onUrge: () -> Unit,
     onRelapseAfterUrge: () -> Unit,
-    /** Shown over the list, just above the buttons. */
+    /** Shown over the list, just above the rows under it. */
     message: @Composable () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -369,34 +356,15 @@ private fun Counter(
             message()
         }
         if (urge != null) UrgeRow(urge.at, onRelapseAfterUrge)
-        Row(
-            modifier = Modifier
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
-                .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Button(
+            onClick = onRelapse,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 48.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
         ) {
-            Button(
-                onClick = onRelapse,
-                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 64.dp),
-                shape = RoundedCornerShape(32.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ),
-            ) {
-                Text(stringResource(R.string.relapse), textAlign = TextAlign.Center)
-            }
-            Button(
-                onClick = onUrge,
-                modifier = Modifier.weight(1.6f).fillMaxHeight().heightIn(min = 64.dp),
-                shape = RoundedCornerShape(24.dp),
-            ) {
-                Text(
-                    stringResource(R.string.urge),
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            Text(stringResource(R.string.relapse), textAlign = TextAlign.Center)
         }
     }
 }

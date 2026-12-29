@@ -30,9 +30,9 @@ class DayViewModel(repository: SportRepository, state: SavedStateHandle) : ViewM
     /** The workouts of the [date], newest first. Null while loading. */
     val workouts = stored.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Whether there is nothing left to show or to bring back. */
-    // Read anew: the [workouts] can still be behind an undo.
-    suspend fun isOver(undoPending: Boolean) = !undoPending && stored.first().isEmpty()
+    /** Whether there is nothing left to show. */
+    // Read anew: the [workouts] can still be loading, or behind the database.
+    suspend fun isEmpty() = stored.first().isEmpty()
 
     companion object {
         val Factory = viewModelFactory {

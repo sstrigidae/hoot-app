@@ -40,7 +40,10 @@ import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.MILESTONES
 import app.hibou.tracker.domain.sport.nextMilestone
 import app.hibou.tracker.ui.common.MonthCalendar
+import app.hibou.tracker.ui.sport.addset.EditSetViewModel
+import app.hibou.tracker.ui.sport.addset.UndoDelete
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** The month grid with the training days. */
 @Composable
@@ -48,6 +51,8 @@ fun CalendarScreen(
     onBack: () -> Unit,
     onDay: (LocalDate) -> Unit,
     viewModel: CalendarViewModel = viewModel(factory = CalendarViewModel.Factory),
+    /** Shared with the day screen, which leaves its undo here. Ends with this screen. */
+    editViewModel: EditSetViewModel = viewModel(factory = EditSetViewModel.Factory),
 ) {
     val data by viewModel.data.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
@@ -56,42 +61,50 @@ fun CalendarScreen(
         onPauseOrDispose {}
     }
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        ScreenHeader(stringResource(R.string.calendar), onBack)
+    Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Column(Modifier.fillMaxSize()) {
+            ScreenHeader(stringResource(R.string.calendar), onBack)
 
-        val loaded = data ?: return@Column
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (loaded.days.isNotEmpty()) Achievements(loaded.series, loaded.days.size)
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainer,
+            val loaded = data ?: return@Column
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                MonthCalendar(
-                    month = loaded.month,
-                    marked = loaded.days,
-                    dotted = loaded.relapseDays,
-                    locale = locale,
-                    canGoNext = loaded.canGoNext,
-                    onPrevious = { viewModel.shiftMonth(-1) },
-                    onNext = { viewModel.shiftMonth(1) },
-                    onDay = onDay,
-                )
+                if (loaded.days.isNotEmpty()) Achievements(loaded.series, loaded.days.size)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
+                    MonthCalendar(
+                        month = loaded.month,
+                        marked = loaded.days,
+                        dotted = loaded.relapseDays,
+                        locale = locale,
+                        canGoNext = loaded.canGoNext,
+                        onPrevious = { viewModel.shiftMonth(-1) },
+                        onNext = { viewModel.shiftMonth(1) },
+                        onDay = { date ->
+                            editViewModel.forget()
+                            onDay(date)
+                        },
+                    )
+                }
+                if (loaded.days.isEmpty()) {
+                    Text(
+                        stringResource(R.string.calendar_empty),
+                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 24.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
-            if (loaded.days.isEmpty()) {
-                Text(
-                    stringResource(R.string.calendar_empty),
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 24.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
+        }
+        if (data?.let { offersUndo(editViewModel.deleted, it.days, ZoneId.systemDefault()) } == true) {
+            UndoDelete(editViewModel, Modifier.align(Alignment.BottomCenter))
         }
     }
 }

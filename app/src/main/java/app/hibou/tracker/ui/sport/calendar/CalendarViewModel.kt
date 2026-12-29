@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.hibou.tracker.App
 import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.SportRepository
+import app.hibou.tracker.domain.sport.WorkoutSet
 import app.hibou.tracker.domain.sport.dayOf
 import app.hibou.tracker.domain.sport.weekSeries
 import java.time.Instant
@@ -38,6 +39,10 @@ data class CalendarData(
 ) {
     val canGoNext get() = month < lastMonth
 }
+
+/** Whether the calendar offers the undo: only when the deletion has left its day without sets. */
+fun offersUndo(deleted: WorkoutSet?, days: Set<LocalDate>, zone: ZoneId) =
+    deleted != null && dayOf(deleted.at, zone) !in days
 
 class CalendarViewModel(
     repository: SportRepository,

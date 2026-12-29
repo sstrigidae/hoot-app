@@ -132,13 +132,13 @@ fun EditSetSheet(
     }
 }
 
-/** Every way off the screen ends the undo; a rotation does not. */
+/** Every way off the screen ends the undo, unless it is to [keep]; a rotation does not. */
 @Composable
-fun ForgetUndoOnLeave(viewModel: EditSetViewModel) {
+fun ForgetUndoOnLeave(viewModel: EditSetViewModel, keep: () -> Boolean = { false }) {
     val activity = LocalActivity.current
     DisposableEffect(viewModel) {
         onDispose {
-            if (activity?.isChangingConfigurations != true) viewModel.forget()
+            if (activity?.isChangingConfigurations != true && !keep()) viewModel.forget()
         }
     }
 }

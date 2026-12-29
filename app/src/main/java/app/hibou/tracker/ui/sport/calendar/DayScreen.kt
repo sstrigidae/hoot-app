@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,16 +33,20 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun DayScreen(
     onBack: () -> Unit,
+    /** The calendar's, so the undo of the last set outlives this screen. */
+    editViewModel: EditSetViewModel,
     viewModel: DayViewModel = viewModel(factory = DayViewModel.Factory),
-    editViewModel: EditSetViewModel = viewModel(factory = EditSetViewModel.Factory),
 ) {
     val data by viewModel.workouts.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
     var editedId by rememberSaveable { mutableStateOf<Long?>(null) }
-    ForgetUndoOnLeave(editViewModel)
-    val undoPending = editViewModel.undoPending
-    LaunchedEffect(data, undoPending) {
-        if (viewModel.isOver(undoPending)) onBack()
+    var emptied by remember { mutableStateOf(false) }
+    ForgetUndoOnLeave(editViewModel, keep = { emptied })
+    LaunchedEffect(data) {
+        if (viewModel.isEmpty()) {
+            emptied = true
+            onBack()
+        }
     }
 
     val workouts = data.orEmpty()
