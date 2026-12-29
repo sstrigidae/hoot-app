@@ -175,12 +175,14 @@ class AddSetViewModelTest {
     }
 
     @Test
-    fun onlyAnOwnExerciseWithoutSetsIsEditable() {
-        val own = exercise.copy(id = "custom:sample")
+    fun onlyAnOwnExerciseWithoutSetsOrZonesIsEditable() {
+        val own = exercise.copy(id = "custom:sample", zones = mapOf(MuscleZone.CORE to Involvement.PRIMARY))
         val set = WorkoutSet(exerciseId = own.id, at = at, reps = 5)
 
         assertTrue(AddSetData(own, null, emptyList()).editable)
         assertFalse(AddSetData(own, set, emptyList()).editable)
         assertFalse(AddSetData(exercise, null, emptyList()).editable)
+        // Its zones are still to be set.
+        assertTrue(AddSetData(own.copy(zones = emptyMap()), set, emptyList()).editable)
     }
 }

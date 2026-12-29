@@ -178,6 +178,33 @@ class DataViewModelTest {
         assertTrue(addictions.addictions.first().isEmpty())
     }
 
+    private suspend fun importSport(open: (Uri) -> InputStream?): DataResult? =
+        DataViewModel(repository, addictions, settings, open, { null }).resultOf { importSport(file) }
+
+    private val sportRows = "datetime,exercise,type,weight_kg,reps,seconds\n" +
+        "2020-01-01 08:00:00,Sample hold,HOLD,,,30\n"
+
+    @Test
+    fun aSportFileIsImportedOnce() = runBlocking {
+        val csv = sportRows.toByteArray()
+
+        assertEquals(DataResult.Imported(1, 0), importSport { csv.inputStream() })
+        assertEquals(DataResult.Imported(0, 1), importSport { csv.inputStream() })
+
+        assertEquals(30, repository.sets.first().single().seconds)
+    }
+
+    @Test
+    fun anErrorInASportFileImportsNothing() = runBlocking {
+        val csv = (sportRows + "2020-01-01 08:00:00,Sample hold,HOLD,,,long\n").toByteArray()
+
+        assertEquals(DataResult.InvalidCsv(3, CsvError.VALUES), importSport { csv.inputStream() })
+        assertEquals(DataResult.ReadFailed, importSport { null })
+
+        assertTrue(repository.sets.first().isEmpty())
+        assertTrue(repository.customExercises.first().isEmpty())
+    }
+
     @Test
     fun aFileThatCannotBeReadIsAFailure() = runBlocking {
         assertEquals(DataResult.ReadFailed, import { throw IOException() })

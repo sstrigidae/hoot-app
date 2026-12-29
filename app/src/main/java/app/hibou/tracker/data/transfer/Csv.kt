@@ -1,12 +1,22 @@
 package app.hibou.tracker.data.transfer
 
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 import java.time.format.ResolverStyle
 import java.util.Locale
 
 /** Local time. Strict, so that 30 February is an error and not another day. */
 internal val CSV_TIME: DateTimeFormatter =
     DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT)
+
+internal fun time(text: String, zone: ZoneId): ZonedDateTime? = try {
+    LocalDateTime.parse(text, CSV_TIME).atZone(zone)
+} catch (_: DateTimeParseException) {
+    null
+}
 
 /** Without it Excel does not read Cyrillic in a UTF-8 file. */
 internal const val BOM = "\uFEFF"

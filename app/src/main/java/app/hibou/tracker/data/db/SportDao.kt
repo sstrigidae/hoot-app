@@ -6,7 +6,13 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import app.hibou.tracker.data.transfer.SportCsvRow
+import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.ExerciseType
+import app.hibou.tracker.domain.sport.newCustomId
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -50,6 +56,12 @@ interface SportDao {
     @Query("SELECT EXISTS(SELECT 1 FROM workout_set WHERE exercise_id = :exerciseId)")
     suspend fun hasSets(exerciseId: String): Boolean
 
+    @Query("SELECT EXISTS(SELECT 1 FROM custom_exercise_zone WHERE exercise_id = :exerciseId)")
+    suspend fun hasZones(exerciseId: String): Boolean
+
+    @Query("SELECT * FROM custom_exercise WHERE id = :exerciseId")
+    suspend fun customExercise(exerciseId: String): CustomExerciseEntity?
+
     @Update
     suspend fun updateExercise(exercise: CustomExerciseEntity)
 
@@ -58,11 +70,12 @@ interface SportDao {
 
     /** The check is in the same transaction, so no set can slip in between. */
     @Transaction
-    suspend fun updateExerciseWithoutSets(
+    suspend fun updateExerciseIfAllowed(
         exercise: CustomExerciseEntity,
         zones: List<CustomExerciseZoneEntity>,
     ): Boolean {
-        if (customType(exercise.id) == null || hasSets(exercise.id)) return false
+        val old = customExercise(exercise.id) ?: return false
+        if (hasSets(exercise.id) && (hasZones(exercise.id) || exercise != old)) return false
         updateExercise(exercise)
         deleteZones(exercise.id)
         insertZones(zones)
@@ -81,4 +94,41 @@ interface SportDao {
         deleteSetsOf(exerciseId)
         deleteExercise(exerciseId)
     }
+
+    @Query("SELECT * FROM workout_set")
+    suspend fun setList(): List<WorkoutSetEntity>
+
+    @Query("SELECT * FROM custom_exercise")
+    suspend fun customExerciseList(): List<CustomExerciseEntity>
+
+    @Insert
+    suspend fun insertSets(sets: List<WorkoutSetEntity>)
+
+    /** A set with the exercise, local time and values of another one is skipped. */
+    @Transaction
+    suspend fun importSets(rows: List<SportCsvRow>, catalog: List<Exercise>, zone: ZoneId): ImportCount {
+        val named = catalog.flatMap { listOf((it.nameUk to it.type) to it.id, (it.nameEn to it.type) to it.id) } +
+            customExerciseList().map { (it.name to it.type) to it.id }
+        // Nothing keeps two exercises from having the same name and type.
+        val idsByName = named.groupByTo(mutableMapOf(), { it.first }, { it.second })
+        val known = setList().mapTo(mutableSetOf()) { it.key(zone) }
+        val new = mutableListOf<WorkoutSetEntity>()
+        for (row in rows) {
+            val ids = idsByName.getOrPut(row.exercise to row.type) {
+                val id = newCustomId()
+                insertExercise(CustomExerciseEntity(id, row.exercise, row.type))
+                mutableListOf(id)
+            }
+            val set = with(row.set) { WorkoutSetEntity(0, ids.first(), at, weightKg, reps, seconds) }
+            if (ids.any { set.copy(exerciseId = it).key(zone) in known }) continue
+            known += set.key(zone)
+            new += set
+        }
+        insertSets(new)
+        return ImportCount(new.size, rows.size - new.size)
+    }
 }
+
+/** Equal for sets that a file shows the same. */
+private fun WorkoutSetEntity.key(zone: ZoneId): Pair<WorkoutSetEntity, LocalDateTime> =
+    copy(id = 0, at = Instant.EPOCH) to at.atZone(zone).toLocalDateTime()

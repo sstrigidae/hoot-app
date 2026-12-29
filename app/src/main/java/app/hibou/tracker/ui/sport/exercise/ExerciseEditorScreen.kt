@@ -116,6 +116,7 @@ fun ExerciseEditorScreen(
                 value = name,
                 onValueChange = { name = it },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = !viewModel.zonesOnly,
                 label = { Text(stringResource(R.string.exercise_name)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
@@ -123,7 +124,7 @@ fun ExerciseEditorScreen(
                     imeAction = ImeAction.Done,
                 ),
             )
-            TypeChoice(type) {
+            TypeChoice(type, enabled = !viewModel.zonesOnly) {
                 focusManager.clearFocus()
                 type = it
             }
@@ -181,7 +182,7 @@ private val ExerciseType.choiceLabel: Int
     }
 
 @Composable
-private fun TypeChoice(selected: ExerciseType, onSelect: (ExerciseType) -> Unit) {
+private fun TypeChoice(selected: ExerciseType, enabled: Boolean, onSelect: (ExerciseType) -> Unit) {
     // The row grows with its tallest label, so a large font is not clipped.
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         ExerciseType.entries.forEachIndexed { index, type ->
@@ -190,6 +191,7 @@ private fun TypeChoice(selected: ExerciseType, onSelect: (ExerciseType) -> Unit)
                 onClick = { onSelect(type) },
                 shape = SegmentedButtonDefaults.itemShape(index, ExerciseType.entries.size),
                 modifier = Modifier.fillMaxHeight().heightIn(min = 48.dp),
+                enabled = enabled,
             ) {
                 Text(stringResource(type.choiceLabel), textAlign = TextAlign.Center)
             }

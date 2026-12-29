@@ -136,7 +136,7 @@ private fun ExerciseList(
                     Text(
                         exercise.name(locale.language),
                         Modifier
-                            // An exercise with sets cannot be changed, so its row shows its progress.
+                            // The row of an exercise that cannot be changed shows its progress.
                             // Deleting is hidden on purpose: only a long press, with nothing that hints at it.
                             .combinedClickable(role = Role.Button, onLongClick = { onDelete(exercise.id) }) {
                                 if (exercise.id in editable) onEdit(exercise.id) else onProgress(exercise.id)

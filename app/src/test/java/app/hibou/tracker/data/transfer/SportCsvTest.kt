@@ -64,4 +64,72 @@ class SportCsvTest {
         assertEquals(listOf("2020-01-01 10:00:05,\"Hold, \"\"long\"\"\",HOLD,,,1"), rows(exercises, sets))
         assertEquals(listOf("2020-01-01 10:00:05,Вис,HOLD,,,1"), rows(exercises, sets, "uk"))
     }
+
+    private val header = "datetime,exercise,type,weight_kg,reps,seconds\n"
+    private val good = "2020-01-01 10:00:05,New press,WEIGHT_REPS,102.5,8,\n"
+
+    private fun parse(text: String) = parseSportCsv(
+        text,
+        listOf(exercise("press", ExerciseType.WEIGHT_REPS, "Press", "Жим")),
+        zone,
+        now = Instant.parse("2020-01-02T00:00:00Z"),
+    )
+
+    private fun errorOf(row: String) = (parse(header + good + row) as SportCsv.Invalid).also {
+        assertEquals(3, it.line)
+    }.error
+
+    @Test
+    fun rowsAreRead() {
+        val rows = listOf(
+            SportCsvRow(
+                "New press",
+                ExerciseType.WEIGHT_REPS,
+                WorkoutSet(exerciseId = "", at = at, weightKg = 102.5, reps = 8),
+            ),
+            SportCsvRow(
+                "Hang",
+                ExerciseType.HOLD,
+                WorkoutSet(exerciseId = "", at = at, seconds = 60),
+            ),
+        )
+
+        assertEquals(SportCsv.Valid(rows), parse(header + good + "2020-01-01 10:00:05, Hang ,HOLD,,,60"))
+        assertEquals(SportCsv.Valid(emptyList()), parse(header))
+    }
+
+    @Test
+    fun aFileWithoutTheHeaderIsRefused() {
+        assertEquals(SportCsv.Invalid(1, CsvError.NO_HEADER), parse(""))
+        assertEquals(SportCsv.Invalid(1, CsvError.NO_HEADER), parse(good))
+    }
+
+    @Test
+    fun aBadRowIsNamedByItsLine() {
+        assertEquals(CsvError.QUOTES, errorOf("2020-01-01 10:00:05,\"Press,WEIGHT_REPS,1,1,"))
+        assertEquals(CsvError.COLUMNS, errorOf("2020-01-01 10:00:05,Press,WEIGHT_REPS,1,1"))
+        assertEquals(CsvError.DATE, errorOf("2020-02-30 10:00:05,Press,WEIGHT_REPS,1,1,"))
+        assertEquals(CsvError.IN_FUTURE, errorOf("2020-01-03 10:00:05,Press,WEIGHT_REPS,1,1,"))
+        assertEquals(CsvError.EMPTY_NAME, errorOf("2020-01-01 10:00:05, ,WEIGHT_REPS,1,1,"))
+        assertEquals(CsvError.TYPE, errorOf("2020-01-01 10:00:05,Press,RUN,1,1,"))
+        assertEquals(CsvError.OTHER_TYPE, errorOf("2020-01-01 10:00:05,Press,HOLD,,,1"))
+        assertEquals(CsvError.OTHER_TYPE, errorOf("2020-01-01 10:00:05,Жим,HOLD,,,1"))
+    }
+
+    @Test
+    fun theValuesMustBeThoseOfTheType() {
+        listOf(
+            "WEIGHT_REPS,,5,",
+            "WEIGHT_REPS,10,,",
+            "WEIGHT_REPS,10,5,5",
+            "WEIGHT_REPS,-1,5,",
+            "WEIGHT_REPS,10001,5,",
+            "WEIGHT_REPS,10,0,",
+            "WEIGHT_REPS,10,2.5,",
+            "WEIGHT_REPS,heavy,5,",
+            "BODYWEIGHT_REPS,,,5",
+            "HOLD,,5,5",
+            "HOLD,,,",
+        ).forEach { assertEquals(it, CsvError.VALUES, errorOf("2020-01-01 10:00:05,Other,$it")) }
+    }
 }

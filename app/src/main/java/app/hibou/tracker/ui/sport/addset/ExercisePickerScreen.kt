@@ -284,7 +284,8 @@ private fun Message(@StringRes text: Int) {
 @Composable
 private fun ExerciseMuscleMark(exercise: Exercise) {
     val zones = exercise.mainZones()
-    MuscleMark(zones, zones.first(), 46.dp)
+    // An imported exercise has no zones.
+    MuscleMark(zones, zones.firstOrNull() ?: MuscleZone.CHEST, 46.dp)
 }
 
 private val Category.label: Int

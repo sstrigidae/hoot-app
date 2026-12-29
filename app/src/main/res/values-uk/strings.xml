@@ -98,6 +98,7 @@
     <string name="calendar_relapse_day">%1$s, зрив</string>
     <string name="date_with_duration">%1$s · %2$s</string>
     <string name="data">Дані</string>
+    <string name="import_sport_csv">Імпорт спорту (CSV)</string>
     <string name="export_sport_csv">Експорт спорту (CSV)</string>
     <string name="saved">Збережено</string>
     <string name="save_failed">Не вдалося зберегти файл</string>
@@ -207,4 +208,8 @@
     <string name="csv_date">недійсна дата</string>
     <string name="csv_end_not_after_start">кінець не пізніше за початок</string>
     <string name="csv_end_in_future">кінець у майбутньому</string>
+    <string name="csv_in_future">час у майбутньому</string>
+    <string name="csv_type">невідомий тип вправи</string>
+    <string name="csv_other_type">вправа з такою назвою має інший тип</string>
+    <string name="csv_values">неправильна вага, повторення чи секунди</string>
 </resources>

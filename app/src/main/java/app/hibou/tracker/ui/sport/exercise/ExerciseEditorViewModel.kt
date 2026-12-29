@@ -44,9 +44,14 @@ class ExerciseEditorViewModel(
     var missing by mutableStateOf(false)
         private set
 
+    /** The exercise has sets, so its name and type stay. Set before [initial]. */
+    var zonesOnly by mutableStateOf(false)
+        private set
+
     init {
         if (exerciseId != null) {
             viewModelScope.launch {
+                zonesOnly = repository.sets.first().any { it.exerciseId == exerciseId }
                 initial = repository.customExercises.first()
                     .find { it.id == exerciseId }
                     ?.let { ExerciseDraft(it.nameEn, it.type, it.zones) }

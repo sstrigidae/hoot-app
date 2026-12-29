@@ -15,6 +15,7 @@ import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.SetField
 import app.hibou.tracker.domain.sport.WorkoutSet
 import app.hibou.tracker.domain.sport.dayOf
+import app.hibou.tracker.domain.sport.isEditable
 import app.hibou.tracker.domain.sport.isRecord
 import app.hibou.tracker.domain.sport.milestoneReached
 import app.hibou.tracker.domain.sport.typedSet
@@ -46,8 +47,7 @@ data class AddSetData(
     /** Newest first. */
     val today: List<WorkoutSet>,
 ) {
-    /** Only an own exercise without sets can be changed. */
-    val editable get() = exercise.isCustom && last == null
+    val editable get() = exercise.isEditable(hasSets = last != null)
 }
 
 class AddSetViewModel(

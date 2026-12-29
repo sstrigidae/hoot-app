@@ -9,10 +9,8 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.time.format.DateTimeParseException
 
 private val COLUMNS = listOf("addiction", "reset", "start", "end", "days", "notes")
 private const val TRIGGERS = "triggers"
@@ -26,7 +24,10 @@ data class AddictionCsvRow(
     val triggers: List<String>,
 )
 
-enum class CsvError { NO_HEADER, QUOTES, COLUMNS, EMPTY_NAME, DATE, END_NOT_AFTER_START, END_IN_FUTURE }
+enum class CsvError {
+    NO_HEADER, QUOTES, COLUMNS, EMPTY_NAME, DATE, END_NOT_AFTER_START, END_IN_FUTURE,
+    IN_FUTURE, TYPE, OTHER_TYPE, VALUES,
+}
 
 sealed interface AddictionCsv {
     data class Valid(val rows: List<AddictionCsvRow>) : AddictionCsv
@@ -99,9 +100,3 @@ fun addictionCsv(name: String, history: History, builtinNames: Map<BuiltinTrigge
 /** An hour that the clock shows twice is read as the first one, unless that puts the end too early. */
 private fun endInstant(end: ZonedDateTime, start: Instant): Instant =
     end.toInstant().takeIf { it > start } ?: end.withLaterOffsetAtOverlap().toInstant()
-
-private fun time(text: String, zone: ZoneId): ZonedDateTime? = try {
-    LocalDateTime.parse(text, CSV_TIME).atZone(zone)
-} catch (_: DateTimeParseException) {
-    null
-}

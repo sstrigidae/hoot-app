@@ -48,6 +48,9 @@ private const val MESSAGE_MILLIS = 5_000L
 /** A quicker operation shows no indicator. */
 private const val INDICATOR_AFTER_MILLIS = 300L
 
+/** Apps disagree on the type of a CSV file, and a wrong one would make it impossible to choose. */
+private val CSV_TYPES = arrayOf("*/*")
+
 @Composable
 fun DataScreen(
     onBack: () -> Unit,
@@ -60,6 +63,9 @@ fun DataScreen(
         if (file != null) viewModel.exportSport(file, language)
     }
     val importAddiction = rememberAddictionImport(viewModel)
+    val chooseSportImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
+        if (file != null) viewModel.importSport(file)
+    }
     val selected by viewModel.selectedAddiction.collectAsStateWithLifecycle()
     val builtinNames = builtinTriggerNames()
     val chooseAddictionFile =
@@ -92,6 +98,11 @@ fun DataScreen(
                     trailing = { if (viewModel.running == DataAction.EXPORT_ADDICTION) SlowIndicator() },
                 ) { chooseAddictionFile.launch("addiction.csv") }
                 RowCard(
+                    R.string.import_sport_csv,
+                    enabled = viewModel.running == null,
+                    trailing = { if (viewModel.running == DataAction.IMPORT_SPORT) SlowIndicator() },
+                ) { chooseSportImport.launch(CSV_TYPES) }
+                RowCard(
                     R.string.export_sport_csv,
                     enabled = hasSets && viewModel.running == null,
                     trailing = { if (viewModel.running == DataAction.EXPORT_SPORT) SlowIndicator() },
@@ -116,8 +127,7 @@ internal fun rememberAddictionImport(viewModel: DataViewModel): () -> Unit {
     val chooseFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
         if (file != null) viewModel.importAddiction(file, builtinNames)
     }
-    // Apps disagree on the type of a CSV file, and a wrong one would make it impossible to choose.
-    return { chooseFile.launch(arrayOf("*/*")) }
+    return { chooseFile.launch(CSV_TYPES) }
 }
 
 /** What has been done, for a few seconds. */
@@ -171,6 +181,10 @@ private fun csvErrorText(error: CsvError) = when (error) {
     CsvError.DATE -> R.string.csv_date
     CsvError.END_NOT_AFTER_START -> R.string.csv_end_not_after_start
     CsvError.END_IN_FUTURE -> R.string.csv_end_in_future
+    CsvError.IN_FUTURE -> R.string.csv_in_future
+    CsvError.TYPE -> R.string.csv_type
+    CsvError.OTHER_TYPE -> R.string.csv_other_type
+    CsvError.VALUES -> R.string.csv_values
 }
 
 @Composable

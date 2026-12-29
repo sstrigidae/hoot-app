@@ -3,8 +3,10 @@ package app.hibou.tracker.data
 import app.hibou.tracker.data.catalog.CatalogExercise
 import app.hibou.tracker.data.db.CustomExerciseEntity
 import app.hibou.tracker.data.db.CustomExerciseZoneEntity
+import app.hibou.tracker.data.db.ImportCount
 import app.hibou.tracker.data.db.SportDao
 import app.hibou.tracker.data.db.WorkoutSetEntity
+import app.hibou.tracker.data.transfer.SportCsvRow
 import app.hibou.tracker.domain.sport.CUSTOM_PREFIX
 import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.ExerciseType
@@ -12,7 +14,8 @@ import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.WorkoutSet
 import app.hibou.tracker.domain.sport.fits
-import java.util.UUID
+import app.hibou.tracker.domain.sport.newCustomId
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -54,24 +57,31 @@ class SportRepository(
     suspend fun deleteSet(set: WorkoutSet) = dao.deleteSet(set.toEntity())
 
     suspend fun addCustomExercise(name: String, type: ExerciseType, zones: Map<MuscleZone, Involvement>): String {
-        val id = "$CUSTOM_PREFIX${UUID.randomUUID()}"
+        val id = newCustomId()
         dao.insertExerciseWithZones(CustomExerciseEntity(id, name, type), zones.toEntities(id))
         return id
     }
 
-    /** Returns false and changes nothing if the exercise has sets: they were recorded for the old one. */
+    /**
+     * Returns false and changes nothing if the exercise has sets: they were recorded for the old one.
+     * Only zones can still be set then, if it has none.
+     */
     suspend fun updateCustomExercise(
         id: String,
         name: String,
         type: ExerciseType,
         zones: Map<MuscleZone, Involvement>,
-    ): Boolean = dao.updateExerciseWithoutSets(CustomExerciseEntity(id, name, type), zones.toEntities(id))
+    ): Boolean = dao.updateExerciseIfAllowed(CustomExerciseEntity(id, name, type), zones.toEntities(id))
 
     /** Removes an own exercise for good, with every set of it. */
     suspend fun deleteCustomExercise(id: String) {
         require(id.startsWith(CUSTOM_PREFIX))
         dao.deleteExerciseWithSets(id)
     }
+
+    /** All rows or none. An unknown exercise becomes an own one without zones. */
+    suspend fun importSets(rows: List<SportCsvRow>, zone: ZoneId): ImportCount =
+        dao.importSets(rows, catalog.map { it.toExercise() }, zone)
 
     private fun Map<MuscleZone, Involvement>.toEntities(id: String) =
         map { (zone, level) -> CustomExerciseZoneEntity(id, zone, level) }

@@ -21,7 +21,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -89,6 +91,7 @@ class ExerciseEditorViewModelTest {
         val editor = ExerciseEditorViewModel(repository, "", id)
         await { editor.initial != null }
         assertEquals(ExerciseDraft("Sample pull", ExerciseType.HOLD, zones), editor.initial)
+        assertFalse(editor.zonesOnly)
 
         editor.save(" Sample hang ", ExerciseType.BODYWEIGHT_REPS, zones)
         await { editor.savedId != null }
@@ -98,6 +101,23 @@ class ExerciseEditorViewModelTest {
             listOf(Exercise(id, "Sample hang", "Sample hang", ExerciseType.BODYWEIGHT_REPS, zones)),
             saved(),
         )
+    }
+
+    @Test
+    fun onlyTheZonesOfAnExerciseWithSetsAreOpen() {
+        val id = runBlocking {
+            repository.addCustomExercise("Sample pull", ExerciseType.HOLD, emptyMap()).also {
+                repository.addSet(WorkoutSet(exerciseId = it, at = Instant.EPOCH, seconds = 30))
+            }
+        }
+        val editor = ExerciseEditorViewModel(repository, "", id)
+        await { editor.initial != null }
+        assertTrue(editor.zonesOnly)
+
+        editor.save("Sample pull", ExerciseType.HOLD, zones)
+        await { editor.savedId != null }
+
+        assertEquals(zones, saved().single().zones)
     }
 
     @Test

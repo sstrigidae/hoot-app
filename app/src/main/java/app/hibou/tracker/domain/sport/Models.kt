@@ -1,6 +1,7 @@
 package app.hibou.tracker.domain.sport
 
 import java.time.Instant
+import java.util.UUID
 
 enum class MuscleZone {
     CHEST, FRONT_DELT, SIDE_DELT, REAR_DELT, TRAPS, LATS, LOWER_BACK, BICEPS, TRICEPS, FOREARMS,
@@ -12,6 +13,8 @@ enum class Involvement(val weight: Double) { PRIMARY(1.0), SECONDARY(0.5), MINOR
 enum class ExerciseType { WEIGHT_REPS, BODYWEIGHT_REPS, HOLD }
 
 const val CUSTOM_PREFIX = "custom:"
+
+fun newCustomId() = "$CUSTOM_PREFIX${UUID.randomUUID()}"
 
 data class Exercise(
     val id: String,

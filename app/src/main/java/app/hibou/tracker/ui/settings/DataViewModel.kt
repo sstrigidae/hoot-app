@@ -15,8 +15,10 @@ import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.data.settings.SettingsStore
 import app.hibou.tracker.data.transfer.AddictionCsv
 import app.hibou.tracker.data.transfer.CsvError
+import app.hibou.tracker.data.transfer.SportCsv
 import app.hibou.tracker.data.transfer.addictionCsv
 import app.hibou.tracker.data.transfer.parseAddictionCsv
+import app.hibou.tracker.data.transfer.parseSportCsv
 import app.hibou.tracker.data.transfer.sportCsv
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import java.io.ByteArrayOutputStream
@@ -41,7 +43,7 @@ import kotlinx.coroutines.withContext
 /** Far more than a real file has, and little enough to hold in memory. */
 const val MAX_IMPORT_BYTES = 10 * 1024 * 1024
 
-enum class DataAction { IMPORT_ADDICTION, EXPORT_ADDICTION, EXPORT_SPORT }
+enum class DataAction { IMPORT_ADDICTION, EXPORT_ADDICTION, IMPORT_SPORT, EXPORT_SPORT }
 
 /** The selected addiction, as the export of it needs to show it. */
 data class SelectedAddiction(val name: String, val hasRelapses: Boolean)
@@ -121,14 +123,7 @@ class DataViewModel(
 
     /** [builtinNames] are the starting triggers in the language on the screen. */
     fun importAddiction(file: Uri, builtinNames: Map<BuiltinTrigger, String>) = run(DataAction.IMPORT_ADDICTION) {
-        val text = try {
-            val bytes = checkNotNull(openInput(file)).use { it.readAtMost(MAX_IMPORT_BYTES + 1) }
-            if (bytes.size > MAX_IMPORT_BYTES) return@run DataResult.ReadFailed
-            // Unlike String(bytes), it refuses a file that is not UTF-8.
-            Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
-        } catch (_: Exception) {
-            return@run DataResult.ReadFailed
-        }
+        val text = read(file) ?: return@run DataResult.ReadFailed
         val zone = ZoneId.systemDefault()
         when (val csv = parseAddictionCsv(text, zone, Instant.now())) {
             is AddictionCsv.Invalid -> DataResult.InvalidCsv(csv.line, csv.error)
@@ -140,6 +135,28 @@ class DataViewModel(
                 DataResult.Imported(count.added, count.skipped)
             }
         }
+    }
+
+    fun importSport(file: Uri) = run(DataAction.IMPORT_SPORT) {
+        val text = read(file) ?: return@run DataResult.ReadFailed
+        val zone = ZoneId.systemDefault()
+        when (val csv = parseSportCsv(text, repository.exercises.first(), zone, Instant.now())) {
+            is SportCsv.Invalid -> DataResult.InvalidCsv(csv.line, csv.error)
+            is SportCsv.Valid -> {
+                val count = repository.importSets(csv.rows, zone)
+                DataResult.Imported(count.added, count.skipped)
+            }
+        }
+    }
+
+    /** Null if the file cannot be read or is too large. */
+    private fun read(file: Uri): String? = try {
+        val bytes = checkNotNull(openInput(file)).use { it.readAtMost(MAX_IMPORT_BYTES + 1) }
+        check(bytes.size <= MAX_IMPORT_BYTES)
+        // Unlike String(bytes), it refuses a file that is not UTF-8.
+        Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
+    } catch (_: Exception) {
+        null
     }
 
     private fun InputStream.readAtMost(limit: Int): ByteArray {

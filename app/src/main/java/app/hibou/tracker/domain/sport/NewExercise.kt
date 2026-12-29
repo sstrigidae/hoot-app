@@ -8,4 +8,7 @@ fun nextLevel(level: Involvement?): Involvement? = when (level) {
     Involvement.MINOR -> null
 }
 
+/** Sets were recorded for the exercise as it is. Only zones that an import left out can still be set. */
+fun Exercise.isEditable(hasSets: Boolean) = isCustom && (!hasSets || zones.isEmpty())
+
 fun canSave(name: String, zones: Map<MuscleZone, Involvement>) = name.isNotBlank() && zones.isNotEmpty()

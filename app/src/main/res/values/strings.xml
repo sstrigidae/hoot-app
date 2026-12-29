@@ -98,6 +98,7 @@
     <string name="calendar_relapse_day">%1$s, relapse</string>
     <string name="date_with_duration">%1$s · %2$s</string>
     <string name="data">Data</string>
+    <string name="import_sport_csv">Import sport (CSV)</string>
     <string name="export_sport_csv">Export sport (CSV)</string>
     <string name="saved">Saved</string>
     <string name="save_failed">Could not save the file</string>
@@ -199,4 +200,8 @@
     <string name="csv_date">invalid date</string>
     <string name="csv_end_not_after_start">the end is not after the start</string>
     <string name="csv_end_in_future">the end is in the future</string>
+    <string name="csv_in_future">the time is in the future</string>
+    <string name="csv_type">unknown exercise type</string>
+    <string name="csv_other_type">the exercise with this name has another type</string>
+    <string name="csv_values">wrong weight, reps or seconds</string>
 </resources>

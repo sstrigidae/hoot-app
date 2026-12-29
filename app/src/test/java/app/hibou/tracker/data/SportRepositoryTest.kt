@@ -135,6 +135,24 @@ class SportRepositoryTest {
     }
 
     @Test
+    fun zonesLeftOutByAnImportCanBeSetOnceDespiteSets() = runBlocking {
+        val id = repository.addCustomExercise("Sample pull", ExerciseType.BODYWEIGHT_REPS, emptyMap())
+        repository.addSet(WorkoutSet(exerciseId = id, at = at, reps = 5))
+        val zones = mapOf(MuscleZone.LATS to Involvement.PRIMARY)
+
+        assertFalse(repository.updateCustomExercise(id, "Sample hang", ExerciseType.BODYWEIGHT_REPS, zones))
+        assertFalse(repository.updateCustomExercise(id, "Sample pull", ExerciseType.HOLD, zones))
+        assertEquals(emptyMap<MuscleZone, Involvement>(), repository.customExercises.first().single().zones)
+
+        assertTrue(repository.updateCustomExercise(id, "Sample pull", ExerciseType.BODYWEIGHT_REPS, zones))
+        assertEquals(zones, repository.customExercises.first().single().zones)
+        assertEquals(1, repository.sets.first().size)
+
+        val others = mapOf(MuscleZone.CORE to Involvement.PRIMARY)
+        assertFalse(repository.updateCustomExercise(id, "Sample pull", ExerciseType.BODYWEIGHT_REPS, others))
+    }
+
+    @Test
     fun deletedSetIsNotRestoredAfterTheTypeNoLongerFitsIt() = runBlocking {
         val zones = mapOf(MuscleZone.CORE to Involvement.PRIMARY)
         val id = repository.addCustomExercise("Sample hold", ExerciseType.HOLD, zones)

@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -51,5 +52,23 @@ class CustomExercisesViewModelTest {
         awaitEditable(false)
         repository.deleteSet(added)
         awaitEditable(true)
+    }
+
+    @Test
+    fun anExerciseWithSetsButNoZonesIsEditable() = runBlocking {
+        val id = repository.addCustomExercise("Sample hold", ExerciseType.HOLD, emptyMap())
+        repository.addSet(WorkoutSet(exerciseId = id, at = Instant.parse("2020-01-01T08:00:00Z"), seconds = 30))
+        val viewModel = CustomExercisesViewModel(repository)
+        val collecting = launch { viewModel.exercises.collect {} }
+
+        withTimeout(5_000) {
+            while (viewModel.exercises.value == null) {
+                shadowOf(Looper.getMainLooper()).idle()
+                delay(10)
+            }
+        }
+        collecting.cancel()
+
+        assertTrue(viewModel.exercises.value!!.single().editable)
     }
 }

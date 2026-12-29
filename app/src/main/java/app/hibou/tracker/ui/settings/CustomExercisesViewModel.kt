@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.hibou.tracker.App
 import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.domain.sport.Exercise
+import app.hibou.tracker.domain.sport.isEditable
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -18,7 +19,7 @@ class CustomExercisesViewModel(repository: SportRepository) : ViewModel() {
     /** Null while loading. */
     val exercises = combine(repository.customExercises, repository.sets) { exercises, sets ->
         val used = sets.mapTo(mutableSetOf()) { it.exerciseId }
-        exercises.map { OwnExercise(it, editable = it.id !in used) }
+        exercises.map { OwnExercise(it, it.isEditable(hasSets = it.id in used)) }
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
