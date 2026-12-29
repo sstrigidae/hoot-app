@@ -24,13 +24,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +57,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.addiction.home.AddAddictionScreen
+import app.hibou.tracker.ui.addiction.home.HomeScreen
 import app.hibou.tracker.ui.settings.CustomExercisesScreen
 import app.hibou.tracker.ui.settings.DataScreen
 import app.hibou.tracker.ui.settings.DeleteExerciseScreen
@@ -85,6 +85,7 @@ internal enum class Tab(
 }
 
 private const val SETTINGS = "settings"
+private const val NEW_ADDICTION = "addiction/new"
 private const val PICKER = "picker"
 private const val CALENDAR = "calendar"
 private const val DAY = "day/{$DAY_DATE}"
@@ -137,7 +138,14 @@ fun AppNav(navController: NavHostController) {
                     )
                 }
                 screen(Tab.ADDICTION.route) {
-                    EmptyScreen(R.string.tab_addiction, actions = { SettingsButton(openSettings) })
+                    HomeScreen(
+                        bottomBar = with(LocalDensity.current) { barHeight.toDp() },
+                        onAdd = { navController.navigate(NEW_ADDICTION) { launchSingleTop = true } },
+                        actions = { SettingsButton(openSettings) },
+                    )
+                }
+                screen(NEW_ADDICTION) {
+                    AddAddictionScreen(onBack = { navController.popBackStack(NEW_ADDICTION, inclusive = true) })
                 }
                 // The same picker leads to "Set" when adding and to "Exercise" from the charts.
                 fun picker(route: String, onSelect: (String) -> Unit) = screen(route) {
@@ -299,20 +307,6 @@ private fun ButtonLabel(label: String) {
             autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
             softWrap = false,
             maxLines = if (fits) 1 else 2,
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun EmptyScreen(@StringRes title: Int, actions: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                // TopAppBar insets a title by 16 dp; the text edge is 20 dp.
-                Text(stringResource(title), Modifier.padding(start = 4.dp))
-            },
-            actions = { actions() },
         )
     }
 }
