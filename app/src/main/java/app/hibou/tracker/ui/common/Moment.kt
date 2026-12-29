@@ -38,6 +38,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Date
@@ -65,6 +66,19 @@ internal fun pickedMoment(dateMillis: Long, hour: Int, minute: Int, zone: ZoneId
         .atTime(hour, minute)
         .atZone(zone)
         .toInstant()
+
+/** The picker drops the seconds, so confirming it unchanged must not move the time. */
+internal fun isSameMinute(picked: Instant, shown: Instant) = picked == shown.truncatedTo(ChronoUnit.MINUTES)
+
+/**
+ * The new time of a saved record after [picked], or null while it keeps its [original] one.
+ * [chosen] is what was picked before.
+ */
+internal fun changedMoment(picked: Instant, chosen: Instant?, original: Instant): Instant? = when {
+    isSameMinute(picked, chosen ?: original) -> chosen
+    isSameMinute(picked, original) -> null
+    else -> picked
+}
 
 /** A card with a moment that is changed by a tap. */
 @Composable

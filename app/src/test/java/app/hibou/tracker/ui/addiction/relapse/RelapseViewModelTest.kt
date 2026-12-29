@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -67,15 +66,6 @@ class RelapseViewModelTest {
             .use { cursor ->
                 generateSequence { if (cursor.moveToNext()) cursor.getLong(0) else null }.toList()
             }
-
-    @Test
-    fun confirmingThePickerUnchangedIsNotANewTime() {
-        val shown = at + Duration.ofSeconds(59)
-
-        assertTrue(isSameMinute(at, shown))
-        assertFalse(isSameMinute(at - Duration.ofMinutes(1), shown))
-        assertFalse(isSameMinute(at + Duration.ofMinutes(1), shown))
-    }
 
     @Test
     fun hiddenTriggersAreNotOffered() {

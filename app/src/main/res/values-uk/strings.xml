@@ -37,6 +37,7 @@
     <string name="save">Зберегти</string>
     <string name="delete">Видалити</string>
     <string name="set_deleted">Підхід видалено</string>
+    <string name="set_time">Дата й час</string>
     <string name="undo">Повернути</string>
     <string name="zone_chest">груди</string>
     <string name="zone_front_delt">передня дельта</string>

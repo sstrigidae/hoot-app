@@ -45,11 +45,11 @@ import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.RelapseTimeError
 import app.hibou.tracker.ui.addiction.triggerLabel
 import app.hibou.tracker.ui.common.MomentPicker
+import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.MomentRow
 import app.hibou.tracker.ui.common.momentText
 import app.hibou.tracker.ui.common.shortMomentText
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 @Composable
 internal fun relapseTimeErrorText(error: RelapseTimeError): String = when (error) {
@@ -77,9 +77,6 @@ internal fun RelapseRefused(error: RelapseTimeError, onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) } },
     )
 }
-
-/** The picker drops the seconds, so confirming it unchanged must not move the time. */
-internal fun isSameMinute(picked: Instant, shown: Instant) = picked == shown.truncatedTo(ChronoUnit.MINUTES)
 
 /** "Skip" and "Back" lose only what was entered here: the relapse is already saved. */
 @Composable
@@ -182,7 +179,7 @@ fun RelapseScreen(
             initial = time ?: relapse.at,
             onPick = {
                 picking = false
-                if (!isSameMinute(it, time ?: relapse.at)) time = it.takeUnless { picked -> isSameMinute(picked, relapse.at) }
+                time = changedMoment(it, time, relapse.at)
             },
             onDismiss = { picking = false },
         )

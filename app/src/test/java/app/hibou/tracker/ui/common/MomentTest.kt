@@ -3,11 +3,14 @@ package app.hibou.tracker.ui.common
 import android.content.Context
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -39,6 +42,26 @@ class MomentTest {
         use("12")
         assertTrue(momentText(context, moment).contains("7:30"))
         assertTrue(shortMomentText(context, moment).contains("7:30"))
+    }
+
+    @Test
+    fun confirmingThePickerUnchangedIsNotANewTime() {
+        val shown = moment + Duration.ofSeconds(59)
+
+        assertTrue(isSameMinute(moment, shown))
+        assertFalse(isSameMinute(moment - Duration.ofMinutes(1), shown))
+        assertFalse(isSameMinute(moment + Duration.ofMinutes(1), shown))
+    }
+
+    @Test
+    fun aPickedMinuteOfTheOriginalKeepsItsSeconds() {
+        val original = moment + Duration.ofSeconds(42)
+        val later = moment + Duration.ofHours(1)
+
+        assertNull(changedMoment(moment, chosen = null, original))
+        assertEquals(later, changedMoment(later, chosen = null, original))
+        assertEquals(later, changedMoment(later, chosen = later, original))
+        assertNull(changedMoment(moment, chosen = later, original))
     }
 
     @Test

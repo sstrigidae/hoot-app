@@ -76,9 +76,9 @@ import app.hibou.tracker.domain.addiction.Stats
 import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.ui.addiction.relapse.RelapseQuestion
 import app.hibou.tracker.ui.addiction.relapse.RelapseRefused
-import app.hibou.tracker.ui.addiction.relapse.isSameMinute
 import app.hibou.tracker.ui.common.MomentPicker
 import app.hibou.tracker.ui.common.UndoSnackbar
+import app.hibou.tracker.ui.common.isSameMinute
 import app.hibou.tracker.ui.common.timeText
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.time.Duration

@@ -14,22 +14,29 @@ import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.SetField
 import app.hibou.tracker.domain.sport.WorkoutSet
 import app.hibou.tracker.domain.sport.typedSet
+import java.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val UNDO_MILLIS = 5_000L
 
-class EditSetViewModel(private val repository: SportRepository) : ViewModel() {
+class EditSetViewModel(
+    private val repository: SportRepository,
+    private val now: () -> Instant = Instant::now,
+) : ViewModel() {
     /** The set that can still be brought back. */
     var deleted by mutableStateOf<WorkoutSet?>(null)
         private set
 
     private var undoTimeout: Job? = null
 
-    /** Changes the values of [original]; it keeps its time. */
-    fun save(exercise: Exercise, original: WorkoutSet, texts: Map<SetField, CharSequence>) {
-        val changed = typedSet(exercise, texts, original.at)?.copy(id = original.id) ?: return
+    /** A set's own time is accepted even if the clock has since been turned back. */
+    fun isInFuture(original: WorkoutSet, at: Instant) = at != original.at && at > now()
+
+    fun save(exercise: Exercise, original: WorkoutSet, texts: Map<SetField, CharSequence>, at: Instant = original.at) {
+        if (isInFuture(original, at)) return
+        val changed = typedSet(exercise, texts, at)?.copy(id = original.id) ?: return
         viewModelScope.launch { repository.updateSet(changed) }
     }
 

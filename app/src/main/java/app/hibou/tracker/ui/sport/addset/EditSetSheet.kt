@@ -17,10 +17,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -29,10 +35,15 @@ import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.WorkoutSet
 import app.hibou.tracker.domain.sport.typedSet
+import app.hibou.tracker.ui.common.MomentPicker
+import app.hibou.tracker.ui.common.MomentRow
 import app.hibou.tracker.ui.common.UndoSnackbar
+import app.hibou.tracker.ui.common.changedMoment
+import app.hibou.tracker.ui.common.momentText
 import java.text.DecimalFormatSymbols
+import java.time.Instant
 
-/** A panel that changes or deletes one saved set. */
+/** A panel that changes the values and the time of one saved set, or deletes it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditSetSheet(
@@ -45,6 +56,11 @@ fun EditSetSheet(
     // Outside the sheet, so what is typed is saved together with the screen.
     val inputs = key(set.id) { rememberSetInputs(exercise.type, set, separator) }
     val texts = inputs.mapValues { (_, input) -> input.text }
+    /** Null while the time is not changed. */
+    var time by key(set.id) { rememberSaveable { mutableStateOf<Instant?>(null) } }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val inFuture = viewModel.isInFuture(set, time ?: set.at)
 
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -61,13 +77,27 @@ fun EditSetSheet(
             inputs.forEach { (field, input) ->
                 key(field) { SetInput(field, input, separator) }
             }
+            MomentRow(
+                label = stringResource(R.string.set_time),
+                value = momentText(LocalContext.current, time ?: set.at),
+            ) {
+                focusManager.clearFocus()
+                picking = true
+            }
+            if (inFuture) {
+                Text(
+                    stringResource(R.string.time_in_future),
+                    Modifier.padding(horizontal = 8.dp),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         }
         Button(
             onClick = {
-                viewModel.save(exercise, set, texts)
+                viewModel.save(exercise, set, texts, time ?: set.at)
                 onClose()
             },
-            enabled = typedSet(exercise, texts, set.at) != null,
+            enabled = !inFuture && typedSet(exercise, texts, set.at) != null,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp)
@@ -88,6 +118,17 @@ fun EditSetSheet(
         ) {
             Text(stringResource(R.string.delete))
         }
+    }
+
+    if (picking) {
+        MomentPicker(
+            initial = time ?: set.at,
+            onPick = {
+                picking = false
+                time = changedMoment(it, time, set.at)
+            },
+            onDismiss = { picking = false },
+        )
     }
 }
 

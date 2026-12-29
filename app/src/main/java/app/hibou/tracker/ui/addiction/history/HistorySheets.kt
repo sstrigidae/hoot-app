@@ -38,10 +38,10 @@ import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.Trigger
 import app.hibou.tracker.domain.addiction.Urge
-import app.hibou.tracker.ui.addiction.relapse.isSameMinute
 import app.hibou.tracker.ui.addiction.relapse.relapseTimeErrorText
 import app.hibou.tracker.ui.addiction.triggerLabel
 import app.hibou.tracker.ui.common.MomentPicker
+import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.MomentRow
 import app.hibou.tracker.ui.common.momentText
 import java.time.Instant
@@ -145,7 +145,7 @@ internal fun RelapseSheet(
             initial = time ?: relapse.at,
             onPick = {
                 picking = false
-                if (!isSameMinute(it, time ?: relapse.at)) time = it.takeUnless { picked -> isSameMinute(picked, relapse.at) }
+                time = changedMoment(it, time, relapse.at)
             },
             onDismiss = { picking = false },
         )
