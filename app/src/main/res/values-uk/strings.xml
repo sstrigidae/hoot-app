@@ -112,6 +112,9 @@
         <item quantity="other">%1$d дня</item>
     </plurals>
     <string name="milestone_reached">Досягнуто</string>
+    <string name="unlock">Розблокувати</string>
+    <string name="lock">Блокування</string>
+    <string name="lock_needs_screen_lock">Спершу увімкни блокування екрана телефона</string>
     <string name="weekly_goal">Днів на тиждень для серії</string>
     <string name="fewer_days">Менше днів</string>
     <string name="more_days">Більше днів</string>

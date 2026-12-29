@@ -54,10 +54,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import app.hibou.tracker.R
 import app.hibou.tracker.ui.settings.CustomExercisesScreen
 import app.hibou.tracker.ui.settings.DataScreen
@@ -99,8 +99,7 @@ private const val PROGRESS = "progress/{$EXERCISE_ID}"
 private const val DELETE_EXERCISE = "settings/exercises/delete/{$EXERCISE_ID}"
 
 @Composable
-fun AppNav() {
-    val navController = rememberNavController()
+fun AppNav(navController: NavHostController) {
     val entry by navController.currentBackStackEntryAsState()
     val currentTab = Tab.entries.find { it.route == entry?.destination?.route }
     val openSettings = { navController.navigate(SETTINGS) { launchSingleTop = true } }

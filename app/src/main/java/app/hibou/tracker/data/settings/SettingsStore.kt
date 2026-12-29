@@ -2,6 +2,7 @@ package app.hibou.tracker.data.settings
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import kotlinx.coroutines.flow.map
@@ -10,10 +11,17 @@ import kotlinx.coroutines.flow.map
 val WEEKLY_GOAL_RANGE = 1..7
 
 private const val DEFAULT_WEEKLY_GOAL = 2
+private val LOCK_ENABLED = booleanPreferencesKey("lock_enabled")
 private val WEEKLY_GOAL = intPreferencesKey("weekly_goal_days")
 
 class SettingsStore(private val store: DataStore<Preferences>) {
+    val lockEnabled = store.data.map { it[LOCK_ENABLED] ?: true }
+
     val weeklyGoal = store.data.map { it[WEEKLY_GOAL] ?: DEFAULT_WEEKLY_GOAL }
+
+    suspend fun setLockEnabled(enabled: Boolean) {
+        store.edit { it[LOCK_ENABLED] = enabled }
+    }
 
     /** Changes the goal by [days], staying within [WEEKLY_GOAL_RANGE]. */
     suspend fun changeWeeklyGoal(days: Int) {
