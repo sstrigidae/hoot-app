@@ -64,8 +64,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterIsInstance
 
-/** A +/− button: its written step and what it does. */
-class Step(val label: String, val onStep: () -> Unit)
+/** A +/− button: its written step and what it does. [onStep] is false at a limit. */
+class Step(val label: String, val onStep: () -> Boolean)
 
 // In dp: the number is the largest thing on the screen already, so the system font size must not clip it.
 private val NUMBER_SIZE = 100.dp
@@ -259,7 +259,8 @@ private fun RepeatingButton(
             var pause = 200L
             while (true) {
                 repeated = true
-                onStep()
+                // Holding on at a limit would buzz on and on.
+                if (!onStep()) break
                 delay(pause)
                 pause = (pause * 85 / 100).coerceAtLeast(40)
             }

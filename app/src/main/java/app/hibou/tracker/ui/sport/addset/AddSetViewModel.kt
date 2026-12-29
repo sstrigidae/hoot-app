@@ -18,6 +18,7 @@ import app.hibou.tracker.domain.sport.dayOf
 import app.hibou.tracker.domain.sport.isRecord
 import app.hibou.tracker.domain.sport.milestoneReached
 import app.hibou.tracker.domain.sport.typedSet
+import app.hibou.tracker.ui.common.Haptic
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.Job
@@ -76,6 +77,10 @@ class AddSetViewModel(
     var mark by mutableStateOf<SetMark?>(null)
         private set
 
+    /** The vibration the screen still owes for a saved set. */
+    var haptic by mutableStateOf<Haptic?>(null)
+        private set
+
     private var unblock: Job? = null
 
     private var markTimeout: Job? = null
@@ -103,8 +108,13 @@ class AddSetViewModel(
             val earlier = repository.sets.first().filter { it.id < id }
             val record = isRecord(exercise.type, earlier.filter { it.exerciseId == set.exerciseId }, set)
             val milestone = milestoneReached(earlier, set, ZoneId.systemDefault())
+            haptic = if (record) Haptic.RECORD else Haptic.SET_ADDED
             if (record || milestone != null) show(SetMark(id, record, milestone))
         }
+    }
+
+    fun hapticDone() {
+        haptic = null
     }
 
     /** A later set without a mark does not cut this one short. */

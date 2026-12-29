@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -65,8 +66,11 @@ import app.hibou.tracker.domain.sport.stepped
 import app.hibou.tracker.domain.sport.toFieldText
 import app.hibou.tracker.domain.sport.typedSet
 import app.hibou.tracker.domain.sport.valueOf
+import app.hibou.tracker.ui.common.Haptic
 import app.hibou.tracker.ui.common.NumberField
 import app.hibou.tracker.ui.common.Step
+import app.hibou.tracker.ui.common.perform
+import app.hibou.tracker.ui.common.stepHaptic
 import app.hibou.tracker.ui.sport.setValue
 import java.math.BigDecimal
 import java.text.DecimalFormatSymbols
@@ -90,6 +94,13 @@ fun AddSetScreen(
         onStopOrDispose {}
     }
     LaunchedEffect(viewModel.missing) { if (viewModel.missing) onBack() }
+    val view = LocalView.current
+    LaunchedEffect(viewModel.haptic) {
+        viewModel.haptic?.let {
+            view.perform(it)
+            viewModel.hapticDone()
+        }
+    }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(
@@ -193,8 +204,14 @@ internal fun rememberSetInputs(type: ExerciseType, from: WorkoutSet?, separator:
 
 @Composable
 internal fun SetInput(field: SetField, input: TextFieldState, separator: Char) {
+    // Read here, so that in the edit panel it is the panel's own window.
+    val view = LocalView.current
     fun button(sign: String, delta: BigDecimal) = Step(sign + delta.abs().toFieldText(separator)) {
-        input.setTextAndPlaceCursorAtEnd(field.stepped(input.text, delta).toFieldText(separator))
+        val value = field.stepped(input.text, delta).toFieldText(separator)
+        val haptic = stepHaptic(input.text, value)
+        input.setTextAndPlaceCursorAtEnd(value)
+        view.perform(haptic)
+        haptic != Haptic.LIMIT
     }
     NumberField(
         state = input,

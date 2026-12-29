@@ -15,6 +15,7 @@ import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.SetField
 import app.hibou.tracker.domain.sport.WorkoutSet
+import app.hibou.tracker.ui.common.Haptic
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.flow.first
@@ -133,6 +134,18 @@ class AddSetViewModelTest {
         assertEquals(mark, viewModel.mark)
         passMillis(1)
         assertNull(viewModel.mark)
+    }
+
+    @Test
+    fun anAddedSetAndARecordVibrateDifferently() {
+        viewModel.add(exercise, mapOf(SetField.REPS to "5"))
+        assertEquals(Haptic.SET_ADDED, await { viewModel.haptic })
+        viewModel.hapticDone()
+        assertNull(viewModel.haptic)
+
+        passMillis(500)
+        viewModel.add(exercise, texts)
+        assertEquals(Haptic.RECORD, await { viewModel.haptic })
     }
 
     @Test
