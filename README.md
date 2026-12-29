@@ -84,3 +84,5 @@ Kotlin, Jetpack Compose, Material 3, Room, DataStore.
 ---
 
 Hoot is a personal project. It is not medical advice; if an addiction is hurting you, talk to a professional.
+
+[MIT license](LICENSE)
