@@ -72,6 +72,7 @@
     <string name="custom_exercises">Власні вправи</string>
     <string name="no_custom_exercises">Власних вправ нема</string>
     <string name="edit_exercise">Редагувати вправу</string>
+    <string name="record">Рекорд</string>
     <plurals name="days_value">
         <item quantity="one">%1$d день</item>
         <item quantity="few">%1$d дні</item>

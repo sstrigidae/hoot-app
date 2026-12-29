@@ -15,19 +15,28 @@ import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.SetField
 import app.hibou.tracker.domain.sport.WorkoutSet
 import app.hibou.tracker.domain.sport.dayOf
+import app.hibou.tracker.domain.sport.isRecord
+import app.hibou.tracker.domain.sport.milestoneReached
 import app.hibou.tracker.domain.sport.typedSet
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal const val EXERCISE_ID = "exerciseId"
 
 private const val DOUBLE_TAP_MILLIS = 500L
+private const val MARK_MILLIS = 3_000L
+
+/** What a just added set is praised for: a record, a number of training days or both. */
+data class SetMark(val setId: Long, val record: Boolean, val milestone: Int?)
 
 data class AddSetData(
     val exercise: Exercise,
@@ -59,7 +68,12 @@ class AddSetViewModel(
     var justAdded by mutableStateOf(false)
         private set
 
+    var mark by mutableStateOf<SetMark?>(null)
+        private set
+
     private var unblock: Job? = null
+
+    private var markTimeout: Job? = null
 
     private var editing = false
 
@@ -78,7 +92,24 @@ class AddSetViewModel(
         if (justAdded) return
         val set = typedSet(exercise, texts, now()) ?: return
         ignoreTaps()
-        viewModelScope.launch { repository.addSet(set) }
+        viewModelScope.launch {
+            // Leaving the screen right after the tap must not lose the set.
+            val id = withContext(NonCancellable) { repository.addSet(set) }
+            val earlier = repository.sets.first().filter { it.id < id }
+            val record = isRecord(exercise.type, earlier.filter { it.exerciseId == set.exerciseId }, set)
+            val milestone = milestoneReached(earlier, set, ZoneId.systemDefault())
+            if (record || milestone != null) show(SetMark(id, record, milestone))
+        }
+    }
+
+    /** A later set without a mark does not cut this one short. */
+    private fun show(new: SetMark) {
+        mark = new
+        markTimeout?.cancel()
+        markTimeout = viewModelScope.launch {
+            delay(MARK_MILLIS)
+            mark = null
+        }
     }
 
     /** The closing edit panel uncovers "Add set" under the finger. */

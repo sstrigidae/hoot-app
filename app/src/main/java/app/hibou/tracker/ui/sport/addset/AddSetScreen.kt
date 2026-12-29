@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -38,6 +40,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -130,7 +133,7 @@ fun AddSetScreen(
                 inputs.forEach { (field, input) ->
                     key(field) { SetInput(field, input, separator) }
                 }
-                TodaySets(loaded.today, onSet = { editedId = it.id }) {
+                TodaySets(loaded.today, viewModel.mark, onSet = { editedId = it.id }) {
                     setValue(exercise.type, it, locale, stringResource(R.string.seconds_value))
                 }
             }
@@ -201,6 +204,7 @@ internal fun SetInput(field: SetField, input: TextFieldState, separator: Char) {
 @Composable
 private fun TodaySets(
     sets: List<WorkoutSet>,
+    mark: SetMark?,
     onSet: (WorkoutSet) -> Unit,
     value: @Composable (WorkoutSet) -> String,
 ) {
@@ -224,16 +228,48 @@ private fun TodaySets(
                         .padding(horizontal = 20.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // The marks move under the value when they do not fit beside it.
+                    FlowRow(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            value(set),
+                            Modifier.align(Alignment.CenterVertically),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        mark?.takeIf { it.setId == set.id }?.let { Marks(it) }
+                    }
                     Text(
-                        value(set),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        timeFormat.format(Date.from(set.at)),
+                        Modifier.padding(start = 12.dp),
+                        color = colors.onSurfaceVariant,
                     )
-                    Text(timeFormat.format(Date.from(set.at)), color = colors.onSurfaceVariant)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Marks(mark: SetMark) {
+    @Composable
+    fun pill(text: String) = Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primary,
+    ) {
+        Text(
+            text,
+            Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (mark.record) pill(stringResource(R.string.record))
+        mark.milestone?.let { pill(pluralStringResource(R.plurals.days_value, it, it)) }
     }
 }
 

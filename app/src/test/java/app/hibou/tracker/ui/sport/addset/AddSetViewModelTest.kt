@@ -2,6 +2,10 @@ package app.hibou.tracker.ui.sport.addset
 
 import android.content.Context
 import android.os.Looper
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.data.db.AppDatabase
@@ -15,10 +19,10 @@ import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,9 +44,18 @@ class AddSetViewModelTest {
 
     private fun passMillis(millis: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis))
 
-    private fun saved(count: Int): List<WorkoutSet> = runBlocking {
-        passMillis(0)
-        withTimeout(5_000) { repository.sets.first { it.size >= count } }
+    private fun saved(count: Int): List<WorkoutSet> = await {
+        runBlocking { repository.sets.first() }.takeIf { it.size >= count }
+    }
+
+    /** The database answers in real time, and its caller resumes on the main looper. */
+    private fun <T : Any> await(result: () -> T?): T {
+        repeat(500) {
+            passMillis(0)
+            result()?.let { return it }
+            Thread.sleep(10)
+        }
+        throw AssertionError("Nothing within 5 s")
     }
 
     @Test
@@ -99,6 +112,53 @@ class AddSetViewModelTest {
 
         assertFalse(viewModel.justAdded)
         assertEquals(emptyList<WorkoutSet>(), saved(0))
+    }
+
+    private fun addAndWait(count: Int, reps: Int) {
+        viewModel.add(exercise, mapOf(SetField.REPS to "$reps"))
+        saved(count)
+        passMillis(500)
+    }
+
+    @Test
+    fun aRecordIsMarkedFor3Seconds() {
+        addAndWait(1, reps = 5)
+        assertNull(viewModel.mark)
+
+        viewModel.add(exercise, texts)
+        val mark = await { viewModel.mark }
+        assertEquals(SetMark(saved(2).last().id, record = true, milestone = null), mark)
+
+        passMillis(2_999)
+        assertEquals(mark, viewModel.mark)
+        passMillis(1)
+        assertNull(viewModel.mark)
+    }
+
+    @Test
+    fun theTenthTrainingDayIsMarked() {
+        runBlocking {
+            for (day in 1L..9) {
+                repository.addSet(WorkoutSet(exerciseId = "other", at = at.minus(Duration.ofDays(day)), reps = 1))
+            }
+        }
+
+        viewModel.add(exercise, texts)
+
+        val mark = await { viewModel.mark }
+        assertEquals(SetMark(saved(10).last().id, record = false, milestone = 10), mark)
+    }
+
+    @Test
+    fun leavingTheScreenRightAfterAddingKeepsTheSet() {
+        val store = ViewModelStore()
+        val factory = viewModelFactory { initializer { viewModel } }
+        ViewModelProvider.create(store, factory)[AddSetViewModel::class]
+
+        viewModel.add(exercise, texts)
+        store.clear()
+
+        assertEquals(1, saved(1).size)
     }
 
     @Test
