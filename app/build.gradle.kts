@@ -21,7 +21,7 @@ android {
         applicationId = "app.hibou.tracker"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
+        versionCode = 2
         versionName = "0.1"
     }
 
@@ -43,6 +43,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // The migration test reads the exported schemas as assets, and unit tests only see those of the app itself.
+    sourceSets.getByName("debug").assets.directories.add("$projectDir/schemas")
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -66,5 +69,6 @@ dependencies {
     ksp(libs.room.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.room.testing)
     testImplementation(libs.androidx.test.core)
 }

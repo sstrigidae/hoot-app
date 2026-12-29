@@ -5,6 +5,7 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.data.catalog.readCatalog
 import app.hibou.tracker.data.db.AppDatabase
@@ -26,4 +27,6 @@ class AppContainer(context: Context) {
     val sportRepository by lazy {
         SportRepository(database.sportDao(), readCatalog(context.assets.open("exercises.json")))
     }
+
+    val addictionRepository by lazy { AddictionRepository(database.addictionDao()) }
 }

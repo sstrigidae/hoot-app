@@ -1,0 +1,96 @@
+package app.hibou.tracker.data
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import app.hibou.tracker.data.db.AppDatabase
+import app.hibou.tracker.domain.addiction.Addiction
+import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.Relapse
+import java.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class AddictionRepositoryTest {
+    private val database = AppDatabase.open(ApplicationProvider.getApplicationContext<Context>())
+    private val repository = AddictionRepository(database.addictionDao())
+    private val start = Instant.parse("2020-01-01T08:00:00Z")
+    private val at = Instant.parse("2020-01-03T20:00:00Z")
+
+    @After
+    fun close() = database.close()
+
+    private fun count(table: String): Int =
+        database.openHelper.readableDatabase.query("SELECT COUNT(*) FROM `$table`").use {
+            it.moveToFirst()
+            it.getInt(0)
+        }
+
+    @Test
+    fun newAddictionHasTheStartingTriggers() = runBlocking {
+        val id = repository.addAddiction("Example", start)!!
+
+        assertEquals(listOf(Addiction(id, "Example", start)), repository.addictions.first())
+        val triggers = repository.triggers(id).first()
+        assertEquals(11, triggers.size)
+        assertEquals(BuiltinTrigger.entries.toList(), triggers.map { it.builtin })
+        assertTrue(triggers.all { it.name == null && !it.hidden })
+    }
+
+    @Test
+    fun takenNameIsRefused() = runBlocking {
+        val id = repository.addAddiction("Example", start)!!
+
+        assertNull(repository.addAddiction("Example", at))
+
+        assertEquals(listOf(Addiction(id, "Example", start)), repository.addictions.first())
+        assertEquals(11, count("trigger"))
+    }
+
+    @Test
+    fun secondRelapseAtTheSameTimeIsRefused() = runBlocking {
+        val id = repository.addAddiction("Example", start)!!
+        val other = repository.addAddiction("Another example", start)!!
+        val relapse = repository.addRelapse(id, at)!!
+
+        // The same second.
+        assertNull(repository.addRelapse(id, at.plusMillis(500)))
+        assertNotNull(repository.addRelapse(other, at))
+
+        assertEquals(listOf(Relapse(relapse, at, null)), repository.relapses(id).first())
+    }
+
+    @Test
+    fun deletingAnAddictionLeavesTheOthers() = runBlocking {
+        val gone = repository.addAddiction("Example", start)!!
+        val kept = repository.addAddiction("Another example", start)!!
+        for (id in listOf(gone, kept)) {
+            val relapse = repository.addRelapse(id, at)
+            val trigger = repository.triggers(id).first().first().id
+            database.openHelper.writableDatabase.run {
+                execSQL("INSERT INTO relapse_trigger VALUES ($relapse, $trigger)")
+                execSQL("INSERT INTO urge (addiction_id, at, trigger_id) VALUES ($id, ${at.epochSecond}, $trigger)")
+            }
+        }
+        val relapses = repository.relapses(kept).first()
+        val triggers = repository.triggers(kept).first()
+
+        repository.deleteAddiction(gone)
+
+        assertEquals(listOf(kept), repository.addictions.first().map { it.id })
+        assertEquals(relapses, repository.relapses(kept).first())
+        assertEquals(triggers, repository.triggers(kept).first())
+        assertEquals(1, count("relapse"))
+        assertEquals(11, count("trigger"))
+        assertEquals(1, count("relapse_trigger"))
+        assertEquals(1, count("urge"))
+    }
+}
