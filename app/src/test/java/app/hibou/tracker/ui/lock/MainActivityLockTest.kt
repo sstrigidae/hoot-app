@@ -128,7 +128,7 @@ class MainActivityLockTest {
     fun theLockReplacesTheContentAndUnlockingReturnsToTheSameScreen() {
         val controller = start()
         val activity = controller.get()
-        assertTrue(activity.window.attributes.flags and FLAG_SECURE != 0)
+        assertEquals(0, activity.window.attributes.flags and FLAG_SECURE)
         activity.assertOnlyTheLockIsShown()
 
         activity.unlock()

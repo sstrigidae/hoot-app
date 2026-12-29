@@ -1,7 +1,6 @@
 package app.hibou.tracker
 
 import android.os.Bundle
-import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -19,8 +18,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Dialogs and panels are separate windows that inherit this.
-        window.addFlags(FLAG_SECURE)
         enableEdgeToEdge()
         setContent {
             AppTheme {
