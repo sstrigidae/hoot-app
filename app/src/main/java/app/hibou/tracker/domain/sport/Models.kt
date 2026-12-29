@@ -28,6 +28,9 @@ data class Exercise(
     val isCustom get() = id.startsWith(CUSTOM_PREFIX)
 
     fun name(language: String) = if (language == "uk") nameUk else nameEn
+
+    /** The English name to show under [name]; null where it would add nothing. */
+    fun englishSubtitle(language: String) = nameEn.takeIf { language == "uk" && nameEn != nameUk }
 }
 
 data class WorkoutSet(

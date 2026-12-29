@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,12 +24,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import app.hibou.tracker.R
 
 /** The top bar of a screen with a way back. As tall as a TopAppBar, but grows with a long title. */
 @Composable
-internal fun BackBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+internal fun BackBar(
+    title: String,
+    onBack: () -> Unit,
+    subtitle: String? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -48,9 +53,11 @@ internal fun BackBar(title: String, onBack: () -> Unit, actions: @Composable Row
         }
         // The actions go under the title when a large font leaves no room for its words.
         FlowRow(Modifier.weight(1f), itemVerticalAlignment = Alignment.CenterVertically) {
-            Text(
-                title,
-                Modifier.weight(1f).widthIn(min = 170.dp).padding(start = 4.dp).semantics { heading() },
+            NameWithSubtitle(
+                AnnotatedString(title),
+                subtitle?.let(::AnnotatedString),
+                Modifier.weight(1f).widthIn(min = 170.dp).padding(start = 4.dp),
+                nameModifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
             )
             Row(verticalAlignment = Alignment.CenterVertically, content = actions)

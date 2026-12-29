@@ -50,7 +50,11 @@ fun ExerciseScreen(
     val locale = LocalConfiguration.current.locales[0]
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        BackBar(data?.exercise?.name(locale.language).orEmpty(), onBack)
+        BackBar(
+            data?.exercise?.name(locale.language).orEmpty(),
+            onBack,
+            subtitle = data?.exercise?.englishSubtitle(locale.language),
+        )
 
         val loaded = data ?: return@Column
         if (loaded.progress.isEmpty()) {

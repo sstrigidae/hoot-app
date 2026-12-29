@@ -48,13 +48,18 @@ class ExerciseCardTest {
 
     private fun nodes(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::nodes)
 
-    private fun card(sets: List<WorkoutSet>, onRemove: (String) -> Unit = {}): List<SemanticsNode> {
+    private fun card(
+        sets: List<WorkoutSet>,
+        onRemove: (String) -> Unit = {},
+        locale: Locale = Locale.UK,
+        exercise: Exercise = this.exercise,
+    ): List<SemanticsNode> {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val workout = TodayWorkout(1, 5, listOf(TodayExercise(exercise, sets)))
         activity.setContent {
             AppTheme {
                 LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp)) {
-                    workoutList(listOf(workout), Locale.UK, onExercise = {}, onSet = {}, onRemove = onRemove)
+                    workoutList(listOf(workout), locale, onExercise = {}, onSet = {}, onRemove = onRemove)
                 }
             }
         }
@@ -100,6 +105,25 @@ class ExerciseCardTest {
         val name = nodes.first { "Barbell row" in it.texts() }.boundsInRoot
 
         assertTrue(nodes.chips().all { it.boundsInRoot.top >= name.bottom })
+    }
+
+    @Test
+    fun `in Ukrainian the English name is under the name`() {
+        val nodes = card(sets(1), locale = Locale.forLanguageTag("uk"))
+        val name = nodes.first { "Ряд" in it.texts() }.boundsInRoot
+        val english = nodes.first { "Barbell row" in it.texts() }.boundsInRoot
+
+        assertTrue(english.top >= name.bottom)
+    }
+
+    @Test
+    fun `an English screen and an exercise with one name have no second line`() {
+        assertTrue(card(sets(1)).none { "Ряд" in it.texts() })
+
+        val own = exercise.copy(nameUk = "Моя вправа", nameEn = "Моя вправа")
+        val nodes = card(sets(1), locale = Locale.forLanguageTag("uk"), exercise = own)
+
+        assertEquals(1, nodes.count { "Моя вправа" in it.texts() })
     }
 
     @Test

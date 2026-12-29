@@ -161,7 +161,8 @@ class MainActivityTest {
         waitFor("Видалити")
         waitFor("123")
         waitFor("Підтягування")
-        assertFalse("Pull-up" in texts())
+        // In Ukrainian the English name stays, under the Ukrainian one.
+        waitFor("Pull-up")
     }
 
     @Test

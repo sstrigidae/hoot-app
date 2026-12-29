@@ -7,7 +7,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.ExerciseType
+import app.hibou.tracker.ui.common.NameWithSubtitle
 import app.hibou.tracker.ui.theme.LocalExtraColors
 
 private val markSize = 46.dp
@@ -113,12 +113,7 @@ internal fun ExerciseRow(
             // The value and the bars go under the name when a large font leaves no room beside it.
             val nameWidth = 150.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
             FlowRow(Modifier.weight(1f), itemVerticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).widthIn(min = nameWidth).padding(end = 8.dp)) {
-                    Text(name)
-                    if (otherName != null) {
-                        Text(otherName, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
+                NameWithSubtitle(name, otherName, Modifier.weight(1f).widthIn(min = nameWidth).padding(end = 8.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,

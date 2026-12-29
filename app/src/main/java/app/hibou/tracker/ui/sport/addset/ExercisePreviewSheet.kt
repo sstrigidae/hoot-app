@@ -36,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +46,7 @@ import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.zonesByLevel
 import app.hibou.tracker.ui.common.AppSheet
+import app.hibou.tracker.ui.common.NameWithSubtitle
 import app.hibou.tracker.ui.sport.BodyFigures
 import app.hibou.tracker.ui.sport.figure.ExerciseFigure
 import app.hibou.tracker.ui.sport.figure.Figures
@@ -109,9 +111,10 @@ fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Un
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.widthIn(min = 210.dp).weight(1f)) {
-                    Text(
-                        exercise.name(language),
-                        Modifier.semantics { heading() },
+                    NameWithSubtitle(
+                        AnnotatedString(exercise.name(language)),
+                        exercise.englishSubtitle(language)?.let(::AnnotatedString),
+                        nameModifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold,
                     )

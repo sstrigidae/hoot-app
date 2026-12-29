@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.hibou.tracker.R
@@ -36,6 +37,7 @@ import app.hibou.tracker.ui.common.AppSheet
 import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.MomentPicker
 import app.hibou.tracker.ui.common.MomentRow
+import app.hibou.tracker.ui.common.NameWithSubtitle
 import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.SnackbarMotion
 import app.hibou.tracker.ui.common.UndoSnackbar
@@ -169,7 +171,8 @@ fun UndoDelete(viewModel: EditSetViewModel, modifier: Modifier = Modifier, offer
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RemoveExerciseSheet(
-    name: String,
+    exercise: Exercise,
+    language: String,
     sets: List<WorkoutSet>,
     viewModel: EditSetViewModel,
     onClose: () -> Unit,
@@ -177,7 +180,12 @@ fun RemoveExerciseSheet(
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val close = rememberSheetClose(sheet)
     AppSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = LocalExtraColors.current.sheet) {
-        Text(name, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium)
+        NameWithSubtitle(
+            AnnotatedString(exercise.name(language)),
+            exercise.englishSubtitle(language)?.let(::AnnotatedString),
+            Modifier.padding(horizontal = 20.dp),
+            style = MaterialTheme.typography.titleMedium,
+        )
         PrimaryButton(
             onClick = {
                 // Deleted once the panel is gone: without its sets it would vanish at once.

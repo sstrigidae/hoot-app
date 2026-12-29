@@ -119,7 +119,11 @@ fun AddSetScreen(
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        BackBar(data?.exercise?.name(locale.language).orEmpty(), onBack) {
+        BackBar(
+            data?.exercise?.name(locale.language).orEmpty(),
+            onBack,
+            subtitle = data?.exercise?.englishSubtitle(locale.language),
+        ) {
             data?.let {
                 IconButton(
                     onClick = {

@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -73,6 +74,7 @@ import app.hibou.tracker.domain.sport.DEFAULT_PERIOD
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.PERIODS
 import app.hibou.tracker.domain.sport.WorkoutSet
+import app.hibou.tracker.ui.common.NameWithSubtitle
 import app.hibou.tracker.ui.common.OwlTitle
 import app.hibou.tracker.ui.common.groupShape
 import app.hibou.tracker.ui.common.rememberPress
@@ -167,7 +169,7 @@ fun RemovedExercise(
     val groups = workouts.flatMap { it.exercises }.filter { it.exercise.id == exerciseId }
     groups.firstOrNull()?.let { group ->
         val language = LocalConfiguration.current.locales[0].language
-        RemoveExerciseSheet(group.exercise.name(language), groups.flatMap { it.sets }, viewModel, onClose)
+        RemoveExerciseSheet(group.exercise, language, groups.flatMap { it.sets }, viewModel, onClose)
     }
 }
 
@@ -355,7 +357,10 @@ private fun ExerciseRow(
                 .padding(start = 8.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            Text(group.exercise.name(locale.language))
+            NameWithSubtitle(
+                AnnotatedString(group.exercise.name(locale.language)),
+                group.exercise.englishSubtitle(locale.language)?.let(::AnnotatedString),
+            )
         }
     }
 
