@@ -1,6 +1,5 @@
 package app.hibou.tracker.ui.sport.today
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,7 +30,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,6 +60,7 @@ import app.hibou.tracker.domain.sport.WorkoutSet
 import app.hibou.tracker.ui.sport.BodyMap
 import app.hibou.tracker.ui.sport.addset.EditSetSheet
 import app.hibou.tracker.ui.sport.addset.EditSetViewModel
+import app.hibou.tracker.ui.sport.addset.ForgetUndoOnLeave
 import app.hibou.tracker.ui.sport.addset.UndoDelete
 import app.hibou.tracker.ui.sport.setValue
 import java.util.Locale
@@ -82,13 +82,7 @@ fun TodayScreen(
         viewModel.refresh()
         onPauseOrDispose {}
     }
-    // Every way off this screen ends the undo; a rotation does not.
-    val activity = LocalActivity.current
-    DisposableEffect(editViewModel) {
-        onDispose {
-            if (activity?.isChangingConfigurations != true) editViewModel.forget()
-        }
-    }
+    ForgetUndoOnLeave(editViewModel)
 
     Column(Modifier.fillMaxSize()) {
         val minutes = data?.takeIf { it.workouts.isNotEmpty() }?.minutes
@@ -127,9 +121,20 @@ fun TodayScreen(
         }
     }
 
-    data?.workouts?.flatMap { it.exercises }?.forEach { group ->
+    EditedSet(data?.workouts.orEmpty(), editedId, editViewModel, onClose = { editedId = null })
+}
+
+/** The edit panel for the set with [editedId], while it is among the [workouts]. */
+@Composable
+fun EditedSet(
+    workouts: List<TodayWorkout>,
+    editedId: Long?,
+    viewModel: EditSetViewModel,
+    onClose: () -> Unit,
+) {
+    workouts.flatMap { it.exercises }.forEach { group ->
         group.sets.find { it.id == editedId }?.let { set ->
-            EditSetSheet(group.exercise, set, editViewModel, onClose = { editedId = null })
+            EditSetSheet(group.exercise, set, viewModel, onClose)
         }
     }
 }
@@ -163,29 +168,39 @@ private fun TodayList(
                 )
             }
         }
-        today.workouts.forEach { workout ->
-            if (today.workouts.size > 1) {
-                item {
-                    val duration = stringResource(R.string.minutes_value, workout.minutes)
-                    Text(
-                        stringResource(R.string.workout_row, workout.number, duration),
-                        Modifier
-                            .padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)
-                            .semantics { heading() },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            items(workout.exercises.size) { index ->
-                ExerciseRow(
-                    workout.exercises[index],
-                    locale,
-                    first = index == 0,
-                    last = index == workout.exercises.lastIndex,
-                    onExercise,
-                    onSet,
+        workoutList(today.workouts, locale, onExercise, onSet)
+    }
+}
+
+/** The sets of one day by workout and exercise. A null [onExercise] leaves the names inactive. */
+fun LazyListScope.workoutList(
+    workouts: List<TodayWorkout>,
+    locale: Locale,
+    onExercise: ((String) -> Unit)?,
+    onSet: (WorkoutSet) -> Unit,
+) {
+    workouts.forEach { workout ->
+        if (workouts.size > 1) {
+            item {
+                val duration = stringResource(R.string.minutes_value, workout.minutes)
+                Text(
+                    stringResource(R.string.workout_row, workout.number, duration),
+                    Modifier
+                        .padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)
+                        .semantics { heading() },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        items(workout.exercises.size) { index ->
+            ExerciseRow(
+                workout.exercises[index],
+                locale,
+                first = index == 0,
+                last = index == workout.exercises.lastIndex,
+                onExercise,
+                onSet,
+            )
         }
     }
 }
@@ -246,7 +261,7 @@ private fun ExerciseRow(
     locale: Locale,
     first: Boolean,
     last: Boolean,
-    onExercise: (String) -> Unit,
+    onExercise: ((String) -> Unit)?,
     onSet: (WorkoutSet) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -271,7 +286,13 @@ private fun ExerciseRow(
                     .weight(1f)
                     .widthIn(min = 128.dp)
                     .heightIn(min = 48.dp)
-                    .clickable(role = Role.Button) { onExercise(group.exercise.id) },
+                    .then(
+                        if (onExercise == null) {
+                            Modifier
+                        } else {
+                            Modifier.clickable(role = Role.Button) { onExercise(group.exercise.id) }
+                        },
+                    ),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(group.exercise.name(locale.language))

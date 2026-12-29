@@ -1,5 +1,6 @@
 package app.hibou.tracker.ui.sport.addset
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +91,17 @@ fun EditSetSheet(
                 .heightIn(min = 48.dp),
         ) {
             Text(stringResource(R.string.delete))
+        }
+    }
+}
+
+/** Every way off the screen ends the undo; a rotation does not. */
+@Composable
+fun ForgetUndoOnLeave(viewModel: EditSetViewModel) {
+    val activity = LocalActivity.current
+    DisposableEffect(viewModel) {
+        onDispose {
+            if (activity?.isChangingConfigurations != true) viewModel.forget()
         }
     }
 }

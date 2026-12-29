@@ -65,6 +65,9 @@ import app.hibou.tracker.ui.settings.SettingsScreen
 import app.hibou.tracker.ui.sport.addset.AddSetScreen
 import app.hibou.tracker.ui.sport.addset.EXERCISE_ID
 import app.hibou.tracker.ui.sport.addset.ExercisePickerScreen
+import app.hibou.tracker.ui.sport.calendar.CalendarScreen
+import app.hibou.tracker.ui.sport.calendar.DAY_DATE
+import app.hibou.tracker.ui.sport.calendar.DayScreen
 import app.hibou.tracker.ui.sport.charts.ChartsScreen
 import app.hibou.tracker.ui.sport.exercise.EXERCISE_NAME
 import app.hibou.tracker.ui.sport.exercise.ExerciseEditorScreen
@@ -82,6 +85,8 @@ internal enum class Tab(
 
 private const val SETTINGS = "settings"
 private const val PICKER = "picker"
+private const val CALENDAR = "calendar"
+private const val DAY = "day/{$DAY_DATE}"
 private const val CHARTS = "charts"
 private const val CHARTS_PICKER = "charts/picker"
 private const val ADD_SET = "set/{$EXERCISE_ID}"
@@ -124,6 +129,7 @@ fun AppNav() {
                         bottomBar = with(LocalDensity.current) { barHeight.toDp() },
                         onExercise = openSet,
                         actions = {
+                            CalendarButton { navController.navigate(CALENDAR) { launchSingleTop = true } }
                             ChartsButton { navController.navigate(CHARTS) { launchSingleTop = true } }
                             SettingsButton(openSettings)
                         },
@@ -146,6 +152,15 @@ fun AppNav() {
                 }
                 picker(PICKER, openSet)
                 picker(CHARTS_PICKER, openProgress)
+                screen(CALENDAR) {
+                    CalendarScreen(
+                        onBack = { navController.popBackStack(CALENDAR, inclusive = true) },
+                        onDay = { date -> navController.navigate("day/$date") { launchSingleTop = true } },
+                    )
+                }
+                screen(DAY) {
+                    DayScreen(onBack = { navController.popBackStack(DAY, inclusive = true) })
+                }
                 screen(CHARTS) {
                     ChartsScreen(
                         onBack = { navController.popBackStack(CHARTS, inclusive = true) },
@@ -294,6 +309,13 @@ private fun EmptyScreen(@StringRes title: Int, actions: @Composable () -> Unit) 
             },
             actions = { actions() },
         )
+    }
+}
+
+@Composable
+private fun CalendarButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(painterResource(R.drawable.ic_calendar), stringResource(R.string.calendar))
     }
 }
 

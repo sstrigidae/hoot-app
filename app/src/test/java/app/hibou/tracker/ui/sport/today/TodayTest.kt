@@ -4,6 +4,7 @@ import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.WorkoutSet
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -61,5 +62,16 @@ class TodayTest {
 
         assertFalse(today.hasAnySets)
         assertTrue(today.workouts.isEmpty())
+    }
+
+    @Test
+    fun aPastDayHasOnlyItsOwnSetsUpToFourInTheMorning() {
+        val night = set("a", "03T03:30:00")
+        val sets = listOf(set("b", "02T03:30:00"), night, set("b", "03T04:00:00"))
+
+        val workout = dayWorkouts(exercises, sets, LocalDate.of(2020, 1, 2), ZoneOffset.UTC).single()
+
+        assertEquals(listOf(night), workout.exercises.single().sets)
+        assertEquals(3, workout.minutes)
     }
 }

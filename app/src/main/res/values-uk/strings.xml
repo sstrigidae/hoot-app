@@ -90,6 +90,11 @@
     <string name="sets_per_week">Підходи на тиждень</string>
     <string name="progress_by_exercise">Прогрес по вправі</string>
     <string name="charts_empty">Потрібен хоча б один підхід на цю зону</string>
+    <string name="calendar">Календар</string>
+    <string name="previous_month">Попередній місяць</string>
+    <string name="next_month">Наступний місяць</string>
+    <string name="calendar_empty">Тут з\'являться дні тренувань</string>
+    <string name="date_with_duration">%1$s · %2$s</string>
     <plurals name="delete_sets">
         <item quantity="one">Зникне %1$d підхід з історії, графіків, карти й рекордів. Повернути не можна.</item>
         <item quantity="few">Зникнуть %1$d підходи з історії, графіків, карти й рекордів. Повернути не можна.</item>

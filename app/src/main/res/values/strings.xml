@@ -90,6 +90,11 @@
     <string name="sets_per_week">Sets per week</string>
     <string name="progress_by_exercise">Exercise progress</string>
     <string name="charts_empty">At least one set for this zone is needed</string>
+    <string name="calendar">Calendar</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="calendar_empty">Training days will appear here</string>
+    <string name="date_with_duration">%1$s · %2$s</string>
     <plurals name="delete_sets">
         <item quantity="one">%1$d set will disappear from the history, charts, map and records. This cannot be undone.</item>
         <item quantity="other">%1$d sets will disappear from the history, charts, map and records. This cannot be undone.</item>
