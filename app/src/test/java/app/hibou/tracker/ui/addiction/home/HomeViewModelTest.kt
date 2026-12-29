@@ -8,6 +8,8 @@ import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.domain.addiction.Relapse
 import app.hibou.tracker.domain.addiction.RelapseTimeError
+import app.hibou.tracker.domain.addiction.Urge
+import app.hibou.tracker.domain.addiction.UrgeOutcome
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -164,5 +166,77 @@ class HomeViewModelTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(40))
 
         waitFor { it.current?.stats?.currentStreak == Duration.ofMinutes(1) }
+    }
+
+    private fun urge(id: Long) = runBlocking { repository.urge(id).first() }
+
+    private fun startUrge(): OpenUrge {
+        viewModel.home.launchIn(scope)
+        waitFor { it.current != null }
+        viewModel.startUrge()
+        await { viewModel.openUrge != null }
+        return viewModel.openUrge!!
+    }
+
+    @Test
+    fun aTapSavesOneUrgeWithTheCurrentTime() {
+        val id = add("First")
+        val open = startUrge()
+
+        viewModel.startUrge()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(Urge(open.urgeId, id, now, triggerId = null, outcome = null), urge(open.urgeId))
+        assertNull(urge(open.urgeId + 1))
+    }
+
+    @Test
+    fun aDiscardedUrgeCanBeBroughtBackWithItsTimeAndTrigger() {
+        val id = add("First")
+        val open = startUrge()
+        viewModel.urgeOpened()
+        val trigger = runBlocking { repository.triggers(id).first().first().id }
+        runBlocking { repository.setUrgeTrigger(open.urgeId, trigger) }
+        val saved = urge(open.urgeId)
+
+        viewModel.discardUrge(open.urgeId)
+        await { viewModel.discarded != null }
+        assertNull(urge(open.urgeId))
+
+        now += Duration.ofSeconds(3)
+        viewModel.restoreUrge()
+        await { viewModel.openUrge != null }
+
+        assertEquals(open, viewModel.openUrge)
+        assertEquals(saved, urge(open.urgeId))
+        assertNull(viewModel.discarded)
+    }
+
+    @Test
+    fun theUndoEndsAfterFiveSeconds() {
+        add("First")
+        val open = startUrge()
+        viewModel.discardUrge(open.urgeId)
+        await { viewModel.discarded != null }
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5))
+
+        assertNull(viewModel.discarded)
+        assertNull(urge(open.urgeId))
+    }
+
+    @Test
+    fun anAnsweredUrgeIsNotDiscarded() {
+        add("First")
+        val open = startUrge()
+        runBlocking { repository.resistUrge(open.urgeId) }
+
+        viewModel.discardUrge(open.urgeId)
+        shadowOf(Looper.getMainLooper()).idle()
+        Thread.sleep(100)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertNull(viewModel.discarded)
+        assertEquals(UrgeOutcome.RESISTED, urge(open.urgeId)?.outcome)
     }
 }

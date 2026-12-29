@@ -24,12 +24,16 @@ import kotlinx.coroutines.launch
 const val ADDICTION_ID = "addictionId"
 const val RELAPSE_ID = "relapseId"
 
-/** [relapse] is null if it is not there any more. [triggers] are the ones to offer. */
+/**
+ * [relapse] is null if it is not there any more. [triggers] are the ones to offer, [marked] the ids of the
+ * ones the relapse has already.
+ */
 data class RelapseForm(
     val relapse: Relapse?,
     val startAt: Instant,
     val times: List<Instant>,
     val triggers: List<Trigger>,
+    val marked: Set<Long>,
 )
 
 /** The optional details of a relapse that is already saved. */
@@ -44,13 +48,15 @@ class RelapseViewModel(
         repository.addictions,
         repository.relapses(addictionId),
         repository.triggers(addictionId),
-    ) { addictions, relapses, triggers ->
+        repository.relapseTriggers(relapseId),
+    ) { addictions, relapses, triggers, marked ->
         val addiction = addictions.find { it.id == addictionId }
         RelapseForm(
             relapse = relapses.find { it.id == relapseId },
             startAt = addiction?.startAt ?: Instant.EPOCH,
             times = relapses.map { it.at },
             triggers = triggers.filterNot { it.hidden },
+            marked = marked,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

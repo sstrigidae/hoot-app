@@ -1,17 +1,20 @@
 package app.hibou.tracker.ui.addiction.home
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -23,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -33,9 +35,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +69,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.Stats
-import app.hibou.tracker.ui.addiction.relapse.relapseTimeErrorText
+import app.hibou.tracker.ui.addiction.relapse.RelapseQuestion
+import app.hibou.tracker.ui.addiction.relapse.RelapseRefused
+import app.hibou.tracker.ui.common.UndoSnackbar
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.time.Duration
 
@@ -78,6 +82,7 @@ fun HomeScreen(
     bottomBar: Dp,
     onAdd: () -> Unit,
     onRelapse: (addictionId: Long, relapseId: Long) -> Unit,
+    onUrge: (addictionId: Long, urgeId: Long) -> Unit,
     actions: @Composable () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
@@ -91,6 +96,20 @@ fun HomeScreen(
         viewModel.recorded?.let {
             onRelapse(it.addictionId, it.relapseId)
             viewModel.recordedShown()
+        }
+    }
+
+    LaunchedEffect(viewModel.openUrge) {
+        viewModel.openUrge?.let {
+            onUrge(it.addictionId, it.urgeId)
+            viewModel.urgeOpened()
+        }
+    }
+    // Every way off the screen ends the undo; a rotation does not.
+    val activity = LocalActivity.current
+    DisposableEffect(viewModel) {
+        onDispose {
+            if (activity?.isChangingConfigurations != true) viewModel.forgetUrge()
         }
     }
 
@@ -114,31 +133,16 @@ fun HomeScreen(
         when {
             home == null -> Unit
             current == null -> NoAddictions(bottomBar, onAdd)
-            else -> Counter(current.stats, bottomBar, viewModel::askRelapse)
+            else -> Counter(current.stats, bottomBar, viewModel::askRelapse, viewModel::startUrge) {
+                if (viewModel.discarded != null) {
+                    UndoSnackbar(R.string.urge_not_recorded, viewModel::restoreUrge)
+                }
+            }
         }
     }
 
-    if (viewModel.asking != null) {
-        AlertDialog(
-            onDismissRequest = viewModel::cancelRelapse,
-            title = { Text(stringResource(R.string.record_relapse_question)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::confirmRelapse) { Text(stringResource(R.string.record_relapse)) }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::cancelRelapse) { Text(stringResource(R.string.cancel)) }
-            },
-        )
-    }
-    viewModel.error?.let {
-        AlertDialog(
-            onDismissRequest = viewModel::errorShown,
-            text = { Text(relapseTimeErrorText(it)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::errorShown) { Text(stringResource(android.R.string.ok)) }
-            },
-        )
-    }
+    if (viewModel.asking != null) RelapseQuestion(viewModel::confirmRelapse, viewModel::cancelRelapse)
+    viewModel.error?.let { RelapseRefused(it, viewModel::errorShown) }
 }
 
 @Composable
@@ -211,7 +215,14 @@ private fun NoAddictions(bottomBar: Dp, onAdd: () -> Unit) {
 }
 
 @Composable
-private fun Counter(stats: Stats, bottomBar: Dp, onRelapse: () -> Unit) {
+private fun Counter(
+    stats: Stats,
+    bottomBar: Dp,
+    onRelapse: () -> Unit,
+    onUrge: () -> Unit,
+    /** Shown over the list, just above the buttons. */
+    message: @Composable () -> Unit,
+) {
     val locale = LocalConfiguration.current.locales[0]
     val noValue = "–"
     val average = stats.averagePeriod30Days
@@ -221,49 +232,68 @@ private fun Counter(stats: Stats, bottomBar: Dp, onRelapse: () -> Unit) {
         if (duration == null) noValue else stringResource(R.string.days_short, decimalDays(duration, locale))
 
     Column(Modifier.fillMaxSize().padding(bottom = bottomBar)) {
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            StreakCard(stats)
-            StatRow(
-                stringResource(R.string.total_clean),
-                stringResource(R.string.days_short, stats.cleanDays.toString()),
-                first = true,
-            )
-            StatRow(
-                stringResource(R.string.relapses_7_days),
-                stats.relapses7Days.last.toString(),
-                before = stats.relapses7Days.before.toString(),
-            )
-            StatRow(
-                stringResource(R.string.relapses_30_days),
-                stats.relapses30Days.last.toString(),
-                before = stats.relapses30Days.before.toString(),
-            )
-            StatRow(
-                stringResource(R.string.average_period_30_days),
-                days(average.last),
-                before = average.before?.let { decimalDays(it, locale) } ?: noValue,
-                last = true,
-            )
+        Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                StreakCard(stats)
+                StatRow(
+                    stringResource(R.string.total_clean),
+                    stringResource(R.string.days_short, stats.cleanDays.toString()),
+                    first = true,
+                )
+                StatRow(
+                    stringResource(R.string.relapses_7_days),
+                    stats.relapses7Days.last.toString(),
+                    before = stats.relapses7Days.before.toString(),
+                )
+                StatRow(
+                    stringResource(R.string.relapses_30_days),
+                    stats.relapses30Days.last.toString(),
+                    before = stats.relapses30Days.before.toString(),
+                )
+                StatRow(
+                    stringResource(R.string.average_period_30_days),
+                    days(average.last),
+                    before = average.before?.let { decimalDays(it, locale) } ?: noValue,
+                    last = true,
+                )
+            }
+            message()
         }
-        Button(
-            onClick = onRelapse,
+        Row(
             modifier = Modifier
-                .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)
-                .heightIn(min = 76.dp),
-            shape = RoundedCornerShape(38.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ),
+                .height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.relapse), fontSize = 18.sp, textAlign = TextAlign.Center)
+            Button(
+                onClick = onRelapse,
+                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 76.dp),
+                shape = RoundedCornerShape(38.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+            ) {
+                Text(stringResource(R.string.relapse), fontSize = 18.sp, textAlign = TextAlign.Center)
+            }
+            Button(
+                onClick = onUrge,
+                modifier = Modifier.weight(1.6f).fillMaxHeight().heightIn(min = 76.dp),
+                shape = RoundedCornerShape(28.dp),
+            ) {
+                Text(
+                    stringResource(R.string.urge),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

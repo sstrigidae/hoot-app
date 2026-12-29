@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -24,9 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,6 +29,7 @@ import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.WorkoutSet
 import app.hibou.tracker.domain.sport.typedSet
+import app.hibou.tracker.ui.common.UndoSnackbar
 import java.text.DecimalFormatSymbols
 
 /** A panel that changes or deletes one saved set. */
@@ -110,20 +106,5 @@ fun ForgetUndoOnLeave(viewModel: EditSetViewModel) {
 @Composable
 fun UndoDelete(viewModel: EditSetViewModel, modifier: Modifier = Modifier) {
     if (viewModel.deleted == null) return
-    val colors = MaterialTheme.colorScheme
-    Snackbar(
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-        action = {
-            TextButton(
-                onClick = viewModel::undo,
-                colors = ButtonDefaults.textButtonColors(contentColor = colors.secondaryContainer),
-            ) {
-                Text(stringResource(R.string.undo))
-            }
-        },
-        containerColor = colors.onSurface,
-        contentColor = colors.surfaceContainer,
-    ) {
-        Text(stringResource(R.string.set_deleted))
-    }
+    UndoSnackbar(R.string.set_deleted, viewModel::undo, modifier)
 }

@@ -3,9 +3,12 @@ package app.hibou.tracker.data
 import app.hibou.tracker.data.db.AddictionDao
 import app.hibou.tracker.data.db.AddictionEntity
 import app.hibou.tracker.data.db.RelapseEntity
+import app.hibou.tracker.data.db.UrgeEntity
 import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.domain.addiction.Relapse
 import app.hibou.tracker.domain.addiction.Trigger
+import app.hibou.tracker.domain.addiction.Urge
+import app.hibou.tracker.domain.addiction.UrgeOutcome
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -35,5 +38,30 @@ class AddictionRepository(private val dao: AddictionDao) {
     suspend fun updateRelapse(id: Long, at: Instant, note: String?, triggerIds: Set<Long>) =
         dao.updateRelapseWithTriggers(id, at, note, triggerIds)
 
+    fun relapseTriggers(relapseId: Long): Flow<Set<Long>> = dao.relapseTriggers(relapseId).map { it.toSet() }
+
+    suspend fun addUrge(addictionId: Long, at: Instant): Long =
+        dao.insertUrge(UrgeEntity(0, addictionId, at, triggerId = null, outcome = null))
+
+    fun urge(id: Long): Flow<Urge?> = dao.urge(id).map { it?.toUrge() }
+
+    suspend fun setUrgeTrigger(id: Long, triggerId: Long?) = dao.setUrgeTrigger(id, triggerId)
+
+    suspend fun resistUrge(id: Long) = dao.answerUrge(id, UrgeOutcome.RESISTED)
+
+    /** Returns null and changes nothing if the urge is answered, or there is a relapse at that second. */
+    suspend fun addRelapseOfUrge(urgeId: Long, at: Instant): Long? =
+        dao.insertRelapseOfUrge(urgeId, at).takeIf { it != -1L }
+
+    /** For an urge recorded by mistake. Returns null and keeps it if it has an answer. */
+    suspend fun discardUrge(id: Long): Urge? = dao.deleteUnansweredUrge(id)?.toUrge()
+
+    /** With its old id and time, so it is the same urge again. */
+    suspend fun restoreUrge(urge: Urge) {
+        dao.insertUrge(UrgeEntity(urge.id, urge.addictionId, urge.at, urge.triggerId, urge.outcome))
+    }
+
     suspend fun deleteAddiction(id: Long) = dao.deleteAddiction(id)
+
+    private fun UrgeEntity.toUrge() = Urge(id, addictionId, at, triggerId, outcome)
 }

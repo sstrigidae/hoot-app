@@ -86,6 +86,14 @@ class RelapseViewModelTest {
     }
 
     @Test
+    fun theTriggersTheRelapseHasAlreadyAreMarked() {
+        val trigger = runBlocking { repository.triggers(addiction).first().first().id }
+        runBlocking { repository.updateRelapse(relapse, at, null, setOf(trigger)) }
+
+        assertEquals(setOf(trigger), load().marked)
+    }
+
+    @Test
     fun theDetailsAreSavedOnceAndTheTimeStaysUnlessChanged() {
         val triggers = load().triggers.take(2).map { it.id }.toSet()
 

@@ -154,4 +154,8 @@
     <string name="relapse_note">Your own text</string>
     <string name="relapse_time">Relapse time</string>
     <string name="must_be_after">Must be after %1$s</string>
+    <string name="urge">I feel an urge</string>
+    <string name="urge_hint">Do a set</string>
+    <string name="urge_resisted">Got through it</string>
+    <string name="urge_not_recorded">Urge not recorded</string>
 </resources>

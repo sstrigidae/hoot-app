@@ -16,3 +16,6 @@ data class Addiction(val id: Long, val name: String, val startAt: Instant)
 data class Trigger(val id: Long, val builtin: BuiltinTrigger?, val name: String?, val hidden: Boolean)
 
 data class Relapse(val id: Long, val at: Instant, val note: String?)
+
+/** A null [outcome] means it got no answer: it is still going, or the app was closed. */
+data class Urge(val id: Long, val addictionId: Long, val at: Instant, val triggerId: Long?, val outcome: UrgeOutcome?)

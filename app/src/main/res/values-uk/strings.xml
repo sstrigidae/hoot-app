@@ -160,4 +160,8 @@
     <string name="relapse_note">Свій текст</string>
     <string name="relapse_time">Час зриву</string>
     <string name="must_be_after">Має бути після %1$s</string>
+    <string name="urge">Відчув потяг</string>
+    <string name="urge_hint">Зроби підхід</string>
+    <string name="urge_resisted">Пережив</string>
+    <string name="urge_not_recorded">Потяг не записано</string>
 </resources>

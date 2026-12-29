@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -42,7 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.RelapseTimeError
-import app.hibou.tracker.ui.addiction.triggerName
+import app.hibou.tracker.ui.addiction.triggerLabel
 import app.hibou.tracker.ui.common.MomentPicker
 import app.hibou.tracker.ui.common.MomentRow
 import app.hibou.tracker.ui.common.momentText
@@ -57,6 +58,25 @@ internal fun relapseTimeErrorText(error: RelapseTimeError): String = when (error
         stringResource(R.string.must_be_after, shortMomentText(LocalContext.current, error.periodStart))
 }
 
+@Composable
+internal fun RelapseQuestion(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.record_relapse_question)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.record_relapse)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+internal fun RelapseRefused(error: RelapseTimeError, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(relapseTimeErrorText(error)) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) } },
+    )
+}
+
 /** The picker drops the seconds, so confirming it unchanged must not move the time. */
 internal fun isSameMinute(picked: Instant, shown: Instant) = picked == shown.truncatedTo(ChronoUnit.MINUTES)
 
@@ -67,7 +87,8 @@ fun RelapseScreen(
     viewModel: RelapseViewModel = viewModel(factory = RelapseViewModel.Factory),
 ) {
     val form by viewModel.form.collectAsStateWithLifecycle()
-    var selected by rememberSaveable { mutableStateOf(emptySet<Long>()) }
+    /** Null while the choice is not changed. */
+    var chosen by rememberSaveable { mutableStateOf<Set<Long>?>(null) }
     var note by rememberSaveable { mutableStateOf("") }
     /** Null while the time is not changed. */
     var time by rememberSaveable { mutableStateOf<Instant?>(null) }
@@ -77,6 +98,7 @@ fun RelapseScreen(
     LaunchedEffect(viewModel.saved, missing) { if (viewModel.saved || missing) onBack() }
     val relapse = form?.relapse ?: return
     val error = viewModel.timeError(time)
+    val selected = chosen ?: form?.marked.orEmpty()
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(
@@ -108,9 +130,9 @@ fun RelapseScreen(
                         selected = on,
                         onClick = {
                             focusManager.clearFocus()
-                            selected = if (on) selected - trigger.id else selected + trigger.id
+                            chosen = if (on) selected - trigger.id else selected + trigger.id
                         },
-                        label = { Text(trigger.name ?: stringResource(triggerName(trigger.builtin!!))) },
+                        label = { Text(triggerLabel(trigger)) },
                     )
                 }
             }

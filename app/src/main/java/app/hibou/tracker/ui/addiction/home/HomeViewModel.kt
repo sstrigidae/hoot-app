@@ -14,11 +14,13 @@ import app.hibou.tracker.data.settings.SettingsStore
 import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.domain.addiction.RelapseTimeError
 import app.hibou.tracker.domain.addiction.Stats
+import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.domain.addiction.relapseTimeError
 import app.hibou.tracker.domain.addiction.stats
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,6 +39,10 @@ data class Home(val addictions: List<Addiction>, val current: Current?)
 data class Current(val addiction: Addiction, val stats: Stats)
 
 data class RecordedRelapse(val addictionId: Long, val relapseId: Long)
+
+data class OpenUrge(val addictionId: Long, val urgeId: Long)
+
+private const val UNDO_MILLIS = 5_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
@@ -67,8 +73,63 @@ class HomeViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** The clock can move on while the screen is away, with no change in the database. */
-    fun refresh() = refreshes.update { it + 1 }
+    /** The screen is in front again. The clock can move on while it is away, with no change in the database. */
+    fun refresh() {
+        startingUrge = false
+        refreshes.update { it + 1 }
+    }
+
+    /** An urge whose timer the screen has to open. */
+    var openUrge by mutableStateOf<OpenUrge?>(null)
+        private set
+
+    /** The urge that was taken back and can still be brought back. */
+    var discarded by mutableStateOf<Urge?>(null)
+        private set
+
+    private var startingUrge = false
+    private var undoTimeout: Job? = null
+
+    /** Saves the urge at once. Does nothing until the screen is back, so a double tap saves one. */
+    fun startUrge() {
+        val addiction = home.value?.current?.addiction ?: return
+        if (startingUrge) return
+        startingUrge = true
+        forgetUrge()
+        val at = now()
+        viewModelScope.launch { openUrge = OpenUrge(addiction.id, repository.addUrge(addiction.id, at)) }
+    }
+
+    fun urgeOpened() {
+        openUrge = null
+    }
+
+    /** "Back" on the timer: the urge was recorded by mistake. */
+    fun discardUrge(urgeId: Long) {
+        viewModelScope.launch {
+            val urge = repository.discardUrge(urgeId) ?: return@launch
+            discarded = urge
+            undoTimeout?.cancel()
+            undoTimeout = viewModelScope.launch {
+                delay(UNDO_MILLIS)
+                discarded = null
+            }
+        }
+    }
+
+    fun restoreUrge() {
+        val urge = discarded ?: return
+        forgetUrge()
+        viewModelScope.launch {
+            repository.restoreUrge(urge)
+            openUrge = OpenUrge(urge.addictionId, urge.id)
+        }
+    }
+
+    fun forgetUrge() {
+        discarded = null
+        undoTimeout?.cancel()
+    }
 
     /** The addiction the confirmation asks about, null while there is no question. */
     var asking by mutableStateOf<Addiction?>(null)

@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +51,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -59,9 +62,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import app.hibou.tracker.R
 import app.hibou.tracker.ui.addiction.home.AddAddictionScreen
 import app.hibou.tracker.ui.addiction.home.HomeScreen
+import app.hibou.tracker.ui.addiction.home.HomeViewModel
 import app.hibou.tracker.ui.addiction.relapse.ADDICTION_ID
 import app.hibou.tracker.ui.addiction.relapse.RELAPSE_ID
 import app.hibou.tracker.ui.addiction.relapse.RelapseScreen
+import app.hibou.tracker.ui.addiction.urge.URGE_ID
+import app.hibou.tracker.ui.addiction.urge.UrgeScreen
 import app.hibou.tracker.ui.settings.CustomExercisesScreen
 import app.hibou.tracker.ui.settings.DataScreen
 import app.hibou.tracker.ui.settings.DeleteExerciseScreen
@@ -90,6 +96,7 @@ internal enum class Tab(
 private const val SETTINGS = "settings"
 private const val NEW_ADDICTION = "addiction/new"
 private const val RELAPSE = "addiction/{$ADDICTION_ID}/relapse/{$RELAPSE_ID}"
+private const val URGE = "addiction/{$ADDICTION_ID}/urge/{$URGE_ID}"
 private const val PICKER = "picker"
 private const val CALENDAR = "calendar"
 private const val DAY = "day/{$DAY_DATE}"
@@ -114,6 +121,11 @@ fun AppNav(navController: NavHostController) {
     }
     val openProgress = { id: String ->
         navController.navigate("progress/${Uri.encode(id)}") { launchSingleTop = true }
+    }
+    // Over the timer of an urge the set takes the place of the picker, so "Back" returns to the timer.
+    val openPickedSet = { id: String ->
+        navController.popBackStack(URGE, inclusive = false)
+        openSet(id)
     }
     var barHeight by rememberSaveable { mutableIntStateOf(0) }
     var exerciseDeleted by rememberSaveable { mutableStateOf(false) }
@@ -150,6 +162,9 @@ fun AppNav(navController: NavHostController) {
                                 launchSingleTop = true
                             }
                         },
+                        onUrge = { addictionId, urgeId ->
+                            navController.navigate("addiction/$addictionId/urge/$urgeId") { launchSingleTop = true }
+                        },
                         actions = { SettingsButton(openSettings) },
                     )
                 }
@@ -158,6 +173,28 @@ fun AppNav(navController: NavHostController) {
                 }
                 screen(RELAPSE) {
                     RelapseScreen(onBack = { navController.popBackStack(RELAPSE, inclusive = true) })
+                }
+                screen(URGE) { entry ->
+                    // The home screen's, which outlives this one and offers to undo.
+                    val home: HomeViewModel = viewModel(
+                        remember(entry) { navController.getBackStackEntry(Tab.ADDICTION.route) },
+                        factory = HomeViewModel.Factory,
+                    )
+                    val close: () -> Unit = { navController.popBackStack(URGE, inclusive = true) }
+                    UrgeScreen(
+                        onDiscard = { urgeId ->
+                            home.discardUrge(urgeId)
+                            close()
+                        },
+                        onClose = close,
+                        onAddSet = { navController.navigate(PICKER) { launchSingleTop = true } },
+                        onRelapse = { addictionId, relapseId ->
+                            navController.navigate("addiction/$addictionId/relapse/$relapseId") {
+                                popUpTo(URGE) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                    )
                 }
                 // The same picker leads to "Set" when adding and to "Exercise" from the charts.
                 fun picker(route: String, onSelect: (String) -> Unit) = screen(route) {
@@ -171,7 +208,7 @@ fun AppNav(navController: NavHostController) {
                         },
                     )
                 }
-                picker(PICKER, openSet)
+                picker(PICKER, openPickedSet)
                 picker(CHARTS_PICKER, openProgress)
                 screen(CALENDAR) {
                     CalendarScreen(
@@ -195,6 +232,7 @@ fun AppNav(navController: NavHostController) {
                         onBack = { navController.popBackStack(NEW_EXERCISE, inclusive = true) },
                         // The new exercise takes the editor's place, so "Back" returns to the picker.
                         onSaved = { id ->
+                            navController.popBackStack(URGE, inclusive = false)
                             navController.navigate("set/${Uri.encode(id)}") {
                                 popUpTo(NEW_EXERCISE) { inclusive = true }
                             }
@@ -287,9 +325,9 @@ fun AppNav(navController: NavHostController) {
 }
 
 /** A destination with its own background, so that sliding screens do not show through each other. */
-private fun NavGraphBuilder.screen(route: String, content: @Composable () -> Unit) {
-    composable(route) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+private fun NavGraphBuilder.screen(route: String, content: @Composable (NavBackStackEntry) -> Unit) {
+    composable(route) { entry ->
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content(entry) }
     }
 }
 

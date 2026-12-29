@@ -1,8 +1,15 @@
 package app.hibou.tracker.ui.addiction
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.Trigger
+
+@Composable
+internal fun triggerLabel(trigger: Trigger): String =
+    trigger.name ?: stringResource(triggerName(trigger.builtin!!))
 
 @StringRes
 internal fun triggerName(trigger: BuiltinTrigger) = when (trigger) {

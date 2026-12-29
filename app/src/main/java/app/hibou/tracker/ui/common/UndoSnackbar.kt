@@ -1,0 +1,38 @@
+package app.hibou.tracker.ui.common
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.hibou.tracker.R
+
+/** The message with "Undo". The caller decides how long it stays. */
+@Composable
+fun UndoSnackbar(@StringRes message: Int, onUndo: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Snackbar(
+        modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        action = {
+            TextButton(
+                onClick = onUndo,
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.secondaryContainer),
+            ) {
+                Text(stringResource(R.string.undo))
+            }
+        },
+        containerColor = colors.onSurface,
+        contentColor = colors.surfaceContainer,
+    ) {
+        Text(stringResource(message))
+    }
+}
