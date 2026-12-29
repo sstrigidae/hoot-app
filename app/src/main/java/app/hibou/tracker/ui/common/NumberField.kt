@@ -74,10 +74,10 @@ import kotlinx.coroutines.flow.filterIsInstance
 class Step(val label: String, val onStep: () -> Boolean)
 
 // In dp: the number is the largest thing on the screen already, so the system font size must not clip it.
-private val NUMBER_SIZE = 100.dp
+private val NUMBER_SIZE = 80.dp
 
 // The same for every number, so a card keeps its height when the number shrinks to fit.
-private val NUMBER_HEIGHT = 100.dp
+private val NUMBER_HEIGHT = 84.dp
 
 private const val MAX_LENGTH = 7
 
@@ -124,7 +124,7 @@ fun NumberField(
     ) {
         Column(
             // The number's line is taller than the buttons, which makes up the rest of the top padding.
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -276,11 +276,11 @@ private fun Modifier.dragSideways(enabled: Boolean, step: (up: Boolean) -> Boole
 @Composable
 private fun BigStepButton(step: Step, shape: Shape) {
     val colors = MaterialTheme.colorScheme
-    RepeatingButton(step, Modifier.size(84.dp), shape, colors.secondaryContainer, colors.onSecondaryContainer) {
+    RepeatingButton(step, Modifier.size(72.dp), shape, colors.secondaryContainer, colors.onSecondaryContainer) {
         Text(
             step.label,
             Modifier.padding(horizontal = 6.dp),
-            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 24.sp),
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 20.sp),
             maxLines = 1,
             softWrap = false,
             fontWeight = FontWeight.SemiBold,
@@ -293,13 +293,13 @@ private fun SmallStepButton(step: Step) {
     val colors = MaterialTheme.colorScheme
     RepeatingButton(
         step,
-        Modifier.width(84.dp).heightIn(min = 48.dp),
+        Modifier.width(72.dp).heightIn(min = 48.dp),
         RoundedCornerShape(24.dp),
         colors.background,
         colors.onSurface,
         BorderStroke(1.5.dp, colors.secondaryContainer),
     ) {
-        Text(step.label, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(step.label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

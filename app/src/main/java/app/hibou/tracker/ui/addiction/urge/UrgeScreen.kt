@@ -95,16 +95,16 @@ fun UrgeScreen(
             )
             Text(
                 timerText(form!!.remaining),
-                modifier = Modifier.padding(top = 24.dp),
+                modifier = Modifier.padding(top = 12.dp),
                 style = style,
-                autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 112.sp),
+                autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 80.sp),
                 softWrap = false,
                 maxLines = 1,
             )
             Text(
                 stringResource(R.string.urge_hint),
-                Modifier.padding(top = 4.dp, bottom = 24.dp),
-                style = MaterialTheme.typography.titleLarge,
+                Modifier.padding(bottom = 16.dp),
+                style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -112,7 +112,12 @@ fun UrgeScreen(
                     FilterChip(
                         selected = trigger.id == urge.triggerId,
                         onClick = { viewModel.toggleTrigger(trigger.id) },
-                        label = { Text(triggerLabel(trigger)) },
+                        label = {
+                            Text(
+                                triggerLabel(trigger),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                            )
+                        },
                     )
                 }
             }
@@ -124,21 +129,21 @@ fun UrgeScreen(
         ) {
             Button(
                 onClick = onAddSet,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
                 shape = MaterialTheme.shapes.extraLarge,
             ) {
-                Text(stringResource(R.string.add_set), fontSize = 22.sp, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.add_set), fontSize = 18.sp, textAlign = TextAlign.Center)
             }
             Button(
                 onClick = viewModel::askRelapse,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
                 shape = MaterialTheme.shapes.extraLarge,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 ),
             ) {
-                Text(stringResource(R.string.had_relapse), fontSize = 18.sp, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.had_relapse), textAlign = TextAlign.Center)
             }
         }
     }

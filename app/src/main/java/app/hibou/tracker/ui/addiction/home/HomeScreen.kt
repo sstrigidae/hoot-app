@@ -306,7 +306,7 @@ private fun NoAddictions(
         }
         Button(
             onClick = onAdd,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 72.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 64.dp),
             shape = MaterialTheme.shapes.extraLarge,
         ) {
             Text(stringResource(R.string.add_addiction), textAlign = TextAlign.Center)
@@ -371,29 +371,28 @@ private fun Counter(
         if (urge != null) UrgeRow(urge.at, onRelapseAfterUrge)
         Row(
             modifier = Modifier
-                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)
+                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
                 .height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(
                 onClick = onRelapse,
-                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 76.dp),
-                shape = RoundedCornerShape(38.dp),
+                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 64.dp),
+                shape = RoundedCornerShape(32.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 ),
             ) {
-                Text(stringResource(R.string.relapse), fontSize = 18.sp, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.relapse), textAlign = TextAlign.Center)
             }
             Button(
                 onClick = onUrge,
-                modifier = Modifier.weight(1.6f).fillMaxHeight().heightIn(min = 76.dp),
-                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier.weight(1.6f).fillMaxHeight().heightIn(min = 64.dp),
+                shape = RoundedCornerShape(24.dp),
             ) {
                 Text(
                     stringResource(R.string.urge),
-                    fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 )
@@ -421,17 +420,17 @@ private fun UrgeRow(at: Instant, onRelapse: () -> Unit) {
 private fun StreakCard(stats: Stats) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
         shape = MaterialTheme.shapes.extraLarge,
         color = colors.surfaceContainer,
     ) {
-        Box(Modifier.padding(20.dp)) {
+        Box(Modifier.padding(16.dp)) {
             // The flask is as tall as the texts next to it.
             Box(Modifier.matchParentSize()) {
                 Flask(flaskLevel(stats.currentStreak, stats.bestStreak))
             }
             Column(
-                modifier = Modifier.fillMaxWidth().padding(start = 112.dp).heightIn(min = 352.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 76.dp).heightIn(min = 248.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column {
@@ -439,17 +438,21 @@ private fun StreakCard(stats: Stats) {
                     BigNumber(
                         buildAnnotatedString {
                             append(stats.currentStreak.toDays().toString())
-                            withStyle(SpanStyle(fontSize = 0.21.em, letterSpacing = 0.em)) { append(" $unit") }
+                            withStyle(SpanStyle(fontSize = 0.25.em, letterSpacing = 0.em)) { append(" $unit") }
                         },
-                        152.sp,
+                        96.sp,
                     )
-                    BigNumber(buildAnnotatedString { append(hoursMinutes(stats.currentStreak)) }, 52.sp)
+                    BigNumber(
+                        buildAnnotatedString { append(hoursMinutes(stats.currentStreak)) },
+                        32.sp,
+                        FontWeight.Normal,
+                    )
                 }
-                Column(Modifier.padding(top = 12.dp).semantics(mergeDescendants = true) {}) {
+                Column(Modifier.padding(top = 8.dp).semantics(mergeDescendants = true) {}) {
                     Text(stringResource(R.string.best_streak), color = colors.onSurfaceVariant)
                     Text(
                         stringResource(R.string.days_short, stats.bestStreak.toDays().toString()),
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 1.2.em),
+                        style = MaterialTheme.typography.titleLarge,
                     )
                 }
             }
@@ -459,10 +462,10 @@ private fun StreakCard(stats: Stats) {
 
 /** One line that shrinks to fit the width. */
 @Composable
-private fun BigNumber(text: AnnotatedString, size: TextUnit) {
+private fun BigNumber(text: AnnotatedString, size: TextUnit, weight: FontWeight = FontWeight.SemiBold) {
     val style = MaterialTheme.typography.displayLarge.copy(
         color = MaterialTheme.colorScheme.onSurface,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = weight,
         lineHeight = 1.1.em,
         letterSpacing = (-0.04).em,
     )
@@ -478,10 +481,10 @@ private fun BigNumber(text: AnnotatedString, size: TextUnit) {
 /** Decoration only: the streak and the best one are written next to it. */
 @Composable
 private fun Flask(level: Float) {
-    val shape = RoundedCornerShape(44.dp)
+    val shape = RoundedCornerShape(28.dp)
     Box(
         modifier = Modifier
-            .width(88.dp)
+            .width(56.dp)
             .fillMaxHeight()
             .clip(shape)
             .background(MaterialTheme.colorScheme.secondaryContainer),
@@ -509,7 +512,7 @@ private fun StatRow(
         color = colors.surfaceContainer,
     ) {
         FlowRow(
-            modifier = Modifier.heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 8.dp),
+            modifier = Modifier.heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.Center,
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {

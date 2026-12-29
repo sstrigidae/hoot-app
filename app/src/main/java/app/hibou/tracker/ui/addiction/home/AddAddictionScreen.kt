@@ -126,7 +126,7 @@ fun AddAddictionScreen(
                 .heightIn(min = 72.dp),
             shape = MaterialTheme.shapes.extraLarge,
         ) {
-            Text(stringResource(R.string.add), fontSize = 22.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.add), fontSize = 18.sp, textAlign = TextAlign.Center)
         }
     }
 

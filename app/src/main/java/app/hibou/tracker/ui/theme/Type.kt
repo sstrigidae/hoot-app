@@ -11,12 +11,16 @@ import androidx.compose.ui.unit.sp
 import app.hibou.tracker.R
 
 // One variable font file, so each weight has to set the weight axis itself.
-private val Onest = FontFamily(onestFont(FontWeight.Normal), onestFont(FontWeight.SemiBold))
+// SemiBold is drawn at 500, as the real 600 looks too heavy.
+private val Onest = FontFamily(
+    onestFont(FontWeight.Normal),
+    onestFont(FontWeight.SemiBold, drawn = FontWeight.Medium),
+)
 
-private fun onestFont(weight: FontWeight) = Font(
+private fun onestFont(weight: FontWeight, drawn: FontWeight = weight) = Font(
     R.font.onest,
     weight,
-    variationSettings = FontVariation.Settings(weight, FontStyle.Normal),
+    variationSettings = FontVariation.Settings(drawn, FontStyle.Normal),
 )
 
 private fun TextStyle.onest() = copy(fontFamily = Onest, fontFeatureSettings = "tnum")
@@ -32,13 +36,13 @@ internal val AppTypography = with(Typography()) {
         headlineLarge = headlineLarge.onest(),
         headlineMedium = headlineMedium.onest(),
         headlineSmall = headlineSmall.onest(),
-        titleLarge = titleLarge.onest(22, 28, FontWeight.SemiBold),
-        titleMedium = titleMedium.onest(18, 24, FontWeight.SemiBold),
+        titleLarge = titleLarge.onest(20, 26, FontWeight.SemiBold),
+        titleMedium = titleMedium.onest(16, 22, FontWeight.SemiBold),
         titleSmall = titleSmall.onest(16, 24),
         bodyLarge = bodyLarge.onest(16, 24),
         bodyMedium = bodyMedium.onest(16, 24),
         bodySmall = bodySmall.onest(13, 18),
-        labelLarge = labelLarge.onest(18, 24, FontWeight.SemiBold),
+        labelLarge = labelLarge.onest(16, 22, FontWeight.SemiBold),
         labelMedium = labelMedium.onest(13, 18),
         labelSmall = labelSmall.onest(13, 18),
     )

@@ -170,7 +170,7 @@ fun RelapseScreen(
                 .heightIn(min = 72.dp),
             shape = MaterialTheme.shapes.extraLarge,
         ) {
-            Text(stringResource(R.string.done), fontSize = 22.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.done), fontSize = 18.sp, textAlign = TextAlign.Center)
         }
     }
 

@@ -4,6 +4,7 @@ import android.icu.text.Collator
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,9 +22,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,14 +42,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -64,6 +69,7 @@ import app.hibou.tracker.domain.sport.search
 import app.hibou.tracker.domain.sport.searchWords
 import app.hibou.tracker.ui.sport.MuscleMark
 import app.hibou.tracker.ui.sport.setValue
+import kotlin.math.min
 
 @Composable
 fun ExercisePickerScreen(
@@ -305,34 +311,48 @@ private val Category.focus: MuscleZone
 @Composable
 private fun CategoryRow(selected: Category?, onClick: (Category) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Category.entries.forEach { category ->
-            val isSelected = category == selected
-            Surface(
-                selected = isSelected,
-                onClick = { onClick(category) },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(24.dp),
-                color = if (isSelected) colors.primary else colors.surfaceContainer,
-                contentColor = if (isSelected) colors.onPrimary else colors.onSurface,
-            ) {
-                Column(
-                    modifier = Modifier.heightIn(min = 88.dp).padding(horizontal = 2.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
+    // Letter spacing would not shrink with the size.
+    val labelStyle = LocalTextStyle.current.copy(letterSpacing = 0.em)
+    val measurer = rememberTextMeasurer()
+    val labels = Category.entries.map { stringResource(it.label) }
+    BoxWithConstraints {
+        // Six cells in the row's padding and gaps, each with its own padding.
+        val room = with(LocalDensity.current) {
+            (constraints.maxWidth - (24.dp + 4.dp * 5).toPx()) / 6 - 4.dp.toPx()
+        }
+        val style = labelStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        val widest = labels.maxOf { measurer.measure(it, style, softWrap = false).size.width }
+        // One size for all six, so that a long name or a large font shrinks them together.
+        val scale = min(1f, room / widest)
+        Row(
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Category.entries.forEach { category ->
+                val isSelected = category == selected
+                Surface(
+                    selected = isSelected,
+                    onClick = { onClick(category) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(24.dp),
+                    color = if (isSelected) colors.primary else colors.surfaceContainer,
+                    contentColor = if (isSelected) colors.onPrimary else colors.onSurface,
                 ) {
-                    MuscleMark(category.zones, category.focus, 48.dp)
-                    // Six in a row leave little width, so a long name or a large font shrinks.
-                    Text(
-                        stringResource(category.label),
-                        autoSize = TextAutoSize.StepBased(minFontSize = 4.sp, maxFontSize = 14.sp),
-                        maxLines = 1,
-                        softWrap = false,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    )
+                    Column(
+                        modifier = Modifier.heightIn(min = 80.dp).padding(horizontal = 2.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
+                    ) {
+                        MuscleMark(category.zones, category.focus, 44.dp)
+                        Text(
+                            stringResource(category.label),
+                            style = labelStyle.copy(fontSize = 12.sp * scale),
+                            overflow = TextOverflow.Visible,
+                            maxLines = 1,
+                            softWrap = false,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    }
                 }
             }
         }

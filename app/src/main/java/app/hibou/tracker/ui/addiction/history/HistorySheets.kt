@@ -127,7 +127,7 @@ internal fun RelapseSheet(
                 .heightIn(min = 72.dp),
             shape = MaterialTheme.shapes.extraLarge,
         ) {
-            Text(stringResource(R.string.save), fontSize = 22.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.save), fontSize = 18.sp, textAlign = TextAlign.Center)
         }
         TextButton(
             onClick = { asking = true },
@@ -184,7 +184,7 @@ internal fun UrgeSheet(urge: Urge, onDelete: () -> Unit, onClose: () -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(12.dp).heightIn(min = 72.dp),
             shape = MaterialTheme.shapes.extraLarge,
         ) {
-            Text(stringResource(R.string.delete), fontSize = 22.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.delete), fontSize = 18.sp, textAlign = TextAlign.Center)
         }
     }
 }

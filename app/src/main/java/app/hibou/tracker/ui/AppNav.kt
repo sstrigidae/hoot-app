@@ -372,8 +372,8 @@ private fun NavGraphBuilder.screen(route: String, content: @Composable (NavBackS
 private fun AddSetButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(72.dp),
-        shape = RoundedCornerShape(32.dp),
+        modifier = modifier.height(64.dp),
+        shape = RoundedCornerShape(28.dp),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
         contentPadding = PaddingValues(horizontal = 12.dp),
     ) {
@@ -424,7 +424,7 @@ private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = 
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(36.dp),
+        shape = RoundedCornerShape(32.dp),
         color = colors.surfaceContainer,
         shadowElevation = 6.dp,
     ) {
@@ -440,15 +440,15 @@ private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = 
                 Surface(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(30.dp))
+                        .clip(RoundedCornerShape(26.dp))
                         .selectable(isSelected, role = Role.Tab) { onSelect(tab) },
                     color = if (isSelected) colors.secondaryContainer else Color.Transparent,
                     contentColor = content,
                 ) {
                     Column(
                         modifier = Modifier
-                            .widthIn(min = 88.dp)
-                            .heightIn(min = 60.dp)
+                            .widthIn(min = 84.dp)
+                            .heightIn(min = 52.dp)
                             .padding(horizontal = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,

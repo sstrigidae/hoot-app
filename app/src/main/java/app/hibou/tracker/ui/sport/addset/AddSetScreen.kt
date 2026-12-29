@@ -173,10 +173,10 @@ fun AddSetScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)
-                .heightIn(min = 88.dp),
+                .heightIn(min = 72.dp),
             shape = MaterialTheme.shapes.extraLarge,
         ) {
-            Text(stringResource(R.string.add_set), fontSize = 22.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.add_set), fontSize = 18.sp, textAlign = TextAlign.Center)
         }
 
         loaded.today.find { it.id == editedId }?.let { set ->

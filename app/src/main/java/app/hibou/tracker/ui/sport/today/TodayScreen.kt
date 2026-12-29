@@ -213,7 +213,7 @@ private fun BodyMapCard(intensity: Map<MuscleZone, Float>, period: Int, onPeriod
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column {
-            BodyMap(intensity, Modifier.fillMaxWidth().height(392.dp).padding(top = 14.dp, bottom = 6.dp))
+            BodyMap(intensity, Modifier.fillMaxWidth().height(340.dp).padding(top = 14.dp, bottom = 6.dp))
             Periods(period, onPeriod)
         }
     }
