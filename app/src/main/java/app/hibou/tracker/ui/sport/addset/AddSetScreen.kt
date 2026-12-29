@@ -76,6 +76,7 @@ import java.util.Date
 fun AddSetScreen(
     onBack: () -> Unit,
     onEdit: (exerciseId: String) -> Unit,
+    onProgress: (exerciseId: String) -> Unit,
     viewModel: AddSetViewModel = viewModel(factory = AddSetViewModel.Factory),
     editViewModel: EditSetViewModel = viewModel(factory = EditSetViewModel.Factory),
 ) {
@@ -101,6 +102,16 @@ fun AddSetScreen(
                 Modifier.weight(1f).padding(start = 4.dp).semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
             )
+            data?.let {
+                IconButton(
+                    onClick = {
+                        editViewModel.forget()
+                        onProgress(it.exercise.id)
+                    },
+                ) {
+                    Icon(painterResource(R.drawable.ic_chart), stringResource(R.string.exercise_progress))
+                }
+            }
             data?.takeIf { it.editable }?.let {
                 IconButton(
                     onClick = {

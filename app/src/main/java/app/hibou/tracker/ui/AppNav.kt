@@ -65,6 +65,7 @@ import app.hibou.tracker.ui.sport.addset.EXERCISE_ID
 import app.hibou.tracker.ui.sport.addset.ExercisePickerScreen
 import app.hibou.tracker.ui.sport.exercise.EXERCISE_NAME
 import app.hibou.tracker.ui.sport.exercise.ExerciseEditorScreen
+import app.hibou.tracker.ui.sport.exercise.ExerciseScreen
 import app.hibou.tracker.ui.sport.today.TodayScreen
 
 internal enum class Tab(
@@ -82,6 +83,7 @@ private const val ADD_SET = "set/{$EXERCISE_ID}"
 private const val NEW_EXERCISE = "exercise/new?$EXERCISE_NAME={$EXERCISE_NAME}"
 private const val EDIT_EXERCISE = "exercise/edit/{$EXERCISE_ID}"
 private const val CUSTOM_EXERCISES = "settings/exercises"
+private const val PROGRESS = "progress/{$EXERCISE_ID}"
 
 @Composable
 fun AppNav() {
@@ -92,6 +94,9 @@ fun AppNav() {
     val openSet = { id: String -> navController.navigate("set/${Uri.encode(id)}") { launchSingleTop = true } }
     val editExercise = { id: String ->
         navController.navigate("exercise/edit/${Uri.encode(id)}") { launchSingleTop = true }
+    }
+    val openProgress = { id: String ->
+        navController.navigate("progress/${Uri.encode(id)}") { launchSingleTop = true }
     }
     var barHeight by rememberSaveable { mutableIntStateOf(0) }
 
@@ -143,7 +148,11 @@ fun AppNav() {
                     AddSetScreen(
                         onBack = { navController.popBackStack(ADD_SET, inclusive = true) },
                         onEdit = editExercise,
+                        onProgress = openProgress,
                     )
+                }
+                screen(PROGRESS) {
+                    ExerciseScreen(onBack = { navController.popBackStack(PROGRESS, inclusive = true) })
                 }
                 screen(EDIT_EXERCISE) {
                     val close: () -> Unit = { navController.popBackStack(EDIT_EXERCISE, inclusive = true) }
@@ -162,6 +171,7 @@ fun AppNav() {
                     CustomExercisesScreen(
                         onBack = { navController.popBackStack(CUSTOM_EXERCISES, inclusive = true) },
                         onEdit = editExercise,
+                        onProgress = openProgress,
                     )
                 }
             }

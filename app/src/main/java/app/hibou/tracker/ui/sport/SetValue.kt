@@ -13,10 +13,11 @@ fun setValue(type: ExerciseType, set: WorkoutSet, locale: Locale, secondsPattern
         set.reps.toString()
     }
     val weight = set.weightKg?.takeIf { type == ExerciseType.WEIGHT_REPS || it > 0 } ?: return amount
-    val number = NumberFormat.getNumberInstance(locale).apply {
-        isGroupingUsed = false
-        maximumFractionDigits = 2
-    }.format(weight)
     val sign = if (type == ExerciseType.WEIGHT_REPS) "" else "+"
-    return "$sign$number × $amount"
+    return "$sign${weightText(weight, locale)} × $amount"
 }
+
+fun weightText(weight: Double, locale: Locale): String = NumberFormat.getNumberInstance(locale).apply {
+    isGroupingUsed = false
+    maximumFractionDigits = 2
+}.format(weight)

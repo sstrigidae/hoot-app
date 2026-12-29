@@ -73,6 +73,13 @@
     <string name="no_custom_exercises">No custom exercises</string>
     <string name="edit_exercise">Edit exercise</string>
     <string name="record">Record</string>
+    <string name="exercise_progress">Progress and records</string>
+    <string name="records">Records</string>
+    <string name="reps">Reps</string>
+    <string name="added_weight">Added weight</string>
+    <string name="progress_empty">The chart appears after your first set</string>
+    <string name="kg_value">%1$s kg</string>
+    <string name="added_kg_value">+%1$s kg</string>
     <plurals name="days_value">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>

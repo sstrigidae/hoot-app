@@ -73,6 +73,13 @@
     <string name="no_custom_exercises">Власних вправ нема</string>
     <string name="edit_exercise">Редагувати вправу</string>
     <string name="record">Рекорд</string>
+    <string name="exercise_progress">Прогрес і рекорди</string>
+    <string name="records">Рекорди</string>
+    <string name="reps">Повторення</string>
+    <string name="added_weight">Додаткова вага</string>
+    <string name="progress_empty">Графік з\'явиться після першого підходу</string>
+    <string name="kg_value">%1$s кг</string>
+    <string name="added_kg_value">+%1$s кг</string>
     <plurals name="days_value">
         <item quantity="one">%1$d день</item>
         <item quantity="few">%1$d дні</item>

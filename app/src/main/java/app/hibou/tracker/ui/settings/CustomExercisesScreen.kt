@@ -38,6 +38,7 @@ import app.hibou.tracker.domain.sport.alphabetical
 fun CustomExercisesScreen(
     onBack: () -> Unit,
     onEdit: (exerciseId: String) -> Unit,
+    onProgress: (exerciseId: String) -> Unit,
     viewModel: CustomExercisesViewModel = viewModel(factory = CustomExercisesViewModel.Factory),
 ) {
     val data by viewModel.exercises.collectAsStateWithLifecycle()
@@ -71,15 +72,15 @@ fun CustomExercisesScreen(
                     shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = end, bottomEnd = end),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
-                    // An exercise with sets cannot be changed, so its row does nothing.
-                    val tap = if (exercise.id in editable) {
-                        Modifier.clickable(role = Role.Button) { onEdit(exercise.id) }
-                    } else {
-                        Modifier
-                    }
                     Text(
                         exercise.name(locale.language),
-                        tap.heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 20.dp),
+                        Modifier
+                            // An exercise with sets cannot be changed, so its row shows its progress.
+                            .clickable(role = Role.Button) {
+                                if (exercise.id in editable) onEdit(exercise.id) else onProgress(exercise.id)
+                            }
+                            .heightIn(min = 64.dp)
+                            .padding(horizontal = 20.dp, vertical = 20.dp),
                     )
                 }
             }
