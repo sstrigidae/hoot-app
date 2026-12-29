@@ -98,6 +98,9 @@ class HistoryViewModelTest {
     @Test
     fun aDeletedUrgeCanBeBroughtBackUntilForgotten() {
         load()
+        val chosen = runBlocking { repository.triggers(addiction).first().take(2).map { it.id }.toSet() }
+        runBlocking { chosen.forEach { repository.toggleUrgeTrigger(urgeId, it) } }
+        await { urge().triggerIds == chosen }
         val urge = urge()
 
         viewModel.deleteUrge(urge)

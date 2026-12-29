@@ -7,6 +7,13 @@ import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import app.hibou.tracker.data.db.AppDatabase
+import app.hibou.tracker.data.db.MIGRATION_2_3
+import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.HistoryEntry
+import app.hibou.tracker.domain.addiction.Relapse
+import app.hibou.tracker.domain.addiction.Trigger
+import app.hibou.tracker.domain.addiction.Urge
+import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
@@ -45,11 +52,75 @@ class MigrationTest {
         it.execSQL("INSERT INTO workout_set VALUES (7, 'custom:sample', ${at.epochSecond + 120}, NULL, 5, NULL)")
     }
 
+    /** Relapse 2 has two triggers and 3 none; urges 4 and 9 have one and 8 none. */
+    private fun createVersion2() = helper.createDatabase(2).use {
+        val time = at.epochSecond
+        it.execSQL("INSERT INTO addiction VALUES (1, 'Example', $time)")
+        it.execSQL("INSERT INTO `trigger` VALUES (5, 1, 'STRESS', NULL, 0)")
+        it.execSQL("INSERT INTO `trigger` VALUES (6, 1, NULL, 'Sample trigger', 1)")
+        it.execSQL("INSERT INTO relapse VALUES (2, 1, ${time + 100}, 'Sample note')")
+        it.execSQL("INSERT INTO relapse VALUES (3, 1, ${time + 200}, NULL)")
+        it.execSQL("INSERT INTO relapse_trigger VALUES (2, 5)")
+        it.execSQL("INSERT INTO relapse_trigger VALUES (2, 6)")
+        it.execSQL("INSERT INTO urge VALUES (4, 1, ${time + 150}, 6, NULL)")
+        it.execSQL("INSERT INTO urge VALUES (8, 1, ${time + 160}, NULL, 'RELAPSED')")
+        it.execSQL("INSERT INTO urge VALUES (9, 1, ${time + 170}, 5, 'RESISTED')")
+    }
+
     @Test
-    fun migratedSchemaIsVersion2() {
+    fun theSchemaIsRightAfterTheUpdateFromVersion1() {
         createVersion1()
 
-        helper.runMigrationsAndValidate(2).close()
+        helper.runMigrationsAndValidate(3, listOf(MIGRATION_2_3)).close()
+    }
+
+    @Test
+    fun theSchemaIsRightAfterTheUpdateFromVersion2() {
+        createVersion2()
+
+        helper.runMigrationsAndValidate(3, listOf(MIGRATION_2_3)).close()
+    }
+
+    @Test
+    fun relapsesUrgesAndTheirTriggersSurviveTheUpdate() = runBlocking {
+        createVersion2()
+
+        val database = AppDatabase.open(context)
+        try {
+            val repository = AddictionRepository(database.addictionDao())
+            val history = repository.history(1).first()
+            assertEquals(at, history.startAt)
+            assertEquals(
+                listOf(
+                    Trigger(5, BuiltinTrigger.STRESS, null, hidden = false),
+                    Trigger(6, null, "Sample trigger", hidden = true),
+                ),
+                history.triggers,
+            )
+            val relapses = history.entries.filterIsInstance<HistoryEntry.OfRelapse>()
+            assertEquals(
+                listOf(Relapse(3, at.plusSeconds(200), null), Relapse(2, at.plusSeconds(100), "Sample note")),
+                relapses.map { it.relapse },
+            )
+            assertEquals(listOf(emptySet(), setOf(5L, 6L)), relapses.map { it.triggerIds })
+            assertEquals(
+                listOf(
+                    Urge(9, 1, at.plusSeconds(170), setOf(5), UrgeOutcome.RESISTED),
+                    Urge(8, 1, at.plusSeconds(160), emptySet(), UrgeOutcome.RELAPSED),
+                    Urge(4, 1, at.plusSeconds(150), setOf(6), null),
+                ),
+                history.entries.filterIsInstance<HistoryEntry.OfUrge>().map { it.urge },
+            )
+
+            // The new table is linked: triggers are added, and all of them go with the urge.
+            repository.toggleUrgeTrigger(9, 6)
+            assertEquals(setOf(5L, 6L), repository.urge(9).first()?.triggerIds)
+            assertEquals(10, repository.addUrge(1, at.plusSeconds(180)))
+            repository.deleteAddiction(1)
+            assertEquals(emptyList<Any>(), database.backupDao().urgeTriggers())
+        } finally {
+            database.close()
+        }
     }
 
     @Test

@@ -72,8 +72,9 @@ interface AddictionDao {
     @Query("DELETE FROM relapse WHERE id = :id")
     suspend fun deleteRelapse(id: Long)
 
+    @Transaction
     @Query("SELECT * FROM urge WHERE addiction_id = :addictionId ORDER BY at")
-    fun urges(addictionId: Long): Flow<List<UrgeEntity>>
+    fun urges(addictionId: Long): Flow<List<UrgeWithTriggers>>
 
     @Query(
         "SELECT relapse_trigger.* FROM relapse_trigger JOIN relapse ON relapse.id = relapse_id " +
@@ -84,36 +85,56 @@ interface AddictionDao {
     @Insert
     suspend fun insertUrge(urge: UrgeEntity): Long
 
-    @Query("SELECT * FROM urge WHERE id = :id")
-    fun urge(id: Long): Flow<UrgeEntity?>
+    @Insert
+    suspend fun insertUrgeTriggers(rows: List<UrgeTriggerEntity>)
 
+    @Transaction
+    suspend fun insertUrgeWithTriggers(urge: UrgeEntity, triggerIds: Set<Long>) {
+        val id = insertUrge(urge)
+        insertUrgeTriggers(triggerIds.map { UrgeTriggerEntity(id, it) })
+    }
+
+    @Transaction
+    @Query("SELECT * FROM urge WHERE id = :id")
+    fun urge(id: Long): Flow<UrgeWithTriggers?>
+
+    @Transaction
     @Query("SELECT * FROM urge WHERE addiction_id = :addictionId ORDER BY at DESC, id DESC LIMIT 1")
-    fun latestUrge(addictionId: Long): Flow<UrgeEntity?>
+    fun latestUrge(addictionId: Long): Flow<UrgeWithTriggers?>
 
+    @Transaction
     @Query("SELECT * FROM urge WHERE id = :id")
-    suspend fun findUrge(id: Long): UrgeEntity?
+    suspend fun findUrge(id: Long): UrgeWithTriggers?
 
-    @Query("UPDATE urge SET trigger_id = :triggerId WHERE id = :id")
-    suspend fun setUrgeTrigger(id: Long, triggerId: Long?)
+    /** Returns how many rows were deleted. */
+    @Query("DELETE FROM urge_trigger WHERE urge_id = :urgeId AND trigger_id = :triggerId")
+    suspend fun deleteUrgeTrigger(urgeId: Long, triggerId: Long): Int
 
+    /** Adds the trigger to the urge or takes it back. Does nothing if the urge is gone. */
+    @Transaction
+    suspend fun toggleUrgeTrigger(urgeId: Long, triggerId: Long) {
+        if (findUrge(urgeId) != null && deleteUrgeTrigger(urgeId, triggerId) == 0) {
+            insertUrgeTriggers(listOf(UrgeTriggerEntity(urgeId, triggerId)))
+        }
+    }
+
+    /** Its triggers go with it by the cascade. */
     @Query("DELETE FROM urge WHERE id = :id")
     suspend fun deleteUrge(id: Long)
 
     /** Returns the deleted urge, or null if there is none. */
     @Transaction
-    suspend fun takeUrge(id: Long): UrgeEntity? = findUrge(id)?.also { deleteUrge(id) }
+    suspend fun takeUrge(id: Long): UrgeWithTriggers? = findUrge(id)?.also { deleteUrge(id) }
 
     /**
-     * Saves the relapse with the trigger of the urge. Returns -1 and changes nothing if the urge is gone, or
+     * Saves the relapse with the triggers of the urge. Returns -1 and changes nothing if the urge is gone, or
      * there is already a relapse at that time.
      */
     @Transaction
     suspend fun insertRelapseOfUrge(urgeId: Long, at: Instant): Long {
-        val urge = findUrge(urgeId) ?: return -1
+        val (urge, triggerIds) = findUrge(urgeId) ?: return -1
         val id = insertRelapse(RelapseEntity(0, urge.addictionId, at, null))
-        if (id != -1L) {
-            urge.triggerId?.let { insertRelapseTriggers(listOf(RelapseTriggerEntity(id, it))) }
-        }
+        if (id != -1L) insertRelapseTriggers(triggerIds.map { RelapseTriggerEntity(id, it) })
         return id
     }
 

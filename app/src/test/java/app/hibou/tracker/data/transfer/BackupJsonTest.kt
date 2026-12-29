@@ -26,7 +26,7 @@ class BackupJsonTest {
             BackupTrigger(2, null, "Sample trigger", hidden = false),
         ),
         relapses = listOf(BackupRelapse(1, at, "text", listOf(1, 2))),
-        urges = listOf(BackupUrge(1, at, 2)),
+        urges = listOf(BackupUrge(1, at, listOf(1, 2))),
     )
     private val other = BackupAddiction(
         id = 2,
@@ -37,7 +37,7 @@ class BackupJsonTest {
         urges = emptyList(),
     )
     private val backup = Backup(
-        formatVersion = 1,
+        formatVersion = 2,
         exportedAt = now,
         settings = BackupSettings(lockEnabled = false, weeklyGoalDays = 4, lastAddictionId = 2),
         customExercises = listOf(exercise, BackupExercise("custom:b", "No zones", ExerciseType.HOLD, emptyMap())),
@@ -70,7 +70,7 @@ class BackupJsonTest {
     fun timesAreIsoInUtcAndWholeSeconds() {
         val text = backupJson(backup.copy(exportedAt = now.plusMillis(123)))
 
-        assertTrue(text, text.startsWith("""{"formatVersion":1,"exportedAt":"2020-01-10T12:00:00Z","""))
+        assertTrue(text, text.startsWith("""{"formatVersion":2,"exportedAt":"2020-01-10T12:00:00Z","""))
         assertTrue(text, """"at":"2020-01-02T08:00:00Z"""" in text)
     }
 
@@ -78,20 +78,54 @@ class BackupJsonTest {
     fun aForeignOrDamagedFileIsRefused() {
         val text = backupJson(backup)
         val files = listOf(
-            "", "text", "[]", "{}", "null", """{"formatVersion":{}}""", """{"formatVersion":1}""",
+            "", "text", "[]", "{}", "null", """{"formatVersion":{}}""", """{"formatVersion":2}""",
             text.dropLast(1),
             text.replace("\"urges\"", "\"other\""),
             text.replace("2020-01-02T08:00:00Z", "soon"),
             text.replace("HOLD", "OTHER"),
             text.replace("62.5", "1e999"),
-            text.replace("\"formatVersion\":1", "\"formatVersion\":0"),
+            text.replace("\"formatVersion\":2", "\"formatVersion\":0"),
         )
         for (file in files) assertEquals(file, BackupError.NOT_A_BACKUP, error(file))
     }
 
     @Test
     fun aNewerVersionIsNamedEvenIfItsPartsAreUnknown() {
-        assertEquals(BackupError.NEWER_VERSION, error("""{"formatVersion":2,"everything":[]}"""))
+        assertEquals(BackupError.NEWER_VERSION, error("""{"formatVersion":3,"everything":[]}"""))
+    }
+
+    /** As the first version of the app wrote it. */
+    private fun version1(urges: String) =
+        """{"formatVersion":1,"exportedAt":"2020-01-10T12:00:00Z",""" +
+            """"settings":{"lockEnabled":true,"weeklyGoalDays":2,"lastAddictionId":1},""" +
+            """"customExercises":[],"sets":[],"addictions":[{"id":1,"name":"Example",""" +
+            """"startAt":"2020-01-01T08:00:00Z","triggers":[""" +
+            """{"id":1,"builtin":"STRESS","name":null,"hidden":false},""" +
+            """{"id":2,"builtin":null,"name":"Sample trigger","hidden":false}],""" +
+            """"relapses":[{"id":1,"at":"2020-01-02T08:00:00Z","note":null,"triggerIds":[1,2]}],""" +
+            """"urges":[$urges]}]}"""
+
+    @Test
+    fun theTriggerOfAnUrgeInVersion1IsKept() {
+        val text = version1(
+            """{"id":1,"at":"2020-01-02T08:00:00Z","triggerId":2},{"id":2,"at":"2020-01-02T08:00:00Z","triggerId":null}""",
+        )
+
+        val read = (parse(text) as BackupJson.Valid).backup.addictions.single()
+
+        assertEquals(listOf(BackupUrge(1, at, listOf(2)), BackupUrge(2, at, emptyList())), read.urges)
+        assertEquals(listOf(BackupRelapse(1, at, null, listOf(1, 2))), read.relapses)
+    }
+
+    @Test
+    fun aDamagedUrgeInVersion1IsRefused() {
+        val urges = listOf(
+            """{"id":1,"at":"2020-01-02T08:00:00Z"}""",
+            """{"id":1,"at":"2020-01-02T08:00:00Z","triggerId":3}""",
+            """{"id":1,"at":"2020-01-02T08:00:00Z","triggerId":{}}""",
+            "1",
+        )
+        for (urge in urges) assertEquals(urge, BackupError.NOT_A_BACKUP, error(version1(urge)))
     }
 
     @Test
@@ -136,7 +170,8 @@ class BackupJsonTest {
             with(addiction.copy(relapses = listOf(relapse.copy(triggerIds = listOf(1, 1))))),
             // The trigger is there, but it is one of the other addiction.
             with(addiction.copy(relapses = listOf(relapse.copy(triggerIds = listOf(3))))),
-            with(addiction.copy(urges = listOf(urge.copy(triggerId = 3)))),
+            with(addiction.copy(urges = listOf(urge.copy(triggerIds = listOf(1, 1))))),
+            with(addiction.copy(urges = listOf(urge.copy(triggerIds = listOf(3))))),
             with(addiction.copy(urges = listOf(urge, urge))),
             with(addiction.copy(triggers = addiction.triggers + BackupTrigger(3, null, "Twin", false))),
             with(addiction.copy(triggers = addiction.triggers + BackupTrigger(4, null, null, false))),
@@ -152,7 +187,7 @@ class BackupJsonTest {
         fun future(at: Instant) = listOf(
             with(press.copy(at = at)),
             with(addiction.copy(relapses = listOf(BackupRelapse(1, at, null, emptyList())))),
-            with(addiction.copy(urges = listOf(BackupUrge(1, at, null)))),
+            with(addiction.copy(urges = listOf(BackupUrge(1, at, emptyList())))),
             backup.copy(addictions = listOf(addiction, other.copy(startAt = at))),
         )
         for (file in future(Instant.parse("9999-01-01T00:00:00Z"))) {

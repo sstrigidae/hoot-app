@@ -77,7 +77,8 @@ class AddictionRepositoryTest {
             val trigger = repository.triggers(id).first().first().id
             database.openHelper.writableDatabase.run {
                 execSQL("INSERT INTO relapse_trigger VALUES ($relapse, $trigger)")
-                execSQL("INSERT INTO urge (addiction_id, at, trigger_id) VALUES ($id, ${at.epochSecond}, $trigger)")
+                execSQL("INSERT INTO urge (id, addiction_id, at) VALUES ($id, $id, ${at.epochSecond})")
+                execSQL("INSERT INTO urge_trigger VALUES ($id, $trigger)")
             }
         }
         val relapses = repository.relapses(kept).first()
@@ -92,5 +93,6 @@ class AddictionRepositoryTest {
         assertEquals(11, count("trigger"))
         assertEquals(1, count("relapse_trigger"))
         assertEquals(1, count("urge"))
+        assertEquals(1, count("urge_trigger"))
     }
 }

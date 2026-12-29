@@ -185,18 +185,19 @@ class HomeViewModelTest {
         viewModel.startUrge()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(Urge(open.urgeId, id, now, triggerId = null, outcome = null), urge(open.urgeId))
+        assertEquals(Urge(open.urgeId, id, now, triggerIds = emptySet(), outcome = null), urge(open.urgeId))
         assertNull(urge(open.urgeId + 1))
     }
 
     @Test
-    fun aDiscardedUrgeCanBeBroughtBackWithItsTimeAndTrigger() {
+    fun aDiscardedUrgeCanBeBroughtBackWithItsTimeAndTriggers() {
         val id = add("First")
         val open = startUrge()
         viewModel.urgeOpened()
-        val trigger = runBlocking { repository.triggers(id).first().first().id }
-        runBlocking { repository.setUrgeTrigger(open.urgeId, trigger) }
+        val chosen = runBlocking { repository.triggers(id).first().take(2).map { it.id } }
+        runBlocking { chosen.forEach { repository.toggleUrgeTrigger(open.urgeId, it) } }
         val saved = urge(open.urgeId)
+        assertEquals(chosen.toSet(), saved?.triggerIds)
 
         viewModel.discardUrge(open.urgeId)
         await { viewModel.discarded != null }
@@ -286,9 +287,9 @@ class HomeViewModelTest {
     @Test
     fun theRelapseCanBeRecordedAtTheTimeOfTheUrge() {
         val (id, saved) = urgeAgo(Duration.ofHours(5))
-        val trigger = runBlocking { repository.triggers(id).first().first().id }
-        runBlocking { repository.setUrgeTrigger(saved.id, trigger) }
-        waitFor { it.current?.urge?.triggerId == trigger }
+        val chosen = runBlocking { repository.triggers(id).first().take(2).map { it.id }.toSet() }
+        runBlocking { chosen.forEach { repository.toggleUrgeTrigger(saved.id, it) } }
+        waitFor { it.current?.urge?.triggerIds == chosen }
 
         viewModel.askWhen()
         viewModel.recordRelapseOfUrge(saved.at)
@@ -298,7 +299,7 @@ class HomeViewModelTest {
         val relapse = relapses(id).single()
         assertEquals(saved.at, relapse.at)
         assertEquals(RecordedRelapse(id, relapse.id), viewModel.recorded)
-        assertEquals(setOf(trigger), runBlocking { repository.relapseTriggers(relapse.id).first() })
+        assertEquals(chosen, runBlocking { repository.relapseTriggers(relapse.id).first() })
         waitFor { it.current?.urge == null }
 
         // Without that relapse the question is back.

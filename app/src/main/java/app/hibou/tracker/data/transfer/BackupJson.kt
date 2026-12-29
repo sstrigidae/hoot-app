@@ -20,9 +20,14 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonTransformingSerializer
 
 /** Grows only with a change that older versions of the app cannot read. */
-const val BACKUP_VERSION = 1
+const val BACKUP_VERSION = 2
 
 /** Everything the app keeps. No field has a default, so a file with a part missing is refused. */
 @Serializable
@@ -67,7 +72,7 @@ data class BackupAddiction(
     @Serializable(InstantSerializer::class) val startAt: Instant,
     val triggers: List<BackupTrigger>,
     val relapses: List<BackupRelapse>,
-    val urges: List<BackupUrge>,
+    val urges: List<@Serializable(UrgeSerializer::class) BackupUrge>,
 )
 
 @Serializable
@@ -86,8 +91,17 @@ data class BackupRelapse(
 data class BackupUrge(
     val id: Long,
     @Serializable(InstantSerializer::class) val at: Instant,
-    val triggerId: Long?,
+    val triggerIds: List<Long>,
 )
+
+/** In version 1 an urge had one trigger or null, in "triggerId". */
+private object UrgeSerializer : JsonTransformingSerializer<BackupUrge>(BackupUrge.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement {
+        val triggerId = (element as? JsonObject)?.get("triggerId") ?: return element
+        val triggerIds = JsonArray(listOf(triggerId).filter { it != JsonNull })
+        return JsonObject(element - "triggerId" + ("triggerIds" to triggerIds))
+    }
+}
 
 /** Read first, because the rest of a newer file can be anything. */
 @Serializable
@@ -151,7 +165,7 @@ private fun Backup.times(): List<Instant> = sets.map { it.at } +
 
 private fun Backup.isConsistent(catalog: Map<String, ExerciseType>): Boolean {
     val types = catalog + customExercises.associate { it.id to it.type }
-    return formatVersion == BACKUP_VERSION &&
+    return formatVersion in 1..BACKUP_VERSION &&
         times().all { it in TIMES } &&
         settings.weeklyGoalDays in WEEKLY_GOAL_RANGE &&
         (settings.lastAddictionId == null || addictions.any { it.id == settings.lastAddictionId }) &&
@@ -183,13 +197,11 @@ private fun BackupSet.isValid(type: ExerciseType?): Boolean {
 
 private fun BackupAddiction.isValid(): Boolean {
     val known = triggers.mapTo(mutableSetOf()) { it.id }
+    fun areTriggers(ids: List<Long>) = ids.areUnique { it } && known.containsAll(ids)
+
     return name.isNotBlank() &&
         triggers.all { if (it.name == null) it.builtin != null else triggerNameError(it.name, emptyList()) == null } &&
         relapses.areUnique { it.at } &&
-        relapses.all { relapse ->
-            relapse.at > startAt &&
-                relapse.triggerIds.areUnique { it } &&
-                known.containsAll(relapse.triggerIds)
-        } &&
-        urges.all { it.triggerId == null || it.triggerId in known }
+        relapses.all { it.at > startAt && areTriggers(it.triggerIds) } &&
+        urges.all { areTriggers(it.triggerIds) }
 }

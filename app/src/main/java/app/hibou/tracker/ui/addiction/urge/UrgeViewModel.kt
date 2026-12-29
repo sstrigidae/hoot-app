@@ -67,12 +67,9 @@ class UrgeViewModel(
     var error by mutableStateOf<RelapseTimeError?>(null)
         private set
 
-    /** Choosing the chosen trigger again takes the choice back. */
+    /** Choosing a chosen trigger again takes it back. */
     fun toggleTrigger(triggerId: Long) {
-        val urge = form.value?.urge ?: return
-        viewModelScope.launch {
-            repository.setUrgeTrigger(urgeId, triggerId.takeIf { it != urge.triggerId })
-        }
+        viewModelScope.launch { repository.toggleUrgeTrigger(urgeId, triggerId) }
     }
 
     fun askRelapse() {

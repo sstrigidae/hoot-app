@@ -35,7 +35,7 @@ class InsightsTest {
         return distributions(History(start, entries.sortedByDescending { it.at }, triggers), present, zone)
     }
 
-    private fun urge(time: Instant, stored: UrgeOutcome? = null) = Urge(time.epochSecond, 1, time, null, stored)
+    private fun urge(time: Instant, stored: UrgeOutcome? = null) = Urge(time.epochSecond, 1, time, emptySet(), stored)
 
     @Test
     fun hoursAndWeekdaysAreLocalWithTheDayFromMidnight() {

@@ -78,7 +78,8 @@ class BackupTest {
             relapse, at.plusSeconds(60), "\"текст\",\n$name", setOf(triggers[0].id, triggers.last().id),
         )
         addictions.addRelapse(id, at.plusSeconds(120))
-        addictions.setUrgeTrigger(addictions.addUrge(id, at.plusSeconds(50)), triggers[1].id)
+        val urge = addictions.addUrge(id, at.plusSeconds(50))
+        triggers.take(2).forEach { addictions.toggleUrgeTrigger(urge, it.id) }
         addictions.addUrge(id, at.plusSeconds(90))
         settings.replace(lockEnabled = false, weeklyGoal = 5, lastAddictionId = id)
         return id
@@ -115,6 +116,7 @@ class BackupTest {
         assertEquals(id, settings.lastAddictionId.first())
         assertEquals(5, settings.weeklyGoal.first())
         assertFalse(settings.lockEnabled.first())
+        assertEquals(listOf(2, 0), before.addictions.single().urges.map { it.triggerIds.size })
         assertEquals(listOf(62.35, null, 10.0), before.sets.map { it.weightKg })
     }
 
@@ -156,9 +158,9 @@ class BackupTest {
         clear()
         fill("Another example")
         val before = export()
-        // The urges are written last.
+        // The triggers of the urges are written last.
         database.openHelper.writableDatabase.execSQL(
-            "CREATE TRIGGER refuse BEFORE INSERT ON urge BEGIN SELECT RAISE(ABORT, 'refused'); END",
+            "CREATE TRIGGER refuse BEFORE INSERT ON urge_trigger BEGIN SELECT RAISE(ABORT, 'refused'); END",
         )
 
         assertThrows(Exception::class.java) { runBlocking { backups.replaceRecords(backup) } }

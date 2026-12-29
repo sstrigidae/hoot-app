@@ -77,22 +77,23 @@ class UrgeViewModelTest {
     }
 
     @Test
-    fun oneTriggerCanBeChosenAndTakenBack() {
+    fun severalTriggersCanBeChosenAndTakenBack() {
         val (first, second) = load().triggers
 
         viewModel.toggleTrigger(first.id)
-        await { viewModel.form.value?.urge?.triggerId == first.id }
         viewModel.toggleTrigger(second.id)
-        await { viewModel.form.value?.urge?.triggerId == second.id }
+        await { viewModel.form.value?.urge?.triggerIds == setOf(first.id, second.id) }
+        viewModel.toggleTrigger(first.id)
+        await { viewModel.form.value?.urge?.triggerIds == setOf(second.id) }
         viewModel.toggleTrigger(second.id)
-        await { viewModel.form.value?.urge?.triggerId == null }
+        await { viewModel.form.value?.urge?.triggerIds == emptySet<Long>() }
     }
 
     @Test
-    fun aConfirmedRelapseTakesTheTriggerOfTheUrge() {
-        val trigger = load().triggers.first().id
-        viewModel.toggleTrigger(trigger)
-        await { saved().triggerId == trigger }
+    fun aConfirmedRelapseTakesTheTriggersOfTheUrge() {
+        val chosen = load().triggers.take(2).map { it.id }.toSet()
+        chosen.forEach(viewModel::toggleTrigger)
+        await { saved().triggerIds == chosen }
 
         viewModel.askRelapse()
         viewModel.confirmRelapse()
@@ -100,7 +101,7 @@ class UrgeViewModelTest {
         await { viewModel.relapseId != null }
 
         assertEquals(listOf(now), relapses().map { it.at })
-        assertEquals(setOf(trigger), runBlocking { repository.relapseTriggers(viewModel.relapseId!!).first() })
+        assertEquals(chosen, runBlocking { repository.relapseTriggers(viewModel.relapseId!!).first() })
     }
 
     @Test

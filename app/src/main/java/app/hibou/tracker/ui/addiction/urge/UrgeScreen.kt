@@ -99,7 +99,7 @@ fun UrgeScreen(
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 form?.triggers?.forEach { trigger ->
                     TriggerChip(
-                        selected = trigger.id == urge.triggerId,
+                        selected = trigger.id in urge.triggerIds,
                         onClick = { viewModel.toggleTrigger(trigger.id) },
                         label = {
                             Text(

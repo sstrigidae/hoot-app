@@ -5,6 +5,7 @@ import app.hibou.tracker.data.db.AddictionEntity
 import app.hibou.tracker.data.db.ImportCount
 import app.hibou.tracker.data.db.RelapseEntity
 import app.hibou.tracker.data.db.UrgeEntity
+import app.hibou.tracker.data.db.UrgeWithTriggers
 import app.hibou.tracker.data.transfer.AddictionCsvRow
 import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
@@ -75,11 +76,12 @@ class AddictionRepository(private val dao: AddictionDao) {
     suspend fun deleteUrge(id: Long) = dao.deleteUrge(id)
 
     suspend fun addUrge(addictionId: Long, at: Instant): Long =
-        dao.insertUrge(UrgeEntity(0, addictionId, at, triggerId = null, outcome = null))
+        dao.insertUrge(UrgeEntity(0, addictionId, at, outcome = null))
 
     fun urge(id: Long): Flow<Urge?> = dao.urge(id).map { it?.toUrge() }
 
-    suspend fun setUrgeTrigger(id: Long, triggerId: Long?) = dao.setUrgeTrigger(id, triggerId)
+    /** Adds the trigger to the urge or takes it back. */
+    suspend fun toggleUrgeTrigger(urgeId: Long, triggerId: Long) = dao.toggleUrgeTrigger(urgeId, triggerId)
 
     fun latestUrge(addictionId: Long): Flow<Urge?> = dao.latestUrge(addictionId).map { it?.toUrge() }
 
@@ -90,10 +92,9 @@ class AddictionRepository(private val dao: AddictionDao) {
     /** For an urge recorded by mistake. Returns what was deleted. */
     suspend fun discardUrge(id: Long): Urge? = dao.takeUrge(id)?.toUrge()
 
-    /** With its old id and time, so it is the same urge again. */
-    suspend fun restoreUrge(urge: Urge) {
-        dao.insertUrge(UrgeEntity(urge.id, urge.addictionId, urge.at, urge.triggerId, urge.outcome))
-    }
+    /** With its old id, time and triggers, so it is the same urge again. */
+    suspend fun restoreUrge(urge: Urge) =
+        dao.insertUrgeWithTriggers(UrgeEntity(urge.id, urge.addictionId, urge.at, urge.outcome), urge.triggerIds)
 
     /** Returns false and changes nothing if the name is blank or another addiction has it. */
     suspend fun renameAddiction(id: Long, name: String): Boolean =
@@ -123,5 +124,6 @@ class AddictionRepository(private val dao: AddictionDao) {
         builtinNames: Map<BuiltinTrigger, String>,
     ): ImportCount = dao.importRelapses(rows, zone, builtinNames)
 
-    private fun UrgeEntity.toUrge() = Urge(id, addictionId, at, triggerId, outcome)
+    private fun UrgeWithTriggers.toUrge() =
+        Urge(urge.id, urge.addictionId, urge.at, triggerIds.toSet(), urge.outcome)
 }

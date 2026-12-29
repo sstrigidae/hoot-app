@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ByMonthTest {
-    private fun urge(id: Long, at: String) = HistoryEntry.OfUrge(Urge(id, 1, Instant.parse(at), null, null))
+    private fun urge(id: Long, at: String) = HistoryEntry.OfUrge(Urge(id, 1, Instant.parse(at), emptySet(), null))
 
     @Test
     fun entriesAreGroupedByTheLocalMonthNewestFirst() {

@@ -192,7 +192,7 @@ private fun UrgeRow(
         icon = R.drawable.ic_clock,
         at = entry.at,
         type = listOfNotNull(urge, result).joinToString(" · "),
-        triggers = triggers.filter { it.id == entry.urge.triggerId }.map { triggerLabel(it) },
+        triggers = triggers.filter { it.id in entry.urge.triggerIds }.map { triggerLabel(it) },
         note = null,
         shape = shape,
         onClick = onClick,

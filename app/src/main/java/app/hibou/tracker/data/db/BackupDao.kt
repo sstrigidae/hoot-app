@@ -16,6 +16,7 @@ data class AllRows(
     val relapses: List<RelapseEntity>,
     val relapseTriggers: List<RelapseTriggerEntity>,
     val urges: List<UrgeEntity>,
+    val urgeTriggers: List<UrgeTriggerEntity>,
 )
 
 @Dao
@@ -51,10 +52,14 @@ interface BackupDao {
     @Query("SELECT * FROM urge ORDER BY id")
     suspend fun urges(): List<UrgeEntity>
 
+    @Query("SELECT * FROM urge_trigger ORDER BY urge_id, trigger_id")
+    suspend fun urgeTriggers(): List<UrgeTriggerEntity>
+
     /** In one transaction, so the tables belong together. */
     @Transaction
     suspend fun read() = AllRows(
         exercises(), zones(), sets(), addictions(), triggers(), relapses(), relapseTriggers(), urges(),
+        urgeTriggers(),
     )
 
     @Query("DELETE FROM workout_set")
@@ -92,6 +97,9 @@ interface BackupDao {
     @Insert
     suspend fun insertUrges(rows: List<UrgeEntity>)
 
+    @Insert
+    suspend fun insertUrgeTriggers(rows: List<UrgeTriggerEntity>)
+
     /** All or nothing. */
     @Transaction
     suspend fun replace(rows: AllRows) {
@@ -106,5 +114,6 @@ interface BackupDao {
         insertRelapses(rows.relapses)
         insertRelapseTriggers(rows.relapseTriggers)
         insertUrges(rows.urges)
+        insertUrgeTriggers(rows.urgeTriggers)
     }
 }

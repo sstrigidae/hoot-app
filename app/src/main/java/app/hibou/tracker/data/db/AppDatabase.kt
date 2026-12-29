@@ -6,6 +6,9 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 
 @Database(
     entities = [
@@ -17,8 +20,9 @@ import androidx.room.TypeConverters
         TriggerEntity::class,
         RelapseTriggerEntity::class,
         UrgeEntity::class,
+        UrgeTriggerEntity::class,
     ],
-    version = 2,
+    version = 3,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @TypeConverters(Converters::class)
@@ -33,7 +37,40 @@ abstract class AppDatabase : RoomDatabase() {
         // TRUNCATE instead of WAL: auto backup copies a single database file.
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "app.db")
+                .addMigrations(MIGRATION_2_3)
                 .setJournalMode(JournalMode.TRUNCATE)
                 .build()
+    }
+}
+
+/**
+ * An urge can have several triggers: the one in its row moves to a table of pairs. The urge table is built
+ * again without the column, as SQLite of Android 12 cannot drop one. Foreign keys are off during a migration.
+ */
+internal val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE `urge_trigger` (`urge_id` INTEGER NOT NULL, `trigger_id` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`urge_id`, `trigger_id`), " +
+                "FOREIGN KEY(`urge_id`) REFERENCES `urge`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`trigger_id`) REFERENCES `trigger`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        connection.execSQL("CREATE INDEX `index_urge_trigger_trigger_id` ON `urge_trigger` (`trigger_id`)")
+        connection.execSQL(
+            "INSERT INTO `urge_trigger` (`urge_id`, `trigger_id`) " +
+                "SELECT `id`, `trigger_id` FROM `urge` WHERE `trigger_id` IS NOT NULL",
+        )
+        connection.execSQL(
+            "CREATE TABLE `_new_urge` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`addiction_id` INTEGER NOT NULL, `at` INTEGER NOT NULL, `outcome` TEXT, " +
+                "FOREIGN KEY(`addiction_id`) REFERENCES `addiction`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        connection.execSQL(
+            "INSERT INTO `_new_urge` (`id`, `addiction_id`, `at`, `outcome`) " +
+                "SELECT `id`, `addiction_id`, `at`, `outcome` FROM `urge`",
+        )
+        connection.execSQL("DROP TABLE `urge`")
+        connection.execSQL("ALTER TABLE `_new_urge` RENAME TO `urge`")
+        connection.execSQL("CREATE INDEX `index_urge_addiction_id` ON `urge` (`addiction_id`)")
     }
 }

@@ -1,10 +1,12 @@
 package app.hibou.tracker.data.db
 
 import androidx.room.ColumnInfo
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import androidx.room.Relation
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.UrgeOutcome
 import java.time.Instant
@@ -81,7 +83,7 @@ data class RelapseTriggerEntity(
 
 @Entity(
     tableName = "urge",
-    indices = [Index("addiction_id"), Index("trigger_id")],
+    indices = [Index("addiction_id")],
     foreignKeys = [
         ForeignKey(
             entity = AddictionEntity::class,
@@ -89,18 +91,46 @@ data class RelapseTriggerEntity(
             childColumns = ["addiction_id"],
             onDelete = ForeignKey.CASCADE,
         ),
-        ForeignKey(
-            entity = TriggerEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["trigger_id"],
-            onDelete = ForeignKey.SET_NULL,
-        ),
     ],
 )
 data class UrgeEntity(
     @PrimaryKey(autoGenerate = true) val id: Long,
     @ColumnInfo(name = "addiction_id") val addictionId: Long,
     val at: Instant,
-    @ColumnInfo(name = "trigger_id") val triggerId: Long?,
     val outcome: UrgeOutcome?,
+)
+
+@Entity(
+    tableName = "urge_trigger",
+    primaryKeys = ["urge_id", "trigger_id"],
+    indices = [Index("trigger_id")],
+    foreignKeys = [
+        ForeignKey(
+            entity = UrgeEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["urge_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = TriggerEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["trigger_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+data class UrgeTriggerEntity(
+    @ColumnInfo(name = "urge_id") val urgeId: Long,
+    @ColumnInfo(name = "trigger_id") val triggerId: Long,
+)
+
+data class UrgeWithTriggers(
+    @Embedded val urge: UrgeEntity,
+    @Relation(
+        entity = UrgeTriggerEntity::class,
+        parentColumn = "id",
+        entityColumn = "urge_id",
+        projection = ["trigger_id"],
+    )
+    val triggerIds: List<Long>,
 )

@@ -10,6 +10,7 @@ import app.hibou.tracker.data.db.RelapseEntity
 import app.hibou.tracker.data.db.RelapseTriggerEntity
 import app.hibou.tracker.data.db.TriggerEntity
 import app.hibou.tracker.data.db.UrgeEntity
+import app.hibou.tracker.data.db.UrgeTriggerEntity
 import app.hibou.tracker.data.db.WorkoutSetEntity
 import app.hibou.tracker.data.settings.SettingsStore
 import app.hibou.tracker.data.transfer.BACKUP_VERSION
@@ -42,7 +43,8 @@ class BackupRepository(
         val triggers = rows.triggers.groupBy { it.addictionId }
         val relapses = rows.relapses.groupBy { it.addictionId }
         val urges = rows.urges.groupBy { it.addictionId }
-        val triggerIds = rows.relapseTriggers.groupBy({ it.relapseId }, { it.triggerId })
+        val relapseTriggerIds = rows.relapseTriggers.groupBy({ it.relapseId }, { it.triggerId })
+        val urgeTriggerIds = rows.urgeTriggers.groupBy({ it.urgeId }, { it.triggerId })
         val lastId = settings.lastAddictionId.first()
         return Backup(
             formatVersion = BACKUP_VERSION,
@@ -66,8 +68,9 @@ class BackupRepository(
                     triggers = triggers[addiction.id].orEmpty()
                         .map { BackupTrigger(it.id, it.builtin, it.name, it.hidden) },
                     relapses = relapses[addiction.id].orEmpty()
-                        .map { BackupRelapse(it.id, it.at, it.note, triggerIds[it.id].orEmpty()) },
-                    urges = urges[addiction.id].orEmpty().map { BackupUrge(it.id, it.at, it.triggerId) },
+                        .map { BackupRelapse(it.id, it.at, it.note, relapseTriggerIds[it.id].orEmpty()) },
+                    urges = urges[addiction.id].orEmpty()
+                        .map { BackupUrge(it.id, it.at, urgeTriggerIds[it.id].orEmpty()) },
                 )
             },
         )
@@ -100,7 +103,10 @@ class BackupRepository(
             relapse.triggerIds.map { RelapseTriggerEntity(relapse.id, it) }
         },
         urges = addictions.flatMap { addiction ->
-            addiction.urges.map { UrgeEntity(it.id, addiction.id, it.at, it.triggerId, outcome = null) }
+            addiction.urges.map { UrgeEntity(it.id, addiction.id, it.at, outcome = null) }
+        },
+        urgeTriggers = addictions.flatMap { it.urges }.flatMap { urge ->
+            urge.triggerIds.map { UrgeTriggerEntity(urge.id, it) }
         },
     )
 }

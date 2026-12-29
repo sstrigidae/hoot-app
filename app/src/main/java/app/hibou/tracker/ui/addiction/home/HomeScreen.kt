@@ -471,12 +471,10 @@ private fun StreakNumbers(stats: Stats, modifier: Modifier = Modifier) {
                 },
                 96.sp,
             )
-            // Digits of one width, so the running time does not shift.
             BigNumber(
                 buildAnnotatedString { append(hoursMinutes(stats.currentStreak)) },
                 36.sp,
                 FontWeight.Normal,
-                digits = "tnum",
             )
         }
         Column(
@@ -555,14 +553,12 @@ private fun BigNumber(
     text: AnnotatedString,
     size: TextUnit,
     weight: FontWeight = FontWeight.SemiBold,
-    digits: String = "pnum",
 ) {
     val style = MaterialTheme.typography.displayLarge.copy(
         color = MaterialTheme.colorScheme.onSurface,
         fontWeight = weight,
         lineHeight = 1.1.em,
         letterSpacing = (-0.04).em,
-        fontFeatureSettings = digits,
     )
     Text(
         text,

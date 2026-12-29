@@ -98,11 +98,24 @@ class HistoryTest {
     @Test
     fun aDeletedUrgeLeavesItsRelapse() = runBlocking {
         val urge = repository.addUrge(addiction, start + day)
+        val marked = history().triggers.take(2).map { it.id }
+        marked.forEach { repository.toggleUrgeTrigger(urge, it) }
         repository.addRelapseOfUrge(urge, start + day)
 
         repository.deleteUrge(urge)
 
         assertEquals(0, count("urge"))
-        assertEquals(1, relapses().size)
+        assertEquals(0, count("urge_trigger"))
+        assertEquals(marked.toSet(), relapses().single().triggerIds)
+    }
+
+    @Test
+    fun aTriggerOfAnUrgeThatIsGoneIsNotSaved() = runBlocking {
+        val urge = repository.addUrge(addiction, start + day)
+        repository.deleteUrge(urge)
+
+        repository.toggleUrgeTrigger(urge, history().triggers.first().id)
+
+        assertEquals(0, count("urge_trigger"))
     }
 }
