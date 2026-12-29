@@ -13,3 +13,5 @@ fun dayOf(at: Instant, zone: ZoneId): LocalDate {
     val date = local.toLocalDate()
     return if (local.toLocalTime() < DAY_START) date.minusDays(1) else date
 }
+
+fun dayStart(day: LocalDate, zone: ZoneId): Instant = day.atTime(DAY_START).atZone(zone).toInstant()

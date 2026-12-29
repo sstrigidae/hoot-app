@@ -8,11 +8,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.hibou.tracker.App
 import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.domain.sport.DEFAULT_PERIOD
+import app.hibou.tracker.domain.sport.dayOf
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
@@ -24,7 +27,13 @@ class TodayViewModel(
 
     private val period = MutableStateFlow(DEFAULT_PERIOD)
 
-    val data = combine(repository.exercises, repository.sets, period, refreshes) { exercises, sets, period, _ ->
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val sets = refreshes.flatMapLatest {
+        val zone = ZoneId.systemDefault()
+        repository.recentSets(dayOf(now(), zone), zone)
+    }
+
+    val data = combine(repository.exercises, sets, period, refreshes) { exercises, sets, period, _ ->
         today(exercises, sets, now(), ZoneId.systemDefault(), period)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

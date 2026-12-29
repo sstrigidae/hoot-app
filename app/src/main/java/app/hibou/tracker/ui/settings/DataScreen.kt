@@ -130,7 +130,7 @@ fun DataScreen(
                     enabled = selected?.hasRelapses == true && viewModel.running == null,
                     trailing = { if (viewModel.running == DataAction.EXPORT_ADDICTION) SlowIndicator() },
                     shape = groupShape(first = false, last = false),
-                ) { chooseAddictionFile.launch(datedName("hibou-addiction", "csv")) }
+                ) { chooseAddictionFile.launch(datedName("hoot-addiction", "csv")) }
                 RowCard(
                     R.string.import_sport_csv,
                     enabled = viewModel.running == null,
@@ -142,7 +142,7 @@ fun DataScreen(
                     enabled = hasSets && viewModel.running == null,
                     trailing = { if (viewModel.running == DataAction.EXPORT_SPORT) SlowIndicator() },
                     shape = groupShape(first = false, last = true),
-                ) { chooseFile.launch(datedName("hibou-sport", "csv")) }
+                ) { chooseFile.launch(datedName("hoot-sport", "csv")) }
             }
         }
         DataSnackbar(
@@ -160,7 +160,7 @@ fun DataScreen(
                 AppTextButton(
                     onClick = {
                         warning = false
-                        chooseBackup.launch(datedName("hibou", "json"))
+                        chooseBackup.launch(datedName("hoot", "json"))
                     },
                 ) {
                     Text(stringResource(R.string.choose_place))

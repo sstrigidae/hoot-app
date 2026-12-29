@@ -2,8 +2,11 @@ package app.hibou.tracker.ui.common
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,7 +21,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -28,8 +33,11 @@ import app.hibou.tracker.ui.sport.figure.animationsOn
 import kotlin.random.Random
 import kotlin.random.nextLong
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal enum class Eyes { AHEAD, LEFT, RIGHT, CLOSED }
 
@@ -80,21 +88,91 @@ internal fun nextPropMoves(@DrawableRes owl: Int, random: Random): List<Pair<Int
             R.drawable.owl_sport_2 to 450,
             R.drawable.owl_sport_1 to 140,
         )
+        R.drawable.owl_gambling -> after(
+            6_000L..12_000L,
+            R.drawable.owl_gambling_1 to 110,
+            R.drawable.owl_gambling_2 to 130,
+            R.drawable.owl_gambling_3 to 110,
+            R.drawable.owl_gambling_4 to 180,
+        )
+        R.drawable.owl_social -> after(
+            5_000L..10_000L,
+            R.drawable.owl_social_1 to 140,
+            owl to 200,
+            R.drawable.owl_social_1 to 140,
+            owl to 200,
+            R.drawable.owl_social_2 to 220,
+            R.drawable.owl_social_3 to 260,
+        )
+        R.drawable.owl_smoking -> after(
+            6_000L..12_000L,
+            R.drawable.owl_smoking_1 to 130,
+            owl to 130,
+            R.drawable.owl_smoking_1 to 130,
+            R.drawable.owl_smoking_2 to 300,
+            R.drawable.owl_smoking_3 to 260,
+            R.drawable.owl_smoking_4 to 260,
+            R.drawable.owl_smoking_2 to 200,
+        )
         else -> null
     }
 }
 
-/** An owl that moves its eyes, and some owls the thing they have, now and then and apart from each other. */
+private val BLINK = listOf(Eyes.CLOSED to 140L)
+
+/**
+ * An owl that moves its eyes, and some owls the thing they have, now and then and apart from each other.
+ * A tap makes it move the thing at once, or blink if it has none that moves.
+ */
 @Composable
-internal fun Owl(@DrawableRes owl: Int, modifier: Modifier = Modifier) {
-    val eyes = moving(Eyes.AHEAD, ::nextEyeMoves)
-    val picture = moving(owl) { nextPropMoves(owl, it) }
-    OwlPicture(picture, modifier, eyes)
+internal fun Owl(
+    @DrawableRes owl: Int,
+    modifier: Modifier = Modifier,
+    /** Of the picture; the [modifier] is of the area that can be tapped, which may be larger. */
+    height: Dp = Dp.Unspecified,
+) {
+    // Without a buffer a tap counts only while somebody waits for one, so taps never pile up.
+    val blinks = remember { Channel<Unit>() }
+    val bursts = remember { Channel<Unit>() }
+    val eyes = moving(
+        Eyes.AHEAD,
+        ::nextEyeMoves,
+        blinks,
+        listens = { _, eyes -> eyes != Eyes.CLOSED },
+        answer = { BLINK },
+    )
+    val picture = moving(
+        owl,
+        { nextPropMoves(owl, it) },
+        bursts,
+        // Only during the pause, which is the first move.
+        listens = { index, _ -> index == 0 },
+        answer = { moves -> moves.drop(1) },
+    )
+    Box(
+        // Not clickable: the owl stays decoration for a screen reader, and shows no ripple.
+        modifier.pointerInput(owl) {
+            val taps = if (nextPropMoves(owl, Random) == null) blinks else bursts
+            detectTapGestures { taps.trySend(Unit) }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        OwlPicture(picture, Modifier.height(height), eyes)
+    }
 }
 
-/** The frame to show now: [rest], or one of the [nextMoves] while the app is in front and animations are on. */
+/**
+ * The frame to show now: [rest], or one of the [nextMoves] while the app is in front and animations are on.
+ * A tap from [taps] during a move that [listens] plays the [answer] instead of what is left.
+ */
 @Composable
-private fun <T> moving(rest: T, nextMoves: (Random) -> List<Pair<T, Long>>?): T {
+private fun <T> moving(
+    rest: T,
+    nextMoves: (Random) -> List<Pair<T, Long>>?,
+    taps: ReceiveChannel<Unit>,
+    listens: (Int, T) -> Boolean,
+    answer: (List<Pair<T, Long>>) -> List<Pair<T, Long>>,
+): T {
     var frame by remember(rest) { mutableStateOf(rest) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val animations = animationsOn()
@@ -106,9 +184,19 @@ private fun <T> moving(rest: T, nextMoves: (Random) -> List<Pair<T, Long>>?): T 
             withContext(Dispatchers.Main) {
                 try {
                     while (true) {
-                        for ((next, millis) in nextMoves(Random) ?: break) {
+                        val moves = nextMoves(Random) ?: break
+                        for ((index, move) in moves.withIndex()) {
+                            val (next, millis) = move
                             frame = next
-                            delay(millis)
+                            if (!listens(index, next)) {
+                                delay(millis)
+                            } else if (withTimeoutOrNull(millis) { taps.receive() } != null) {
+                                for ((shown, time) in answer(moves)) {
+                                    frame = shown
+                                    delay(time)
+                                }
+                                break
+                            }
                         }
                     }
                 } finally {
@@ -141,7 +229,8 @@ internal val OWL_HEIGHT = 26.dp
 internal fun OwlTitle(@DrawableRes owl: Int, text: @Composable () -> Unit) {
     // TopAppBar insets a title by 16 dp; the text edge of the screens is 20 dp.
     Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Owl(owl, Modifier.height(OWL_HEIGHT))
+        // Taller than the picture, to be easier to hit.
+        Owl(owl, Modifier.heightIn(min = 48.dp), height = OWL_HEIGHT)
         text()
     }
 }

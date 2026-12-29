@@ -20,6 +20,17 @@ interface SportDao {
     @Query("SELECT * FROM workout_set ORDER BY at, id")
     fun sets(): Flow<List<WorkoutSetEntity>>
 
+    /**
+     * The sets since [from], and further back if need be for the whole day of the last set before [before]:
+     * a day is at most 26 hours long, 93600 s.
+     */
+    @Query(
+        "SELECT * FROM workout_set WHERE at >= " +
+            "MIN(:from, IFNULL((SELECT MAX(at) FROM workout_set WHERE at < :before) - 93600, :from)) " +
+            "ORDER BY at, id",
+    )
+    fun setsSince(from: Instant, before: Instant): Flow<List<WorkoutSetEntity>>
+
     @Insert
     suspend fun insertSet(set: WorkoutSetEntity): Long
 

@@ -12,9 +12,12 @@ import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
+import app.hibou.tracker.domain.sport.PERIODS
 import app.hibou.tracker.domain.sport.WorkoutSet
+import app.hibou.tracker.domain.sport.dayStart
 import app.hibou.tracker.domain.sport.fits
 import app.hibou.tracker.domain.sport.newCustomId
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -23,9 +26,12 @@ class SportRepository(
     private val dao: SportDao,
     private val catalog: List<CatalogExercise>,
 ) {
-    val sets: Flow<List<WorkoutSet>> = dao.sets().map { rows ->
-        rows.map { WorkoutSet(it.id, it.exerciseId, it.at, it.weightKg, it.reps, it.seconds) }
-    }
+    val sets: Flow<List<WorkoutSet>> = dao.sets().map { rows -> rows.map { it.toSet() } }
+
+    /** What the "Today" screen needs: the sets of the longest period and of the last day before [today]. */
+    fun recentSets(today: LocalDate, zone: ZoneId): Flow<List<WorkoutSet>> =
+        dao.setsSince(dayStart(today.minusDays(PERIODS.max().toLong()), zone), dayStart(today, zone))
+            .map { rows -> rows.map { it.toSet() } }
 
     val customExercises: Flow<List<Exercise>> = dao.customExercises().map { rows ->
         rows.map { row ->
@@ -85,6 +91,8 @@ class SportRepository(
 
     private fun Map<MuscleZone, Involvement>.toEntities(id: String) =
         map { (zone, level) -> CustomExerciseZoneEntity(id, zone, level) }
+
+    private fun WorkoutSetEntity.toSet() = WorkoutSet(id, exerciseId, at, weightKg, reps, seconds)
 
     private fun WorkoutSet.toEntity() = WorkoutSetEntity(id, exerciseId, at, weightKg, reps, seconds)
 }

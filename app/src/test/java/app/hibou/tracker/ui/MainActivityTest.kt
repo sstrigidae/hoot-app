@@ -167,6 +167,52 @@ class MainActivityTest {
         waitFor("Pull-up")
     }
 
+    private fun addOldPullUps(): Unit = runBlocking {
+        val at = Instant.now() - Duration.ofDays(3)
+        app.container.sportRepository.addSet(WorkoutSet(exerciseId = "pull_up", at = at, reps = 8))
+    }
+
+    /** Both screens are there while one slides over to the other, with the same texts on them. */
+    private fun finishSlide() = repeat(60) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
+        nodes()
+    }
+
+    /** Deletes the only set of the day that is open. */
+    private fun deleteTheSet() {
+        click("8")
+        click("Delete")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+    }
+
+    @Test
+    fun aPastDayOpensFromTodayWhichOffersToUndoItsLastSet() {
+        addOldPullUps()
+        start()
+        waitFor("Nothing today yet")
+        click("Pull-up")
+        finishSlide()
+        deleteTheSet()
+
+        waitFor("Add your first set")
+        click("Undo")
+        waitFor("Nothing today yet")
+    }
+
+    @Test
+    fun aDayOpensFromAllWorkoutsWhichOffersToUndoItsLastSet() {
+        addOldPullUps()
+        start()
+        click("All workouts")
+        finishSlide()
+        click("Pull-up")
+        finishSlide()
+        deleteTheSet()
+
+        click("Undo")
+        waitFor("Pull-up")
+    }
+
     @Test
     fun backBeforeTheSlideHasMovedReturnsToSport() {
         val activity = start().get()

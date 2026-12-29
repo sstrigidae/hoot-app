@@ -25,6 +25,14 @@ data class TodayWorkout(
     val exercises: List<TodayExercise>,
 )
 
+/** All workouts of one day taken together. */
+data class WorkoutDay(
+    val date: LocalDate,
+    val minutes: Long,
+    /** The most recently done exercise first. */
+    val exercises: List<TodayExercise>,
+)
+
 data class Today(
     val hasAnySets: Boolean,
     /** Newest first. */
@@ -32,6 +40,8 @@ data class Today(
     /** Days shown on the body map. */
     val period: Int,
     val intensity: Map<MuscleZone, Float>,
+    /** The last day with sets before today. */
+    val past: WorkoutDay? = null,
 ) {
     // A sum of the shown numbers, so the title always matches the workout rows.
     val minutes: Long get() = workouts.sumOf { it.minutes }
@@ -45,8 +55,25 @@ fun today(
     period: Int = DEFAULT_PERIOD,
 ): Today {
     val intensity = zoneIntensity(exercises, sets, period, now, zone)
-    return Today(sets.isNotEmpty(), dayWorkouts(exercises, sets, dayOf(now, zone), zone), period, intensity)
+    val day = dayOf(now, zone)
+    val earlier = sets.filter { dayOf(it.at, zone) < day }
+    val last = earlier.maxOfOrNull { it.at }?.let { dayOf(it, zone) }
+    val past = workoutDays(exercises, earlier.filter { dayOf(it.at, zone) == last }, zone).firstOrNull()
+    return Today(sets.isNotEmpty(), dayWorkouts(exercises, sets, day, zone), period, intensity, past)
 }
+
+/** Every day that has sets, newest first. */
+fun workoutDays(exercises: List<Exercise>, sets: List<WorkoutSet>, zone: ZoneId): List<WorkoutDay> =
+    sets.groupBy { dayOf(it.at, zone) }.entries
+        .sortedByDescending { it.key }
+        .map { (date, daySets) ->
+            val workouts = dayWorkouts(exercises, daySets, date, zone)
+            // The workouts are newest first, so the sets of one exercise have to be put back in order.
+            val groups = workouts.flatMap { it.exercises }.groupBy { it.exercise.id }.values.map { parts ->
+                TodayExercise(parts.first().exercise, parts.flatMap { it.sets }.sortedBy { it.at })
+            }
+            WorkoutDay(date, workouts.sumOf { it.minutes }, groups)
+        }
 
 /** The workouts of one [day], newest first. */
 fun dayWorkouts(

@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +46,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.alphabetical
 import app.hibou.tracker.ui.common.BackBar
+import app.hibou.tracker.ui.common.NameWithSubtitle
 import app.hibou.tracker.ui.common.SnackbarShape
 import app.hibou.tracker.ui.common.groupShape
 import kotlinx.coroutines.delay
@@ -134,8 +136,9 @@ private fun ExerciseList(
                     shape = groupShape(first = index == 0, last = index == sorted.lastIndex),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
-                    Text(
-                        exercise.name(locale.language),
+                    NameWithSubtitle(
+                        AnnotatedString(exercise.name(locale.language)),
+                        null,
                         Modifier
                             // The row of an exercise that cannot be changed shows its progress.
                             // Deleting is hidden on purpose: only a long press, with nothing that hints at it.

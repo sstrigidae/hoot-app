@@ -12,6 +12,7 @@ import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.WorkoutSet
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
@@ -92,6 +93,7 @@ class TodayViewModelTest {
         viewModel.refresh()
 
         waitForWorkouts(0)
+        assertEquals(LocalDate.of(2020, 1, 1), viewModel.data.value!!.past!!.date)
     }
 
     @Test

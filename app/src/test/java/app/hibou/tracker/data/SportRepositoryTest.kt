@@ -12,6 +12,8 @@ import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.WorkoutSet
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -51,6 +53,25 @@ class SportRepositoryTest {
 
         repository.deleteSets(listOf(changed))
         assertEquals(emptyList<WorkoutSet>(), repository.sets.first())
+    }
+
+    @Test
+    fun recentSetsReachBackForTheWholeLastDayOnly() = runBlocking {
+        val today = LocalDate.of(2020, 3, 1)
+        suspend fun add(time: String) = WorkoutSet(exerciseId = "sample", at = Instant.parse(time), seconds = 30)
+            .let { it.copy(id = repository.addSet(it)) }
+        suspend fun recent() = repository.recentSets(today, ZoneOffset.UTC).first()
+
+        assertEquals(emptyList<WorkoutSet>(), recent())
+        add("2019-10-01T12:00:00Z")
+        val morning = add("2019-12-01T04:00:00Z")
+        val night = add("2019-12-02T03:59:59Z")
+        assertEquals(listOf(morning, night), recent())
+
+        // With a newer past day the list goes back only as far as the longest period.
+        val lastMonth = add("2020-02-10T12:00:00Z")
+        val now = add("2020-03-01T12:00:00Z")
+        assertEquals(listOf(lastMonth, now), recent())
     }
 
     @Test

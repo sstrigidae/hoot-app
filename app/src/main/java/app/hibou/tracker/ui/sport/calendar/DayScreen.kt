@@ -35,7 +35,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun DayScreen(
     onBack: () -> Unit,
-    /** The calendar's, so the undo of the last set outlives this screen. */
+    /** That of the screen before, so the undo of the last set outlives this one. */
     editViewModel: EditSetViewModel,
     viewModel: DayViewModel = viewModel(factory = DayViewModel.Factory),
 ) {

@@ -30,6 +30,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.BackBar
+import app.hibou.tracker.ui.common.NameWithSubtitle
 import app.hibou.tracker.ui.common.PrimaryButton
 
 @Composable
@@ -70,9 +72,10 @@ fun DeleteExerciseScreen(
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(
-                    loaded.exercise.name(locale.language),
-                    Modifier.semantics { heading() },
+                NameWithSubtitle(
+                    AnnotatedString(loaded.exercise.name(locale.language)),
+                    null,
+                    nameModifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleLarge,
                 )
                 Text(

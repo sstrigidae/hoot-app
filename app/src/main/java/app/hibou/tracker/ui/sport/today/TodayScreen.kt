@@ -76,6 +76,7 @@ import app.hibou.tracker.domain.sport.PERIODS
 import app.hibou.tracker.domain.sport.WorkoutSet
 import app.hibou.tracker.ui.common.NameWithSubtitle
 import app.hibou.tracker.ui.common.OwlTitle
+import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.groupShape
 import app.hibou.tracker.ui.common.rememberPress
 import app.hibou.tracker.ui.common.squish
@@ -86,6 +87,7 @@ import app.hibou.tracker.ui.sport.addset.ForgetUndoOnLeave
 import app.hibou.tracker.ui.sport.addset.RemoveExerciseSheet
 import app.hibou.tracker.ui.sport.addset.UndoDelete
 import app.hibou.tracker.ui.sport.setValue
+import java.time.LocalDate
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -94,6 +96,8 @@ fun TodayScreen(
     /** Height of the floating bar that covers the bottom of the screen. */
     bottomBar: Dp,
     onExercise: (String) -> Unit,
+    onDay: (LocalDate) -> Unit,
+    onAllWorkouts: () -> Unit,
     actions: @Composable () -> Unit,
     viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory),
     editViewModel: EditSetViewModel = viewModel(factory = EditSetViewModel.Factory),
@@ -141,6 +145,14 @@ fun TodayScreen(
                 onExercise,
                 onSet = { set -> editedId = set.id },
                 onRemove = { removedId = it },
+                onDay = { date ->
+                    editViewModel.forget()
+                    onDay(date)
+                },
+                onAllWorkouts = {
+                    editViewModel.forget()
+                    onAllWorkouts()
+                },
             )
             val background = MaterialTheme.colorScheme.background
             Box(
@@ -199,6 +211,8 @@ private fun TodayList(
     onExercise: (String) -> Unit,
     onSet: (WorkoutSet) -> Unit,
     onRemove: (String) -> Unit,
+    onDay: (LocalDate) -> Unit,
+    onAllWorkouts: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -219,6 +233,29 @@ private fun TodayList(
             }
         }
         workoutList(today.workouts, locale, onExercise, onSet, onRemove)
+        today.past?.let { past ->
+            if (today.workouts.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.nothing_today),
+                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            workoutDay(past, locale, onDay)
+            item {
+                PrimaryButton(
+                    onClick = onAllWorkouts,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    secondary = true,
+                    minHeight = 48.dp,
+                ) {
+                    Text(stringResource(R.string.all_workouts), textAlign = TextAlign.Center)
+                }
+            }
+        }
     }
 }
 

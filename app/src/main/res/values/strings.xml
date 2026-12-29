@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">Tracker</string>
+    <string name="app_name" translatable="false">Hoot</string>
     <string name="tab_sport">Sport</string>
     <string name="tab_addiction">Addiction</string>
     <string name="today">Today</string>
@@ -41,6 +41,8 @@
     <string name="minutes_value">%1$d min</string>
     <string name="workout_row">Workout %1$d, %2$s</string>
     <string name="add_first_set">Add your first set</string>
+    <string name="nothing_today">Nothing today yet</string>
+    <string name="all_workouts">All workouts</string>
     <string name="save">Save</string>
     <string name="delete">Delete</string>
     <string name="set_deleted">Set deleted</string>

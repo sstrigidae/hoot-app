@@ -376,7 +376,7 @@ class DataViewModelTest {
         try {
             Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"))
             val time = LocalDateTime.of(2026, 1, 2, 3, 4, 5)
-            assertEquals("hibou-2026-01-02-0304.json", datedName("hibou", "json", time))
+            assertEquals("hoot-2026-01-02-0304.json", datedName("hoot", "json", time))
         } finally {
             Locale.setDefault(before)
         }

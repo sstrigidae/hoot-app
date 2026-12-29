@@ -4,7 +4,9 @@ import android.content.ComponentName
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.test.core.app.ApplicationProvider
@@ -125,6 +127,60 @@ class OwlTest {
         assertEquals(setOf("...##....##..."), seenDuring(60))
     }
 
+    private fun tap() {
+        val view = running.get().window.decorView
+        val time = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(time, time, action, 20f, 20f, 0)
+            view.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        pass(20)
+    }
+
+    @Test
+    fun aTapBlinksAnOwlThatHasNothingToMove() {
+        show()
+
+        tap()
+
+        assertEquals("..####..####..", eyes())
+        pass(200)
+        assertEquals("...##....##...", eyes())
+    }
+
+    @Test
+    fun aTapMovesTheThingAtOnceAndTapsDoNotPileUp() {
+        show(R.drawable.owl_sport)
+        val still = prop()
+
+        tap()
+        assertTrue(prop() != still)
+        // Twice during the burst, which lasts 1.76 s.
+        pass(200)
+        tap()
+        tap()
+        pass(1_700)
+
+        // The next burst of its own comes only after a pause of at least 5 s.
+        repeat(40) {
+            assertEquals(still, prop())
+            pass(100)
+        }
+    }
+
+    @Test
+    fun aTapDoesNothingWithAnimationsOff() {
+        Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        show(R.drawable.owl_sport)
+        val still = prop()
+
+        tap()
+
+        assertEquals(still, prop())
+        assertEquals("...##....##..", eyes().dropLast(1))
+    }
+
     @Test
     fun everyOwlHasTheEyesInTheSamePlace() {
         show()
@@ -143,6 +199,9 @@ class OwlTest {
             R.drawable.owl_caffeine to 4_000L..9_000L,
             R.drawable.owl_vaping to 6_000L..12_000L,
             R.drawable.owl_sport to 5_000L..10_000L,
+            R.drawable.owl_gambling to 6_000L..12_000L,
+            R.drawable.owl_social to 5_000L..10_000L,
+            R.drawable.owl_smoking to 6_000L..12_000L,
         )
         for ((owl, pause) in moving) repeat(50) {
             val moves = nextPropMoves(owl, random)!!

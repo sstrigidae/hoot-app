@@ -8,6 +8,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -62,6 +63,40 @@ class TodayTest {
 
         assertFalse(today.hasAnySets)
         assertTrue(today.workouts.isEmpty())
+    }
+
+    @Test
+    fun thePastDayIsTheLastOneBeforeTodayWithItsDuration() {
+        val past = todayAt(
+            "05T10:00:00",
+            set("a", "01T10:00:00"),
+            set("b", "02T08:00:00"), set("a", "02T12:00:00"), set("b", "03T03:00:00"),
+            set("a", "05T09:00:00"),
+        ).past!!
+
+        assertEquals(LocalDate.of(2020, 1, 2), past.date)
+        // Three workouts of 3 minutes, the night one still of the same day.
+        assertEquals(9, past.minutes)
+        assertEquals(listOf("b", "a"), past.exercises.map { it.exercise.id })
+        assertEquals(listOf(8, 3), past.exercises.first().sets.map { it.at.atZone(ZoneOffset.UTC).hour })
+    }
+
+    @Test
+    fun thereIsNoPastDayWithOnlyTodaysSets() {
+        assertNull(todayAt("02T11:00:00", set("a", "02T10:00:00")).past)
+        assertNull(todayAt("02T11:00:00").past)
+    }
+
+    @Test
+    fun allDaysAreNewestFirst() {
+        val days = workoutDays(
+            exercises,
+            listOf(set("a", "01T10:00:00"), set("a", "03T10:00:00"), set("b", "04T03:00:00")),
+            ZoneOffset.UTC,
+        )
+
+        assertEquals(listOf(LocalDate.of(2020, 1, 3), LocalDate.of(2020, 1, 1)), days.map { it.date })
+        assertEquals(listOf("b", "a"), days.first().exercises.map { it.exercise.id })
     }
 
     @Test

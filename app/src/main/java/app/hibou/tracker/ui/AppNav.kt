@@ -52,11 +52,13 @@ import app.hibou.tracker.ui.sport.addset.ExercisePickerScreen
 import app.hibou.tracker.ui.sport.calendar.CalendarScreen
 import app.hibou.tracker.ui.sport.calendar.DAY_DATE
 import app.hibou.tracker.ui.sport.calendar.DayScreen
+import app.hibou.tracker.ui.sport.calendar.WorkoutsScreen
 import app.hibou.tracker.ui.sport.charts.ChartsScreen
 import app.hibou.tracker.ui.sport.exercise.EXERCISE_NAME
 import app.hibou.tracker.ui.sport.exercise.ExerciseEditorScreen
 import app.hibou.tracker.ui.sport.exercise.ExerciseScreen
 import app.hibou.tracker.ui.sport.today.TodayScreen
+import java.time.LocalDate
 
 /** The two tabs are one destination: a pager under one bottom bar. */
 private const val TABS = "tabs"
@@ -69,6 +71,7 @@ private const val ADDICTION_CHARTS = "addiction/{$ADDICTION_ID}/charts"
 private const val PICKER = "picker"
 private const val CALENDAR = "calendar"
 private const val DAY = "day/{$DAY_DATE}"
+private const val WORKOUTS = "workouts"
 private const val CHARTS = "charts"
 private const val CHARTS_PICKER = "charts/picker"
 private const val ADD_SET = "set/{$EXERCISE_ID}"
@@ -99,6 +102,7 @@ fun AppNav(navController: NavHostController, shortcut: Shortcut?, onShortcutOpen
         navController.popBackStack(URGE, inclusive = false)
         openSet(id)
     }
+    val openDay = { date: LocalDate -> navController.navigate("day/$date") { launchSingleTop = true } }
     var exerciseDeleted by rememberSaveable { mutableStateOf(false) }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -120,6 +124,8 @@ fun AppNav(navController: NavHostController, shortcut: Shortcut?, onShortcutOpen
                         TodayScreen(
                             bottomBar = bottomBar,
                             onExercise = openSet,
+                            onDay = openDay,
+                            onAllWorkouts = { navController.navigate(WORKOUTS) { launchSingleTop = true } },
                             actions = {
                                 CalendarButton { navController.navigate(CALENDAR) { launchSingleTop = true } }
                                 ChartsButton { navController.navigate(CHARTS) { launchSingleTop = true } }
@@ -205,13 +211,19 @@ fun AppNav(navController: NavHostController, shortcut: Shortcut?, onShortcutOpen
             screen(CALENDAR) {
                 CalendarScreen(
                     onBack = { navController.popBackStack(CALENDAR, inclusive = true) },
-                    onDay = { date -> navController.navigate("day/$date") { launchSingleTop = true } },
+                    onDay = openDay,
+                )
+            }
+            screen(WORKOUTS) {
+                WorkoutsScreen(
+                    onBack = { navController.popBackStack(WORKOUTS, inclusive = true) },
+                    onDay = openDay,
                 )
             }
             screen(DAY) { entry ->
-                // The calendar's, which outlives this one and offers to undo.
+                // That of the screen the day was opened from, which outlives this one and offers to undo.
                 val edit: EditSetViewModel = viewModel(
-                    remember(entry) { navController.getBackStackEntry(CALENDAR) },
+                    remember(entry) { checkNotNull(navController.previousBackStackEntry) },
                     factory = EditSetViewModel.Factory,
                 )
                 DayScreen(onBack = { navController.popBackStack(DAY, inclusive = true) }, editViewModel = edit)
