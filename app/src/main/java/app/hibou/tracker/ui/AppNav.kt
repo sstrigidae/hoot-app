@@ -59,6 +59,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import app.hibou.tracker.R
 import app.hibou.tracker.ui.addiction.home.AddAddictionScreen
 import app.hibou.tracker.ui.addiction.home.HomeScreen
+import app.hibou.tracker.ui.addiction.relapse.ADDICTION_ID
+import app.hibou.tracker.ui.addiction.relapse.RELAPSE_ID
+import app.hibou.tracker.ui.addiction.relapse.RelapseScreen
 import app.hibou.tracker.ui.settings.CustomExercisesScreen
 import app.hibou.tracker.ui.settings.DataScreen
 import app.hibou.tracker.ui.settings.DeleteExerciseScreen
@@ -86,6 +89,7 @@ internal enum class Tab(
 
 private const val SETTINGS = "settings"
 private const val NEW_ADDICTION = "addiction/new"
+private const val RELAPSE = "addiction/{$ADDICTION_ID}/relapse/{$RELAPSE_ID}"
 private const val PICKER = "picker"
 private const val CALENDAR = "calendar"
 private const val DAY = "day/{$DAY_DATE}"
@@ -141,11 +145,19 @@ fun AppNav(navController: NavHostController) {
                     HomeScreen(
                         bottomBar = with(LocalDensity.current) { barHeight.toDp() },
                         onAdd = { navController.navigate(NEW_ADDICTION) { launchSingleTop = true } },
+                        onRelapse = { addictionId, relapseId ->
+                            navController.navigate("addiction/$addictionId/relapse/$relapseId") {
+                                launchSingleTop = true
+                            }
+                        },
                         actions = { SettingsButton(openSettings) },
                     )
                 }
                 screen(NEW_ADDICTION) {
                     AddAddictionScreen(onBack = { navController.popBackStack(NEW_ADDICTION, inclusive = true) })
+                }
+                screen(RELAPSE) {
+                    RelapseScreen(onBack = { navController.popBackStack(RELAPSE, inclusive = true) })
                 }
                 // The same picker leads to "Set" when adding and to "Exercise" from the charts.
                 fun picker(route: String, onSelect: (String) -> Unit) = screen(route) {

@@ -12,8 +12,6 @@ import app.hibou.tracker.App
 import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.settings.SettingsStore
 import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlinx.coroutines.launch
 
 class AddAddictionViewModel(
@@ -68,10 +66,3 @@ class AddAddictionViewModel(
         }
     }
 }
-
-/** The moment of a local time on the day that the date picker gives as UTC midnight [dateMillis]. */
-internal fun pickedMoment(dateMillis: Long, hour: Int, minute: Int, zone: ZoneId): Instant =
-    Instant.ofEpochMilli(dateMillis).atZone(ZoneOffset.UTC).toLocalDate()
-        .atTime(hour, minute)
-        .atZone(zone)
-        .toInstant()

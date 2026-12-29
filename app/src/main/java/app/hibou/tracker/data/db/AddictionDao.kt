@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -37,6 +38,22 @@ interface AddictionDao {
     /** Returns -1 if the addiction already has a relapse at that time. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertRelapse(relapse: RelapseEntity): Long
+
+    @Query("UPDATE relapse SET at = :at, note = :note WHERE id = :id")
+    suspend fun updateRelapse(id: Long, at: Instant, note: String?)
+
+    @Query("DELETE FROM relapse_trigger WHERE relapse_id = :relapseId")
+    suspend fun deleteRelapseTriggers(relapseId: Long)
+
+    @Insert
+    suspend fun insertRelapseTriggers(rows: List<RelapseTriggerEntity>)
+
+    @Transaction
+    suspend fun updateRelapseWithTriggers(id: Long, at: Instant, note: String?, triggerIds: Set<Long>) {
+        updateRelapse(id, at, note)
+        deleteRelapseTriggers(id)
+        insertRelapseTriggers(triggerIds.map { RelapseTriggerEntity(id, it) })
+    }
 
     /** Its relapses, urges and triggers go with it by the cascade. */
     @Query("DELETE FROM addiction WHERE id = :id")

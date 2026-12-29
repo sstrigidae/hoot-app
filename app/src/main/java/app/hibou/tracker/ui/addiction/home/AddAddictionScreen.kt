@@ -1,6 +1,5 @@
 package app.hibou.tracker.ui.addiction.home
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,23 +11,12 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerLayoutType
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,11 +25,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -51,12 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.common.MomentPicker
+import app.hibou.tracker.ui.common.MomentRow
+import app.hibou.tracker.ui.common.momentText
 import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @Composable
 fun AddAddictionScreen(
@@ -68,6 +53,7 @@ fun AddAddictionScreen(
     var start by rememberSaveable { mutableStateOf<Instant?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
     LaunchedEffect(viewModel.added) { if (viewModel.added) onBack() }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -112,7 +98,10 @@ fun AddAddictionScreen(
                     imeAction = ImeAction.Done,
                 ),
             )
-            StartRow(start) {
+            MomentRow(
+                label = stringResource(R.string.start),
+                value = start?.let { momentText(context, it) } ?: stringResource(R.string.now),
+            ) {
                 focusManager.clearFocus()
                 picking = true
             }
@@ -142,7 +131,7 @@ fun AddAddictionScreen(
     }
 
     if (picking) {
-        StartPicker(
+        MomentPicker(
             initial = start ?: Instant.now(),
             onPick = {
                 picking = false
@@ -150,101 +139,6 @@ fun AddAddictionScreen(
                 viewModel.startChanged(it)
             },
             onDismiss = { picking = false },
-        )
-    }
-}
-
-@Composable
-private fun StartRow(start: Instant?, onClick: () -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(
-            modifier = Modifier
-                .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                stringResource(R.string.start),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Text(
-                if (start == null) {
-                    stringResource(R.string.now)
-                } else {
-                    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-                        .withLocale(locale)
-                        .format(start.atZone(ZoneId.systemDefault()))
-                },
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-    }
-}
-
-/** The date and then the time, both starting at [initial]. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun StartPicker(initial: Instant, onPick: (Instant) -> Unit, onDismiss: () -> Unit) {
-    val local = initial.atZone(ZoneId.systemDefault())
-    // The date picker counts days as UTC midnights.
-    val today = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    val date = rememberDatePickerState(
-        initialSelectedDateMillis = local.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today
-
-            override fun isSelectableYear(year: Int) = year <= LocalDate.now().year
-        },
-    )
-    val time = rememberTimePickerState(local.hour, local.minute)
-    var dateChosen by rememberSaveable { mutableStateOf(false) }
-    val cancel: @Composable () -> Unit = {
-        TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-    }
-
-    if (!dateChosen) {
-        DatePickerDialog(
-            onDismissRequest = onDismiss,
-            confirmButton = {
-                TextButton(onClick = { dateChosen = true }, enabled = date.selectedDateMillis != null) {
-                    Text(stringResource(android.R.string.ok))
-                }
-            },
-            dismissButton = cancel,
-        ) {
-            DatePicker(date, Modifier.verticalScroll(rememberScrollState()))
-        }
-    } else {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        date.selectedDateMillis?.let {
-                            onPick(pickedMoment(it, time.hour, time.minute, ZoneId.systemDefault()))
-                        }
-                    },
-                ) {
-                    Text(stringResource(android.R.string.ok))
-                }
-            },
-            dismissButton = cancel,
-            text = {
-                // The horizontal layout of landscape does not fit a dialog.
-                Column(
-                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    TimePicker(time, layoutType = TimePickerLayoutType.Vertical)
-                }
-            },
         )
     }
 }

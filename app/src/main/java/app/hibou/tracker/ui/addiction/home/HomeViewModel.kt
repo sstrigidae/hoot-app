@@ -1,5 +1,8 @@
 package app.hibou.tracker.ui.addiction.home
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -9,7 +12,9 @@ import app.hibou.tracker.App
 import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.settings.SettingsStore
 import app.hibou.tracker.domain.addiction.Addiction
+import app.hibou.tracker.domain.addiction.RelapseTimeError
 import app.hibou.tracker.domain.addiction.Stats
+import app.hibou.tracker.domain.addiction.relapseTimeError
 import app.hibou.tracker.domain.addiction.stats
 import java.time.Duration
 import java.time.Instant
@@ -18,6 +23,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -30,9 +36,11 @@ data class Home(val addictions: List<Addiction>, val current: Current?)
 
 data class Current(val addiction: Addiction, val stats: Stats)
 
+data class RecordedRelapse(val addictionId: Long, val relapseId: Long)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
-    repository: AddictionRepository,
+    private val repository: AddictionRepository,
     private val settings: SettingsStore,
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
@@ -61,6 +69,48 @@ class HomeViewModel(
 
     /** The clock can move on while the screen is away, with no change in the database. */
     fun refresh() = refreshes.update { it + 1 }
+
+    /** The addiction the confirmation asks about, null while there is no question. */
+    var asking by mutableStateOf<Addiction?>(null)
+        private set
+
+    /** A relapse that was just saved, until the screen has moved on from it. */
+    var recorded by mutableStateOf<RecordedRelapse?>(null)
+        private set
+
+    /** Why the confirmed relapse was not saved. */
+    var error by mutableStateOf<RelapseTimeError?>(null)
+        private set
+
+    fun askRelapse() {
+        asking = home.value?.current?.addiction
+    }
+
+    fun cancelRelapse() {
+        asking = null
+    }
+
+    /** Does nothing without a question, so a double tap saves one relapse. */
+    fun confirmRelapse() {
+        val addiction = asking ?: return
+        asking = null
+        val at = now()
+        viewModelScope.launch {
+            val times = repository.relapses(addiction.id).first().map { it.at }
+            error = relapseTimeError(at, addiction.startAt, times, at)
+            if (error == null) {
+                repository.addRelapse(addiction.id, at)?.let { recorded = RecordedRelapse(addiction.id, it) }
+            }
+        }
+    }
+
+    fun recordedShown() {
+        recorded = null
+    }
+
+    fun errorShown() {
+        error = null
+    }
 
     fun select(addictionId: Long) {
         viewModelScope.launch { settings.setLastAddictionId(addictionId) }

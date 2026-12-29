@@ -31,5 +31,9 @@ class AddictionRepository(private val dao: AddictionDao) {
     suspend fun addRelapse(addictionId: Long, at: Instant): Long? =
         dao.insertRelapse(RelapseEntity(0, addictionId, at, null)).takeIf { it != -1L }
 
+    /** Sets the time, the text and the triggers. The time must already be checked. */
+    suspend fun updateRelapse(id: Long, at: Instant, note: String?, triggerIds: Set<Long>) =
+        dao.updateRelapseWithTriggers(id, at, note, triggerIds)
+
     suspend fun deleteAddiction(id: Long) = dao.deleteAddiction(id)
 }

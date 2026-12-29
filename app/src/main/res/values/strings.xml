@@ -145,4 +145,13 @@
     <string name="relapses_30_days">Relapses, 30 days</string>
     <string name="average_period_30_days">Average period, 30 days</string>
     <string name="value_before">before %1$s</string>
+    <string name="relapse">Relapse</string>
+    <string name="record_relapse_question">Record a relapse now?</string>
+    <string name="record_relapse">Record</string>
+    <string name="triggers">Triggers</string>
+    <string name="skip">Skip</string>
+    <string name="done">Done</string>
+    <string name="relapse_note">Your own text</string>
+    <string name="relapse_time">Relapse time</string>
+    <string name="must_be_after">Must be after %1$s</string>
 </resources>

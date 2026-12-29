@@ -151,4 +151,13 @@
     <string name="relapses_30_days">Зриви, 30 днів</string>
     <string name="average_period_30_days">Середній період, 30 днів</string>
     <string name="value_before">перед тим %1$s</string>
+    <string name="relapse">Зрив</string>
+    <string name="record_relapse_question">Записати зрив зараз?</string>
+    <string name="record_relapse">Записати</string>
+    <string name="triggers">Тригери</string>
+    <string name="skip">Пропустити</string>
+    <string name="done">Готово</string>
+    <string name="relapse_note">Свій текст</string>
+    <string name="relapse_time">Час зриву</string>
+    <string name="must_be_after">Має бути після %1$s</string>
 </resources>

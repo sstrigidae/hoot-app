@@ -23,7 +23,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,8 +33,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,6 +67,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.Stats
+import app.hibou.tracker.ui.addiction.relapse.relapseTimeErrorText
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.time.Duration
 
@@ -72,6 +77,7 @@ fun HomeScreen(
     /** Height of the floating bar that covers the bottom of the screen. */
     bottomBar: Dp,
     onAdd: () -> Unit,
+    onRelapse: (addictionId: Long, relapseId: Long) -> Unit,
     actions: @Composable () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
@@ -81,6 +87,12 @@ fun HomeScreen(
         onPauseOrDispose {}
     }
     val current = home?.current
+    LaunchedEffect(viewModel.recorded) {
+        viewModel.recorded?.let {
+            onRelapse(it.addictionId, it.relapseId)
+            viewModel.recordedShown()
+        }
+    }
 
     Column(
         Modifier
@@ -102,8 +114,30 @@ fun HomeScreen(
         when {
             home == null -> Unit
             current == null -> NoAddictions(bottomBar, onAdd)
-            else -> Counter(current.stats, bottomBar)
+            else -> Counter(current.stats, bottomBar, viewModel::askRelapse)
         }
+    }
+
+    if (viewModel.asking != null) {
+        AlertDialog(
+            onDismissRequest = viewModel::cancelRelapse,
+            title = { Text(stringResource(R.string.record_relapse_question)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmRelapse) { Text(stringResource(R.string.record_relapse)) }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::cancelRelapse) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+    viewModel.error?.let {
+        AlertDialog(
+            onDismissRequest = viewModel::errorShown,
+            text = { Text(relapseTimeErrorText(it)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::errorShown) { Text(stringResource(android.R.string.ok)) }
+            },
+        )
     }
 }
 
@@ -177,7 +211,7 @@ private fun NoAddictions(bottomBar: Dp, onAdd: () -> Unit) {
 }
 
 @Composable
-private fun Counter(stats: Stats, bottomBar: Dp) {
+private fun Counter(stats: Stats, bottomBar: Dp, onRelapse: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val noValue = "–"
     val average = stats.averagePeriod30Days
@@ -186,35 +220,51 @@ private fun Counter(stats: Stats, bottomBar: Dp) {
     fun days(duration: Duration?) =
         if (duration == null) noValue else stringResource(R.string.days_short, decimalDays(duration, locale))
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 12.dp, end = 12.dp, bottom = bottomBar + 12.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        StreakCard(stats)
-        StatRow(
-            stringResource(R.string.total_clean),
-            stringResource(R.string.days_short, stats.cleanDays.toString()),
-            first = true,
-        )
-        StatRow(
-            stringResource(R.string.relapses_7_days),
-            stats.relapses7Days.last.toString(),
-            before = stats.relapses7Days.before.toString(),
-        )
-        StatRow(
-            stringResource(R.string.relapses_30_days),
-            stats.relapses30Days.last.toString(),
-            before = stats.relapses30Days.before.toString(),
-        )
-        StatRow(
-            stringResource(R.string.average_period_30_days),
-            days(average.last),
-            before = average.before?.let { decimalDays(it, locale) } ?: noValue,
-            last = true,
-        )
+    Column(Modifier.fillMaxSize().padding(bottom = bottomBar)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            StreakCard(stats)
+            StatRow(
+                stringResource(R.string.total_clean),
+                stringResource(R.string.days_short, stats.cleanDays.toString()),
+                first = true,
+            )
+            StatRow(
+                stringResource(R.string.relapses_7_days),
+                stats.relapses7Days.last.toString(),
+                before = stats.relapses7Days.before.toString(),
+            )
+            StatRow(
+                stringResource(R.string.relapses_30_days),
+                stats.relapses30Days.last.toString(),
+                before = stats.relapses30Days.before.toString(),
+            )
+            StatRow(
+                stringResource(R.string.average_period_30_days),
+                days(average.last),
+                before = average.before?.let { decimalDays(it, locale) } ?: noValue,
+                last = true,
+            )
+        }
+        Button(
+            onClick = onRelapse,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)
+                .heightIn(min = 76.dp),
+            shape = RoundedCornerShape(38.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
+        ) {
+            Text(stringResource(R.string.relapse), fontSize = 18.sp, textAlign = TextAlign.Center)
+        }
     }
 }
 

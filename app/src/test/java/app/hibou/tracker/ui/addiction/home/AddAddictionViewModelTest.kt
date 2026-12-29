@@ -8,7 +8,6 @@ import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.domain.addiction.Addiction
 import java.time.Instant
-import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -79,15 +78,5 @@ class AddAddictionViewModelTest {
 
         viewModel.startChanged(now)
         assertFalse(viewModel.startInFuture)
-    }
-
-    @Test
-    fun theStartIsTheLocalTimeOnThePickedDay() {
-        val day = Instant.parse("2020-03-05T00:00:00Z").toEpochMilli()
-
-        assertEquals(
-            Instant.parse("2020-03-05T19:30:00Z"),
-            pickedMoment(day, 21, 30, ZoneId.of("Europe/Kyiv")),
-        )
     }
 }

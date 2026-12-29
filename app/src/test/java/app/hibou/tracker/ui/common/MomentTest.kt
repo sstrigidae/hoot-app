@@ -1,0 +1,53 @@
+package app.hibou.tracker.ui.common
+
+import android.content.Context
+import android.provider.Settings
+import androidx.test.core.app.ApplicationProvider
+import java.time.Instant
+import java.time.ZoneId
+import java.util.TimeZone
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class MomentTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val moment = Instant.parse("2020-03-05T19:30:00Z")
+    private val zone = TimeZone.getDefault()
+
+    @Before
+    fun useUtc() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+
+    @After
+    fun restoreZone() = TimeZone.setDefault(zone)
+
+    private fun use(hours: String) {
+        Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, hours)
+    }
+
+    @Test
+    fun theTimeFollowsThePhoneSetting() {
+        use("24")
+        assertTrue(momentText(context, moment).endsWith(", 19:30"))
+        assertTrue(shortMomentText(context, moment).endsWith(", 19:30"))
+
+        use("12")
+        assertTrue(momentText(context, moment).contains("7:30"))
+        assertTrue(shortMomentText(context, moment).contains("7:30"))
+    }
+
+    @Test
+    fun theStartIsTheLocalTimeOnThePickedDay() {
+        val day = Instant.parse("2020-03-05T00:00:00Z").toEpochMilli()
+
+        assertEquals(
+            Instant.parse("2020-03-05T19:30:00Z"),
+            pickedMoment(day, 21, 30, ZoneId.of("Europe/Kyiv")),
+        )
+    }
+}
