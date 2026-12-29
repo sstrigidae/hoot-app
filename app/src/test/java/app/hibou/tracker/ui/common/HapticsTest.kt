@@ -1,6 +1,7 @@
 package app.hibou.tracker.ui.common
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HapticsTest {
@@ -13,5 +14,11 @@ class HapticsTest {
     @Test
     fun `an unchanged value is a limit`() {
         assertEquals(Haptic.LIMIT, stepHaptic(StringBuilder("0"), "0"))
+    }
+
+    @Test
+    fun `every vibration is weak`() {
+        assertTrue(Haptic.entries.all { haptic -> haptic.ticks.all { it.scale <= 0.7f } })
+        assertTrue(Haptic.STEP.ticks.single().scale <= 0.3f)
     }
 }

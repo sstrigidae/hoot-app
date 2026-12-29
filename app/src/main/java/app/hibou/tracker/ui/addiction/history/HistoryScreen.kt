@@ -41,6 +41,7 @@ import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.ui.addiction.home.hoursMinutes
 import app.hibou.tracker.ui.addiction.triggerLabel
 import app.hibou.tracker.ui.common.BackBar
+import app.hibou.tracker.ui.common.SnackbarMotion
 import app.hibou.tracker.ui.common.UndoSnackbar
 import app.hibou.tracker.ui.common.momentText
 import java.time.Duration
@@ -92,17 +93,22 @@ fun HistoryScreen(
                     val top = if (index == 0) 24.dp else 8.dp
                     val bottom = if (index == entries.lastIndex) 24.dp else 8.dp
                     val shape = RoundedCornerShape(top, top, bottom, bottom)
-                    when (entry) {
-                        is HistoryEntry.OfRelapse ->
-                            RelapseRow(entry, triggers, shape) { openedRelapse = entry.relapse.id }
+                    // The rows around a deleted or restored one slide, not jump.
+                    Box(Modifier.animateItem()) {
+                        when (entry) {
+                            is HistoryEntry.OfRelapse ->
+                                RelapseRow(entry, triggers, shape) { openedRelapse = entry.relapse.id }
 
-                        is HistoryEntry.OfUrge ->
-                            UrgeRow(entry, viewModel.outcome(entry.urge), triggers, shape) { openedUrge = entry.urge.id }
+                            is HistoryEntry.OfUrge ->
+                                UrgeRow(entry, viewModel.outcome(entry.urge), triggers, shape) {
+                                    openedUrge = entry.urge.id
+                                }
+                        }
                     }
                 }
             }
-            if (viewModel.deletedUrge != null) {
-                UndoSnackbar(R.string.urge_deleted, viewModel::restoreUrge, Modifier.align(Alignment.BottomCenter))
+            SnackbarMotion(viewModel.deletedUrge != null, Modifier.align(Alignment.BottomCenter)) {
+                UndoSnackbar(R.string.urge_deleted, viewModel::restoreUrge)
             }
         }
     }

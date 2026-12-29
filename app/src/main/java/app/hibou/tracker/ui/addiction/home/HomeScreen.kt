@@ -1,6 +1,7 @@
 package app.hibou.tracker.ui.addiction.home
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +40,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,6 +76,7 @@ import app.hibou.tracker.ui.addiction.relapse.RelapseRefused
 import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.MomentPicker
 import app.hibou.tracker.ui.common.PrimaryButton
+import app.hibou.tracker.ui.common.SnackbarMotion
 import app.hibou.tracker.ui.common.UndoSnackbar
 import app.hibou.tracker.ui.common.bottomFade
 import app.hibou.tracker.ui.common.isSameMinute
@@ -166,11 +169,10 @@ fun HomeScreen(
                 onRelapse = viewModel::askRelapse,
                 onRelapseAfterUrge = viewModel::askWhen,
             ) {
-                if (viewModel.discarded != null) {
+                SnackbarMotion(viewModel.discarded != null) {
                     UndoSnackbar(R.string.urge_not_recorded, viewModel::restoreUrge)
-                } else {
-                    DataSnackbar(dataViewModel)
                 }
+                if (viewModel.discarded == null) DataSnackbar(dataViewModel)
             }
         }
     }
@@ -356,7 +358,12 @@ private fun Counter(
             }
             message()
         }
-        if (urge != null) UrgeRow(urge.at, onRelapseAfterUrge)
+        // The last urge is kept for the row to fade out with.
+        var shown by remember { mutableStateOf(urge) }
+        if (urge != null) shown = urge
+        AnimatedVisibility(urge != null) {
+            shown?.let { UrgeRow(it.at, onRelapseAfterUrge) }
+        }
         PrimaryButton(
             onClick = onRelapse,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),

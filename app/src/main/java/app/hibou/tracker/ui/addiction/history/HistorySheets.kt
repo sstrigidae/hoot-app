@@ -43,6 +43,7 @@ import app.hibou.tracker.ui.common.MomentRow
 import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.momentText
+import app.hibou.tracker.ui.common.rememberSheetClose
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.time.Instant
 
@@ -66,9 +67,12 @@ internal fun RelapseSheet(
     val focusManager = LocalFocusManager.current
     val error = viewModel.timeError(relapse, time)
 
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val close = rememberSheetClose(sheet)
+
     ModalBottomSheet(
         onDismissRequest = onClose,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = sheet,
         containerColor = LocalExtraColors.current.sheet,
     ) {
         Column(
@@ -118,7 +122,7 @@ internal fun RelapseSheet(
         PrimaryButton(
             onClick = {
                 viewModel.save(relapse, time, note, selected)
-                onClose()
+                close(onClose)
             },
             enabled = error == null,
             modifier = Modifier
@@ -155,8 +159,12 @@ internal fun RelapseSheet(
             confirmButton = {
                 AppTextButton(
                     onClick = {
-                        viewModel.deleteRelapse(relapse)
-                        onClose()
+                        // The dialog goes first, then the panel slides away.
+                        asking = false
+                        close {
+                            viewModel.deleteRelapse(relapse)
+                            onClose()
+                        }
                     },
                 ) {
                     Text(stringResource(R.string.delete))
@@ -171,14 +179,16 @@ internal fun RelapseSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun UrgeSheet(urge: Urge, onDelete: () -> Unit, onClose: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = LocalExtraColors.current.sheet) {
+    val sheet = rememberModalBottomSheetState()
+    val close = rememberSheetClose(sheet)
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = LocalExtraColors.current.sheet) {
         Text(
             momentText(LocalContext.current, urge.at),
             Modifier.padding(horizontal = 20.dp),
             style = MaterialTheme.typography.titleMedium,
         )
         PrimaryButton(
-            onClick = onDelete,
+            onClick = { close(onDelete) },
             modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
         ) {
             Text(stringResource(R.string.delete), textAlign = TextAlign.Center)

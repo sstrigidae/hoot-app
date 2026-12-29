@@ -219,6 +219,27 @@ class MainActivityLockTest {
     }
 
     @Test
+    fun theBarFollowsTheTabAndBackReturnsToSport() {
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(false)
+        val activity = start().get()
+        waitFor("Today")
+        click("Addiction")
+        waitFor("Add addiction")
+
+        activity.onBackPressedDispatcher.onBackPressed()
+        // Both pages are there while one slides over to the other.
+        repeat(60) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
+            nodes()
+        }
+        waitFor("Add set")
+        assertFalse("Add addiction" in texts())
+        assertFalse(activity.isFinishing)
+        // On the first tab "Back" leaves the app again.
+        assertFalse(activity.onBackPressedDispatcher.hasEnabledCallbacks())
+    }
+
+    @Test
     fun withoutAScreenLockTheAppOpensAndTheSwitchIsOffAndExplained() {
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(false)
         start()

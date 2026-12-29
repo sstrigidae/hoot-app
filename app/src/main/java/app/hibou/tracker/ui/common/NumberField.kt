@@ -1,5 +1,9 @@
 package app.hibou.tracker.ui.common
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -28,16 +32,19 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -48,11 +55,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -61,6 +70,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -81,6 +91,15 @@ private val NUMBER_HEIGHT = 84.dp
 
 private const val MAX_LENGTH = 7
 
+// How far a changing number slides.
+private val SLIDE = 40.dp
+
+// The most a number dragged past its limit gives way.
+private val STRETCH = 48.dp
+
+/** A step that changed the number: what was there before, and whether it went up. */
+private class NumberChange(val old: String, val up: Boolean)
+
 // How far the finger travels for one step of a dragged number.
 private val DRAG_STEP = 16.dp
 
@@ -91,6 +110,10 @@ internal class DragSteps(private val size: Float) {
     // The direction that is at its limit, so that dragging on does not buzz on and on.
     private var limit = 0f
 
+    /** How far the finger has gone past a limit, with the sign of its direction. */
+    var over = 0f
+        private set
+
     /** Calls [step], with true for up, for each whole step in [distance]; it returns false at a limit. */
     fun move(distance: Float, step: (up: Boolean) -> Boolean) {
         rest += distance
@@ -99,8 +122,16 @@ internal class DragSteps(private val size: Float) {
             rest -= direction * size
             if (direction != limit) limit = if (step(direction > 0)) 0f else direction
         }
+        over = limit * (over * limit + distance * limit).coerceAtLeast(0f)
     }
 }
+
+/**
+ * How far a number moves when the finger is [over] past a limit: less and less, never [most].
+ * The sign follows the finger.
+ */
+internal fun rubberBand(over: Float, most: Float): Float =
+    sign(over) * most * (1 - 1 / (1 + 0.55f * abs(over) / most))
 
 /** A card with a large number that can be typed or dragged sideways, and buttons that change it. */
 @Composable
@@ -116,6 +147,18 @@ fun NumberField(
     error: String?,
 ) {
     val colors = MaterialTheme.colorScheme
+    // Only the buttons and dragging slide the number; typing just shows what is typed.
+    var change by remember { mutableStateOf<NumberChange?>(null) }
+    fun Step.sliding(up: Boolean) = Step(label) {
+        val old = state.text.toString()
+        val moved = onStep()
+        if (state.text.toString() != old) change = NumberChange(old, up)
+        moved
+    }
+    val down = less.sliding(up = false)
+    val up = more.sliding(up = true)
+    val fineDown = fineLess?.sliding(up = false)
+    val fineUp = fineMore?.sliding(up = true)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -129,22 +172,22 @@ fun NumberField(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BigStepButton(less, CircleShape)
+                BigStepButton(down, round = true)
                 Box(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                    NumberInput(state, unit, placeholder, decimal, fineLess ?: less, fineMore ?: more)
+                    NumberInput(state, unit, placeholder, decimal, fineDown ?: down, fineUp ?: up, change)
                 }
-                BigStepButton(more, RoundedCornerShape(28.dp))
+                BigStepButton(up, round = false)
             }
             // The small buttons sit under the big ones.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (fineLess != null) SmallStepButton(fineLess)
+                if (fineDown != null) SmallStepButton(fineDown)
                 Text(
                     unit,
                     Modifier.weight(1f),
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                if (fineMore != null) SmallStepButton(fineMore)
+                if (fineUp != null) SmallStepButton(fineUp)
             }
             if (error != null) {
                 Text(error, color = colors.error, style = MaterialTheme.typography.bodySmall)
@@ -163,6 +206,7 @@ private fun NumberInput(
     decimal: Boolean,
     less: Step,
     more: Step,
+    change: NumberChange?,
 ) {
     val colors = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
@@ -194,7 +238,22 @@ private fun NumberInput(
     // A text field is as tall as its font, so the box is fixed and the field is centred over it.
     // Sideways, because the screen and the edit panel already take up and down.
     // While the number is being typed, a drag is left to the cursor.
-    val drag = Modifier.dragSideways(enabled = !focused) { up -> (if (up) more else less).onStep() }
+    var over by remember { mutableFloatStateOf(0f) }
+    val drag = Modifier.dragSideways(enabled = !focused, onOver = { over = it }) { up ->
+        (if (up) more else less).onStep()
+    }
+    // Follows the finger at once, and springs back when it is lifted.
+    val stretch by animateFloatAsState(
+        rubberBand(over, with(density) { STRETCH.toPx() }),
+        if (over == 0f) spring(dampingRatio = 0.8f, stiffness = 440f) else snap(),
+        label = "stretch",
+    )
+    // Made anew for each change, so the new number is never drawn in place first.
+    val arrival = remember(change) { Animatable(if (change == null) 1f else 0f) }
+    LaunchedEffect(arrival) { arrival.animateTo(1f, spring(stiffness = 900f)) }
+    // Like a wheel under the finger: going up, the old number leaves to the right and the new one
+    // comes from the left.
+    val slide = with(density) { SLIDE.toPx() } * if (change?.up == true) 1 else -1
     BoxWithConstraints(Modifier.fillMaxWidth().height(NUMBER_HEIGHT).then(drag)) {
         val shown = state.text.toString().ifEmpty { placeholder }
         // Fitted as if all digits were as wide, so the size does not change from one step to the next.
@@ -216,12 +275,34 @@ private fun NumberInput(
                 color = colors.onSurfaceVariant.copy(alpha = 0.6f),
             )
         }
+        // Recomposes when the slide ends, not at every frame of it.
+        val sliding by remember(arrival) { derivedStateOf { arrival.value < 1f } }
+        if (change != null && sliding) {
+            Text(
+                change.old,
+                Modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight(unbounded = true)
+                    .graphicsLayer {
+                        translationX = slide * arrival.value
+                        alpha = (1 - arrival.value).coerceIn(0f, 1f)
+                    }
+                    .clearAndSetSemantics {},
+                style = fitted,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
         BasicTextField(
             state = state,
             inputTransformation = InputTransformation.maxLength(MAX_LENGTH),
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight(unbounded = true)
+                .graphicsLayer {
+                    translationX = stretch - slide * (1 - arrival.value)
+                    alpha = (0.3f + 0.7f * arrival.value).coerceIn(0f, 1f)
+                }
                 .semantics { contentDescription = unit },
             textStyle = fitted,
             lineLimits = TextFieldLineLimits.SingleLine,
@@ -244,7 +325,11 @@ private fun NumberInput(
 
 /** Right steps up, left steps down. A tap and an up or down swipe are left alone. */
 @Composable
-private fun Modifier.dragSideways(enabled: Boolean, step: (up: Boolean) -> Boolean): Modifier {
+private fun Modifier.dragSideways(
+    enabled: Boolean,
+    onOver: (Float) -> Unit,
+    step: (up: Boolean) -> Boolean,
+): Modifier {
     val isEnabled by rememberUpdatedState(enabled)
     val onStep by rememberUpdatedState(step)
     return pointerInput(Unit) {
@@ -265,18 +350,33 @@ private fun Modifier.dragSideways(enabled: Boolean, step: (up: Boolean) -> Boole
                 } else {
                     steps.move(change.position.x - change.previousPosition.x, onStep)
                 }
+                onOver(steps.over)
                 // Lifting the finger after a drag is consumed too, so it does not count as a tap.
                 if (dragging) change.consume()
                 if (!change.pressed) break
             }
+            onOver(0f)
         }
     }
 }
 
 @Composable
-private fun BigStepButton(step: Step, shape: Shape) {
+private fun BigStepButton(step: Step, round: Boolean) {
     val colors = MaterialTheme.colorScheme
-    RepeatingButton(step, Modifier.size(72.dp), shape, colors.secondaryContainer, colors.onSecondaryContainer) {
+    val source = remember { MutableInteractionSource() }
+    // The round "−" stays round; the corners of "+" tighten under the finger.
+    RepeatingButton(
+        step,
+        source,
+        rememberPress(source),
+        0.93f to 0.93f,
+        Modifier.size(72.dp),
+        if (round) CircleShape else RoundedCornerShape(20.dp),
+        colors.secondaryContainer,
+        colors.onSecondaryContainer,
+        corner = if (round) Dp.Unspecified else 28.dp,
+        pressedCorner = 20.dp,
+    ) {
         Text(
             step.label,
             Modifier.padding(horizontal = 6.dp),
@@ -291,8 +391,12 @@ private fun BigStepButton(step: Step, shape: Shape) {
 @Composable
 private fun SmallStepButton(step: Step) {
     val colors = MaterialTheme.colorScheme
+    val source = remember { MutableInteractionSource() }
     RepeatingButton(
         step,
+        source,
+        rememberPress(source),
+        0.94f to 0.92f,
         Modifier.width(72.dp).heightIn(min = 48.dp),
         RoundedCornerShape(24.dp),
         colors.background,
@@ -307,14 +411,19 @@ private fun SmallStepButton(step: Step) {
 @Composable
 private fun RepeatingButton(
     step: Step,
+    source: MutableInteractionSource,
+    press: State<Float>,
+    /** The width and height that are left while pressed. */
+    squash: Pair<Float, Float>,
     modifier: Modifier,
     shape: Shape,
     color: Color,
     contentColor: Color,
     border: BorderStroke? = null,
+    corner: Dp = Dp.Unspecified,
+    pressedCorner: Dp = corner,
     content: @Composable () -> Unit,
 ) {
-    val source = remember { MutableInteractionSource() }
     var repeated by remember { mutableStateOf(false) }
     val onStep by rememberUpdatedState(step.onStep)
     LaunchedEffect(source) {
@@ -334,7 +443,13 @@ private fun RepeatingButton(
             }
         }
     }
-    Surface(shape = shape, color = color, contentColor = contentColor, border = border) {
+    Surface(
+        Modifier.squish(press, squash.first, squash.second, corner, pressedCorner),
+        shape = shape,
+        color = color,
+        contentColor = contentColor,
+        border = border,
+    ) {
         Box(
             modifier = modifier
                 .clip(shape)

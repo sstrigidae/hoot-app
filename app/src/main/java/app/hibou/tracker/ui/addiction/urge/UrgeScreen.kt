@@ -61,7 +61,9 @@ fun UrgeScreen(
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         BackBar(stringResource(R.string.urge), onClose) {
             if (urge != null) {
-                AppTextButton(onClick = { onDiscard(urge.id) }) { Text(stringResource(R.string.urge_by_mistake)) }
+                AppTextButton(onClick = { onDiscard(urge.id) }, muted = true) {
+                    Text(stringResource(R.string.urge_by_mistake))
+                }
             }
         }
         if (urge == null) return@Column

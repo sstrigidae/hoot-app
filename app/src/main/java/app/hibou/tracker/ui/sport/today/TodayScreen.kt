@@ -1,7 +1,10 @@
 package app.hibou.tracker.ui.sport.today
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +36,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +69,8 @@ import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.PERIODS
 import app.hibou.tracker.domain.sport.WorkoutSet
 import app.hibou.tracker.ui.common.groupShape
+import app.hibou.tracker.ui.common.rememberPress
+import app.hibou.tracker.ui.common.squish
 import app.hibou.tracker.ui.sport.BodyMap
 import app.hibou.tracker.ui.sport.addset.EditSetSheet
 import app.hibou.tracker.ui.sport.addset.EditSetViewModel
@@ -200,14 +207,18 @@ fun LazyListScope.workoutList(
             }
         }
         items(workout.exercises.size) { index ->
-            ExerciseRow(
-                workout.exercises[index],
-                locale,
-                first = index == 0,
-                last = index == workout.exercises.lastIndex,
-                onExercise,
-                onSet,
-            )
+            val group = workout.exercises[index]
+            // Without this a row would animate from the size of the exercise that was at its place.
+            key(group.exercise.id) {
+                ExerciseRow(
+                    group,
+                    locale,
+                    first = index == 0,
+                    last = index == workout.exercises.lastIndex,
+                    onExercise,
+                    onSet,
+                )
+            }
         }
     }
 }
@@ -241,13 +252,20 @@ private fun Periods(selected: Int, onSelect: (Int) -> Unit) {
             val start = if (on || days == PERIODS.first()) 24.dp else 12.dp
             val end = if (on || days == PERIODS.last()) 24.dp else 12.dp
             val description = pluralStringResource(R.plurals.days_value, days, days)
+            val source = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
                     .weight(1f)
+                    .squish(rememberPress(source), x = 0.94f, y = 0.92f)
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(topStart = start, topEnd = end, bottomEnd = end, bottomStart = start))
                     .background(if (on) colors.primary else colors.background)
-                    .selectable(selected = on, role = Role.RadioButton) { onSelect(days) }
+                    .selectable(
+                        selected = on,
+                        interactionSource = source,
+                        indication = LocalIndication.current,
+                        role = Role.RadioButton,
+                    ) { onSelect(days) }
                     .semantics { contentDescription = description },
                 contentAlignment = Alignment.Center,
             ) {
@@ -320,7 +338,7 @@ private fun ExerciseRow(
     }
 
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(bottom = if (last) 0.dp else 3.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = if (last) 0.dp else 3.dp).animateContentSize(),
         shape = groupShape(first, last),
         color = colors.surfaceContainer,
     ) {

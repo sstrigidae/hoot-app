@@ -1,16 +1,17 @@
 package app.hibou.tracker.ui.common
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonElevation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -25,15 +26,20 @@ internal fun PrimaryButton(
     enabled: Boolean = true,
     secondary: Boolean = false,
     minHeight: Dp = 64.dp,
-    elevation: ButtonElevation = ButtonDefaults.buttonElevation(),
+    shadow: Dp = 0.dp,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val source = remember { MutableInteractionSource() }
+    val press = rememberPress(source)
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = minHeight),
+        modifier = modifier
+            .heightIn(min = minHeight)
+            .squish(press, x = 0.975f, y = 0.945f, corner = 28.dp, pressedCorner = 22.dp, shadow = shadow),
         enabled = enabled,
-        shape = RoundedCornerShape(28.dp),
+        // The corners at rest are cut by the squish above.
+        shape = RoundedCornerShape(22.dp),
         colors = if (secondary) {
             ButtonDefaults.buttonColors(
                 containerColor = colors.secondaryContainer,
@@ -42,26 +48,37 @@ internal fun PrimaryButton(
         } else {
             ButtonDefaults.buttonColors()
         },
-        elevation = elevation,
+        elevation = null,
+        interactionSource = source,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     ) {
         ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontSize = 17.sp)) { content() }
     }
 }
 
-/** A text button in the red that is readable on the dark background too. */
+/**
+ * A text button in the red that is readable on the dark background too; a [muted] one is for what
+ * should not draw the eye.
+ */
 @Composable
 internal fun AppTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    muted: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     TextButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        colors = ButtonDefaults.textButtonColors(contentColor = LocalExtraColors.current.progress),
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = if (muted) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                LocalExtraColors.current.progress
+            },
+        ),
         content = content,
     )
 }

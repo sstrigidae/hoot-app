@@ -2,6 +2,7 @@ package app.hibou.tracker.ui.sport.addset
 
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -231,7 +232,8 @@ private fun TodaySets(
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val timeFormat = remember(context, LocalConfiguration.current) { DateFormat.getTimeFormat(context) }
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    // Makes room for a new set and closes up after a deleted one instead of jumping.
+    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         sets.forEachIndexed { index, set ->
             val top = if (index == 0) 24.dp else 8.dp
             val bottom = if (index == sets.lastIndex) 24.dp else 8.dp

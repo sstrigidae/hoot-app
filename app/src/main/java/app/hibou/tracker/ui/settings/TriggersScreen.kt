@@ -1,6 +1,7 @@
 package app.hibou.tracker.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -54,6 +55,7 @@ import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.bottomFade
 import app.hibou.tracker.ui.common.groupShape
+import app.hibou.tracker.ui.common.rememberSheetClose
 import app.hibou.tracker.ui.theme.LocalExtraColors
 
 /** Stands for a new trigger; the ids in the database start at 1. */
@@ -73,7 +75,6 @@ fun TriggersScreen(
         name = current
         editing = id
     }
-    LaunchedEffect(viewModel.saved) { if (viewModel.saved) editing = null }
 
     Column(Modifier.fillMaxSize()) {
         BackBar(R.string.triggers, onBack)
@@ -91,14 +92,17 @@ fun TriggersScreen(
             ) {
                 itemsIndexed(loaded, key = { _, trigger -> trigger.id }) { index, trigger ->
                     val label = triggerLabel(trigger)
-                    TriggerRow(
-                        trigger,
-                        label,
-                        first = index == 0,
-                        last = index == loaded.lastIndex,
-                        onRename = { edit(trigger.id, label) },
-                        onHidden = { viewModel.setHidden(trigger, it) },
-                    )
+                    // A hidden trigger slides to the end of the list.
+                    Box(Modifier.animateItem()) {
+                        TriggerRow(
+                            trigger,
+                            label,
+                            first = index == 0,
+                            last = index == loaded.lastIndex,
+                            onRename = { edit(trigger.id, label) },
+                            onHidden = { viewModel.setHidden(trigger, it) },
+                        )
+                    }
                 }
             }
             PrimaryButton(
@@ -121,6 +125,7 @@ fun TriggersScreen(
                 viewModel.resetResult()
             },
             error = viewModel.error,
+            saved = viewModel.saved,
             onSave = { viewModel.save(id.takeIf { it != NEW }, name, builtinNames) },
             onClose = { editing = null },
         )
@@ -172,12 +177,18 @@ private fun NameSheet(
     name: String,
     onName: (String) -> Unit,
     error: TriggerNameError?,
+    /** The name is stored, so the panel slides away. */
+    saved: Boolean,
     onSave: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val close = rememberSheetClose(sheet)
+    LaunchedEffect(saved) { if (saved) close(onClose) }
+
     ModalBottomSheet(
         onDismissRequest = onClose,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = sheet,
         containerColor = LocalExtraColors.current.sheet,
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {

@@ -36,9 +36,11 @@ import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.MomentPicker
 import app.hibou.tracker.ui.common.MomentRow
 import app.hibou.tracker.ui.common.PrimaryButton
+import app.hibou.tracker.ui.common.SnackbarMotion
 import app.hibou.tracker.ui.common.UndoSnackbar
 import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.momentText
+import app.hibou.tracker.ui.common.rememberSheetClose
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.text.DecimalFormatSymbols
 import java.time.Instant
@@ -62,9 +64,12 @@ fun EditSetSheet(
     val focusManager = LocalFocusManager.current
     val inFuture = viewModel.isInFuture(set, time ?: set.at)
 
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val close = rememberSheetClose(sheet)
+
     ModalBottomSheet(
         onDismissRequest = onClose,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = sheet,
         containerColor = LocalExtraColors.current.sheet,
     ) {
         Column(
@@ -95,7 +100,7 @@ fun EditSetSheet(
         PrimaryButton(
             onClick = {
                 viewModel.save(exercise, set, texts, time ?: set.at)
-                onClose()
+                close(onClose)
             },
             enabled = !inFuture && typedSet(exercise, texts, set.at) != null,
             modifier = Modifier
@@ -106,8 +111,11 @@ fun EditSetSheet(
         }
         AppTextButton(
             onClick = {
-                viewModel.delete(set)
-                onClose()
+                // Deleted once the panel is gone: without its set it would vanish at once.
+                close {
+                    viewModel.delete(set)
+                    onClose()
+                }
             },
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
@@ -143,7 +151,8 @@ fun ForgetUndoOnLeave(viewModel: EditSetViewModel, keep: () -> Boolean = { false
 
 /** Shown for a few seconds after a set is deleted. */
 @Composable
-fun UndoDelete(viewModel: EditSetViewModel, modifier: Modifier = Modifier) {
-    if (viewModel.deleted == null) return
-    UndoSnackbar(R.string.set_deleted, viewModel::undo, modifier)
+fun UndoDelete(viewModel: EditSetViewModel, modifier: Modifier = Modifier, offered: Boolean = true) {
+    SnackbarMotion(offered && viewModel.deleted != null, modifier) {
+        UndoSnackbar(R.string.set_deleted, viewModel::undo)
+    }
 }

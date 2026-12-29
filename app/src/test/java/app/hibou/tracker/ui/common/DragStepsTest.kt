@@ -1,6 +1,7 @@
 package app.hibou.tracker.ui.common
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DragStepsTest {
@@ -49,5 +50,33 @@ class DragStepsTest {
         assertEquals(1, value)
         move(10f, max = 2)
         assertEquals(2, value)
+    }
+
+    @Test
+    fun travelPastALimitIsCounted() {
+        move(20f, max = 2)
+        assertEquals(0f, drag.over)
+        move(10f, max = 2)
+        move(15f, max = 2)
+        assertEquals(25f, drag.over)
+    }
+
+    @Test
+    fun turningBackGivesUpTheTravelPastALimit() {
+        move(50f, max = 2)
+        move(-5f, max = 2)
+        assertEquals(45f, drag.over, 0f)
+        move(-20f, max = 2)
+        assertEquals(0f, drag.over, 0f)
+    }
+
+    @Test
+    fun theRubberBandGivesWayLessAndLess() {
+        assertEquals(0f, rubberBand(0f, 48f), 0f)
+        val near = rubberBand(20f, 48f)
+        val far = rubberBand(2000f, 48f)
+        assertTrue(near > 0f && near < 20f * 0.55f)
+        assertTrue(far > near && far < 48f)
+        assertEquals(-near, rubberBand(-20f, 48f), 0.001f)
     }
 }

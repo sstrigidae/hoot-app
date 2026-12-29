@@ -100,9 +100,11 @@ fun CalendarScreen(
                 }
             }
         }
-        if (data?.let { offersUndo(editViewModel.deleted, it.days, ZoneId.systemDefault()) } == true) {
-            UndoDelete(editViewModel, Modifier.align(Alignment.BottomCenter))
-        }
+        UndoDelete(
+            editViewModel,
+            Modifier.align(Alignment.BottomCenter),
+            offered = data?.let { offersUndo(editViewModel.deleted, it.days, ZoneId.systemDefault()) } == true,
+        )
     }
 }
 
