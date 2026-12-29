@@ -40,12 +40,17 @@ class ExerciseEditorViewModel(
     var initial by mutableStateOf(if (isNew) ExerciseDraft(initialName) else null)
         private set
 
+    /** The edited exercise is not there, as with a restored screen of a deleted one. */
+    var missing by mutableStateOf(false)
+        private set
+
     init {
         if (exerciseId != null) {
             viewModelScope.launch {
                 initial = repository.customExercises.first()
                     .find { it.id == exerciseId }
                     ?.let { ExerciseDraft(it.nameEn, it.type, it.zones) }
+                missing = initial == null
             }
         }
     }

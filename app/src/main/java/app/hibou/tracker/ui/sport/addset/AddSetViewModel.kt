@@ -58,11 +58,16 @@ class AddSetViewModel(
         val zone = ZoneId.systemDefault()
         val own = sets.filter { it.exerciseId == exerciseId }
         val day = dayOf(now(), zone)
+        missing = exercises.none { it.id == exerciseId }
         exercises.find { it.id == exerciseId }?.let { exercise ->
             AddSetData(exercise, own.lastOrNull(), own.filter { dayOf(it.at, zone) == day }.asReversed())
         }
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The exercise is not there, as with a restored screen of a deleted one. */
+    var missing by mutableStateOf(false)
+        private set
 
     /** True for a moment after adding or after the edit panel closes, so a double tap adds no extra set. */
     var justAdded by mutableStateOf(false)

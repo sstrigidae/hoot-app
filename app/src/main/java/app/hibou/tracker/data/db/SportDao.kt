@@ -62,10 +62,23 @@ interface SportDao {
         exercise: CustomExerciseEntity,
         zones: List<CustomExerciseZoneEntity>,
     ): Boolean {
-        if (hasSets(exercise.id)) return false
+        if (customType(exercise.id) == null || hasSets(exercise.id)) return false
         updateExercise(exercise)
         deleteZones(exercise.id)
         insertZones(zones)
         return true
+    }
+
+    @Query("DELETE FROM workout_set WHERE exercise_id = :exerciseId")
+    suspend fun deleteSetsOf(exerciseId: String)
+
+    /** Its zones go with it by the cascade. */
+    @Query("DELETE FROM custom_exercise WHERE id = :exerciseId")
+    suspend fun deleteExercise(exerciseId: String)
+
+    @Transaction
+    suspend fun deleteExerciseWithSets(exerciseId: String) {
+        deleteSetsOf(exerciseId)
+        deleteExercise(exerciseId)
     }
 }

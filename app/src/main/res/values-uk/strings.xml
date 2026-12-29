@@ -80,6 +80,18 @@
     <string name="progress_empty">Графік з\'явиться після першого підходу</string>
     <string name="kg_value">%1$s кг</string>
     <string name="added_kg_value">+%1$s кг</string>
+    <string name="delete_exercise">Видалити вправу</string>
+    <string name="delete_type_name">Щоб видалити, введи назву вправи</string>
+    <string name="delete_forever">Видалити назавжди</string>
+    <string name="cancel">Скасувати</string>
+    <string name="exercise_deleted">Вправу видалено</string>
+    <string name="delete_no_sets">Підходів нема</string>
+    <plurals name="delete_sets">
+        <item quantity="one">Зникне %1$d підхід з історії, графіків, карти й рекордів. Повернути не можна.</item>
+        <item quantity="few">Зникнуть %1$d підходи з історії, графіків, карти й рекордів. Повернути не можна.</item>
+        <item quantity="many">Зникнуть %1$d підходів з історії, графіків, карти й рекордів. Повернути не можна.</item>
+        <item quantity="other">Зникне %1$d підходу з історії, графіків, карти й рекордів. Повернути не можна.</item>
+    </plurals>
     <plurals name="days_value">
         <item quantity="one">%1$d день</item>
         <item quantity="few">%1$d дні</item>

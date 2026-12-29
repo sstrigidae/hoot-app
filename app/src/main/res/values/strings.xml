@@ -80,6 +80,16 @@
     <string name="progress_empty">The chart appears after your first set</string>
     <string name="kg_value">%1$s kg</string>
     <string name="added_kg_value">+%1$s kg</string>
+    <string name="delete_exercise">Delete exercise</string>
+    <string name="delete_type_name">Type the exercise name to delete it</string>
+    <string name="delete_forever">Delete forever</string>
+    <string name="cancel">Cancel</string>
+    <string name="exercise_deleted">Exercise deleted</string>
+    <string name="delete_no_sets">No sets</string>
+    <plurals name="delete_sets">
+        <item quantity="one">%1$d set will disappear from the history, charts, map and records. This cannot be undone.</item>
+        <item quantity="other">%1$d sets will disappear from the history, charts, map and records. This cannot be undone.</item>
+    </plurals>
     <plurals name="days_value">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>

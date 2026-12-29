@@ -73,6 +73,7 @@ fun ExerciseEditorScreen(
     onSaved: (exerciseId: String) -> Unit,
     viewModel: ExerciseEditorViewModel = viewModel(factory = ExerciseEditorViewModel.Factory),
 ) {
+    LaunchedEffect(viewModel.missing) { if (viewModel.missing) onBack() }
     val initial = viewModel.initial ?: return
     var name by rememberSaveable { mutableStateOf(initial.name) }
     var type by rememberSaveable { mutableStateOf(initial.type) }

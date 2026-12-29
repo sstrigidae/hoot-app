@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -59,6 +60,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.hibou.tracker.R
 import app.hibou.tracker.ui.settings.CustomExercisesScreen
+import app.hibou.tracker.ui.settings.DeleteExerciseScreen
 import app.hibou.tracker.ui.settings.SettingsScreen
 import app.hibou.tracker.ui.sport.addset.AddSetScreen
 import app.hibou.tracker.ui.sport.addset.EXERCISE_ID
@@ -84,6 +86,7 @@ private const val NEW_EXERCISE = "exercise/new?$EXERCISE_NAME={$EXERCISE_NAME}"
 private const val EDIT_EXERCISE = "exercise/edit/{$EXERCISE_ID}"
 private const val CUSTOM_EXERCISES = "settings/exercises"
 private const val PROGRESS = "progress/{$EXERCISE_ID}"
+private const val DELETE_EXERCISE = "settings/exercises/delete/{$EXERCISE_ID}"
 
 @Composable
 fun AppNav() {
@@ -99,6 +102,7 @@ fun AppNav() {
         navController.navigate("progress/${Uri.encode(id)}") { launchSingleTop = true }
     }
     var barHeight by rememberSaveable { mutableIntStateOf(0) }
+    var exerciseDeleted by rememberSaveable { mutableStateOf(false) }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
@@ -172,6 +176,23 @@ fun AppNav() {
                         onBack = { navController.popBackStack(CUSTOM_EXERCISES, inclusive = true) },
                         onEdit = editExercise,
                         onProgress = openProgress,
+                        onDelete = { id ->
+                            navController.navigate("settings/exercises/delete/${Uri.encode(id)}") {
+                                launchSingleTop = true
+                            }
+                        },
+                        deleted = exerciseDeleted,
+                        onDeletedShown = { exerciseDeleted = false },
+                    )
+                }
+                screen(DELETE_EXERCISE) {
+                    val close: () -> Unit = { navController.popBackStack(DELETE_EXERCISE, inclusive = true) }
+                    DeleteExerciseScreen(
+                        onBack = close,
+                        onDeleted = {
+                            exerciseDeleted = true
+                            close()
+                        },
                     )
                 }
             }

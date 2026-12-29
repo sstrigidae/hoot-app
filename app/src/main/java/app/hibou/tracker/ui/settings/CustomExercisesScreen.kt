@@ -1,7 +1,9 @@
 package app.hibou.tracker.ui.settings
 
 import android.icu.text.Collator
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,31 +21,90 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.alphabetical
+import java.util.Locale
+import kotlinx.coroutines.delay
+
+private const val DELETED_MILLIS = 5_000L
 
 @Composable
 fun CustomExercisesScreen(
     onBack: () -> Unit,
     onEdit: (exerciseId: String) -> Unit,
     onProgress: (exerciseId: String) -> Unit,
+    onDelete: (exerciseId: String) -> Unit,
+    /** An exercise has just been deleted. */
+    deleted: Boolean,
+    onDeletedShown: () -> Unit,
     viewModel: CustomExercisesViewModel = viewModel(factory = CustomExercisesViewModel.Factory),
 ) {
     val data by viewModel.exercises.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
+    val deleteLabel = stringResource(R.string.delete_exercise)
+    // Leaving the screen ends the message; a rotation does not.
+    val activity = LocalActivity.current
+    val endMessage by rememberUpdatedState(onDeletedShown)
+    DisposableEffect(Unit) {
+        onDispose {
+            if (activity?.isChangingConfigurations != true) endMessage()
+        }
+    }
 
+    Box(Modifier.fillMaxSize()) {
+        ExerciseList(data, locale, deleteLabel, onBack, onEdit, onProgress, onDelete)
+        if (deleted) {
+            LaunchedEffect(Unit) {
+                delay(DELETED_MILLIS)
+                onDeletedShown()
+            }
+            Snackbar(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                containerColor = MaterialTheme.colorScheme.onSurface,
+                contentColor = MaterialTheme.colorScheme.surfaceContainer,
+            ) {
+                Text(stringResource(R.string.exercise_deleted))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExerciseList(
+    data: List<OwnExercise>?,
+    locale: Locale,
+    deleteLabel: String,
+    onBack: () -> Unit,
+    onEdit: (exerciseId: String) -> Unit,
+    onProgress: (exerciseId: String) -> Unit,
+    onDelete: (exerciseId: String) -> Unit,
+) {
     Column(Modifier.fillMaxSize()) {
         BackBar(R.string.custom_exercises, onBack)
         val loaded = data ?: return@Column
@@ -76,8 +137,17 @@ fun CustomExercisesScreen(
                         exercise.name(locale.language),
                         Modifier
                             // An exercise with sets cannot be changed, so its row shows its progress.
-                            .clickable(role = Role.Button) {
+                            // Deleting is hidden on purpose: only a long press, with nothing that hints at it.
+                            .combinedClickable(role = Role.Button, onLongClick = { onDelete(exercise.id) }) {
                                 if (exercise.id in editable) onEdit(exercise.id) else onProgress(exercise.id)
+                            }
+                            .semantics {
+                                customActions = listOf(
+                                    CustomAccessibilityAction(deleteLabel) {
+                                        onDelete(exercise.id)
+                                        true
+                                    },
+                                )
                             }
                             .heightIn(min = 64.dp)
                             .padding(horizontal = 20.dp, vertical = 20.dp),
