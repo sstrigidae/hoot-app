@@ -4,6 +4,7 @@
     <string name="tab_sport">Sport</string>
     <string name="tab_addiction">Addiction</string>
     <string name="today">Today</string>
+    <string name="today_minutes">Today · %1$d min</string>
     <string name="settings">Settings</string>
     <string name="back">Back</string>
     <string name="add_set">Add set</string>

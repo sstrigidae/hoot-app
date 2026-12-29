@@ -89,7 +89,7 @@ fun TodayScreen(
                     if (minutes == null) {
                         stringResource(R.string.today)
                     } else {
-                        stringResource(R.string.minutes_value, minutes)
+                        stringResource(R.string.today_minutes, minutes)
                     },
                     // TopAppBar insets a title by 16 dp; the text edge is 20 dp.
                     Modifier.padding(start = 4.dp),

@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -86,27 +87,36 @@ fun AppNav() {
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
-            NavHost(navController, startDestination = Tab.SPORT.route) {
-                composable(Tab.SPORT.route) {
+            NavHost(
+                navController,
+                startDestination = Tab.SPORT.route,
+                enterTransition = { SpringMotion.enter(this) },
+                exitTransition = { SpringMotion.exit(this) },
+                popEnterTransition = { SpringMotion.popEnter(this) },
+                popExitTransition = { SpringMotion.popExit(this) },
+                predictivePopEnterTransition = { BackGestureMotion.popEnter(this) },
+                predictivePopExitTransition = { BackGestureMotion.popExit(this) },
+            ) {
+                screen(Tab.SPORT.route) {
                     TodayScreen(
                         bottomBar = with(LocalDensity.current) { barHeight.toDp() },
                         onExercise = openSet,
                         actions = { SettingsButton(openSettings) },
                     )
                 }
-                composable(Tab.ADDICTION.route) {
+                screen(Tab.ADDICTION.route) {
                     EmptyScreen(R.string.tab_addiction, actions = { SettingsButton(openSettings) })
                 }
-                composable(PICKER) {
+                screen(PICKER) {
                     ExercisePickerScreen(
                         onBack = { navController.popBackStack(PICKER, inclusive = true) },
                         onSelect = openSet,
                     )
                 }
-                composable(ADD_SET) {
+                screen(ADD_SET) {
                     AddSetScreen(onBack = { navController.popBackStack(ADD_SET, inclusive = true) })
                 }
-                composable(SETTINGS) {
+                screen(SETTINGS) {
                     EmptyScreen(
                         R.string.settings,
                         // Unlike a plain pop, this does nothing on a second tap during the transition.
@@ -144,6 +154,13 @@ fun AppNav() {
                 }
             }
         }
+    }
+}
+
+/** A destination with its own background, so that sliding screens do not show through each other. */
+private fun NavGraphBuilder.screen(route: String, content: @Composable () -> Unit) {
+    composable(route) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
     }
 }
 

@@ -4,6 +4,7 @@
     <string name="tab_sport">Спорт</string>
     <string name="tab_addiction">Залежність</string>
     <string name="today">Сьогодні</string>
+    <string name="today_minutes">Сьогодні · %1$d хв</string>
     <string name="settings">Налаштування</string>
     <string name="back">Назад</string>
     <string name="add_set">Додати підхід</string>
