@@ -24,11 +24,10 @@ class FigureDataTest {
     }
 
     @Test
-    fun closeUpsAndDrawingsOfEveryExerciseExist() {
+    fun closeUpsOfEveryExerciseExist() {
         figures.exercises.forEach { (id, ex) ->
             assertEquals(id, emptyList<String>(), ex.detail.views.filterNot { it in figures.anatomy.views })
             assertEquals(id, emptyList<String>(), ex.detail.weights.keys.filterNot { it in figures.anatomy.names })
-            assertEquals(id, emptyList<String>(), listOfNotNull(ex.hands, ex.feet).filterNot { it in figures.grips })
             assertEquals(id, true, ex.detail.text.uk.isNotBlank())
         }
     }
@@ -45,7 +44,6 @@ class FigureDataTest {
         val anatomy = figures.anatomy
         val texts = anatomy.names.values +
             anatomy.views.values.flatMap { window -> window.marks.values.map { it.label } + window.tab } +
-            figures.grips.values.flatMap { listOf(it.title, it.text, it.hint) } +
             figures.exercises.values.flatMap { it.phases + it.detail.text }
         val cyrillic = Regex("\\p{IsCyrillic}")
         assertEquals(emptyList<LocalText>(), texts.filter { it.en.isBlank() || cyrillic.containsMatchIn(it.en) })

@@ -16,8 +16,6 @@ data class Figures(
     val back: BackShapes,
     val front: List<ZonePath>,
     val anatomy: Anatomy,
-    /** The drawings of grips and stances, shared by the exercises. */
-    val grips: Map<String, Grip>,
     val exercises: Map<String, FigureExercise>,
 )
 
@@ -105,12 +103,6 @@ data class Anatomy(
     val views: Map<String, MuscleWindow>,
     val names: Map<String, LocalText>,
 )
-
-@Serializable
-data class GripShape(val d: String, val matrix: List<Double>, val cls: String, val opacity: Double)
-
-@Serializable
-data class Grip(val shapes: List<GripShape>, val title: LocalText, val text: LocalText, val hint: LocalText)
 
 /** The close-up of an exercise: its windows, what is special about it and how much each muscle takes part. */
 @Serializable
@@ -223,8 +215,6 @@ data class FigureExercise(
     val legsTogether: Boolean = false,
     val legsFront: Boolean = false,
     val detail: Detail,
-    val hands: String? = null,
-    val feet: String? = null,
 )
 
 private val json = Json { ignoreUnknownKeys = true }

@@ -11,6 +11,7 @@ import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.data.catalog.readCatalog
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.data.settings.SettingsStore
+import app.hibou.tracker.ui.sport.figure.readCloseUps
 import app.hibou.tracker.ui.sport.figure.readFigures
 
 class AppContainer(context: Context) {
@@ -32,6 +33,7 @@ class AppContainer(context: Context) {
 
     // Read when a preview first needs it, off the main thread.
     val figures by lazy { readFigures(context.assets.open("figures.json")) }
+    val closeUps by lazy { readCloseUps(context.assets.open("closeups.json")) }
 
     val addictionRepository by lazy { AddictionRepository(database.addictionDao()) }
 

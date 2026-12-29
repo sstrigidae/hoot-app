@@ -48,6 +48,7 @@ import app.hibou.tracker.domain.sport.zonesByLevel
 import app.hibou.tracker.ui.common.AppSheet
 import app.hibou.tracker.ui.common.NameWithSubtitle
 import app.hibou.tracker.ui.sport.BodyFigures
+import app.hibou.tracker.ui.sport.figure.CloseUps
 import app.hibou.tracker.ui.sport.figure.ExerciseFigure
 import app.hibou.tracker.ui.sport.figure.Figures
 import app.hibou.tracker.ui.sport.figure.GripAndStance
@@ -82,9 +83,11 @@ private val FIGURE_HEIGHT = 400.dp
 fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Unit) {
     val colors = LocalExtraColors.current
     val container = (LocalContext.current.applicationContext as App).container
-    val read by produceState<Figures?>(null) { value = withContext(Dispatchers.IO) { container.figures } }
+    val read by produceState<Pair<Figures, CloseUps>?>(null) {
+        value = withContext(Dispatchers.IO) { container.figures to container.closeUps }
+    }
     // Opened only with everything in it: what appears while it slides in would make it stutter.
-    val figures = read ?: return
+    val (figures, closeUps) = read ?: return
     val figure = figures.exercises[exercise.id] // custom exercises have none
     val animations = animationsOn()
     var playing by rememberSaveable(exercise.id) { mutableStateOf(animations) }
@@ -179,8 +182,9 @@ fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Un
                 }
             }
             if (figure != null) {
-                listOfNotNull(figure.hands, figure.feet).forEach {
-                    GripAndStance(figures.grips.getValue(it), language, Modifier.padding(top = 16.dp))
+                val drawings = closeUps.exercises[exercise.id]
+                listOfNotNull(drawings?.hands, drawings?.feet).forEach {
+                    GripAndStance(closeUps, it, language, Modifier.padding(top = 16.dp))
                 }
                 MuscleCloseUp(figures.anatomy, figure.detail, language, Modifier.padding(top = 16.dp))
             }
