@@ -44,7 +44,7 @@ class CategoryTest {
             listOf(
                 Involvement.PRIMARY to listOf(MuscleZone.LATS),
                 Involvement.SECONDARY to listOf(MuscleZone.BICEPS),
-                Involvement.MINOR to listOf(MuscleZone.FOREARMS),
+                Involvement.MINOR to listOf(MuscleZone.REAR_DELT, MuscleZone.TRAPS, MuscleZone.FOREARMS),
             ),
             catalog.single { it.id == "pull_up" }.zonesByLevel().toList(),
         )

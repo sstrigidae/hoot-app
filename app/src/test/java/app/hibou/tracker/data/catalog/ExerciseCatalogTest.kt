@@ -46,6 +46,8 @@ class ExerciseCatalogTest {
             mapOf(
                 MuscleZone.LATS to Involvement.PRIMARY,
                 MuscleZone.BICEPS to Involvement.SECONDARY,
+                MuscleZone.TRAPS to Involvement.MINOR,
+                MuscleZone.REAR_DELT to Involvement.MINOR,
                 MuscleZone.FOREARMS to Involvement.MINOR,
             ),
             catalog.single { it.id == "pull_up" }.zones,
