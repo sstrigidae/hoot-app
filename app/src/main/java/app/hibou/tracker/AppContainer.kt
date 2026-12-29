@@ -10,6 +10,7 @@ import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.data.catalog.readCatalog
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.data.settings.SettingsStore
+import app.hibou.tracker.ui.sport.figure.readFigures
 
 class AppContainer(context: Context) {
     private val database by lazy { AppDatabase.open(context) }
@@ -27,6 +28,9 @@ class AppContainer(context: Context) {
     val sportRepository by lazy {
         SportRepository(database.sportDao(), readCatalog(context.assets.open("exercises.json")))
     }
+
+    // Read when a preview first needs it, off the main thread.
+    val figures by lazy { readFigures(context.assets.open("figures.json")) }
 
     val addictionRepository by lazy { AddictionRepository(database.addictionDao()) }
 }

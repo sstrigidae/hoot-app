@@ -16,6 +16,12 @@ data class ExtraColors(
     val heatHigh: Color,
     /** The background of a bottom panel that holds cards. */
     val sheet: Color,
+    /** A minor muscle of the exercise figure; its primary is [heatHigh], its secondary [heatLow]. */
+    val figureMinor: Color,
+    val gear: Color,
+    val gear2: Color,
+    val steel: Color,
+    val floor: Color,
 )
 
 internal val LightColors = colors(
@@ -51,6 +57,11 @@ internal val LightExtraColors = ExtraColors(
     heatLow = Color(0xFFFE8F5B),
     heatHigh = Color(0xFFC1001E),
     sheet = Color(0xFFFEF6F5),
+    figureMinor = Color(0xFFE9B7A2),
+    gear = Color(0xFFB5AAA6),
+    gear2 = Color(0xFF93877F),
+    steel = Color(0xFF6F6561),
+    floor = Color(0xFFE4DCD9),
 )
 
 internal val DarkExtraColors = ExtraColors(
@@ -60,6 +71,11 @@ internal val DarkExtraColors = ExtraColors(
     heatLow = Color(0xFFEC794A),
     heatHigh = Color(0xFFC8041C),
     sheet = Color(0xFF171413),
+    figureMinor = Color(0xFFD9A08A),
+    gear = Color(0xFF4A4341),
+    gear2 = Color(0xFF6B6260),
+    steel = Color(0xFFA79D9B),
+    floor = Color(0xFF3A3433),
 )
 
 // Also sets roles the design does not name, to keep default purple out of common components.

@@ -22,6 +22,8 @@ data class Exercise(
     val nameEn: String,
     val type: ExerciseType,
     val zones: Map<MuscleZone, Involvement>,
+    /** Difficulty from 1 to 4; for a weighted exercise it is the technique. Null when not rated. */
+    val level: Int? = null,
 ) {
     val isCustom get() = id.startsWith(CUSTOM_PREFIX)
 

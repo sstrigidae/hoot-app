@@ -60,6 +60,13 @@
     <string name="level_primary">Primary</string>
     <string name="level_secondary">Secondary</string>
     <string name="level_minor">Minor</string>
+    <string name="difficulty">Difficulty: %1$s</string>
+    <string name="technique">Technique: %1$s</string>
+    <string name="difficulty_easy">easy</string>
+    <string name="difficulty_medium">medium</string>
+    <string name="difficulty_hard">hard</string>
+    <string name="difficulty_extreme">extreme</string>
+    <string name="figure_description">%1$s, animation</string>
     <string name="new_exercise">New exercise</string>
     <string name="exercise_name">Name</string>
     <string name="type_seconds">Seconds</string>

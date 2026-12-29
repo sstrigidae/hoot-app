@@ -41,6 +41,14 @@ class ExerciseCatalogTest {
     }
 
     @Test
+    fun levelsRunFrom1To4AndEveryUnweightedExerciseHasOne() {
+        assertTrue(catalog.all { it.level == null || it.level in 1..4 })
+        assertEquals(emptyList<CatalogExercise>(), catalog.filter { it.type != ExerciseType.WEIGHT_REPS && it.level == null })
+        assertEquals(17, catalog.count { it.type == ExerciseType.WEIGHT_REPS && it.level != null })
+        assertEquals(2, catalog.single { it.id == "pull_up" }.toExercise().level)
+    }
+
+    @Test
     fun pullUpZonesMatchTheSpec() {
         assertEquals(
             mapOf(

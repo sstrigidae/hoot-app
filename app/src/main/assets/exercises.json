@@ -5,7 +5,7 @@
     "name": { "uk": "Жим штанги лежачи", "en": "Barbell bench press" },
     "zones": { "CHEST": "PRIMARY", "TRICEPS": "SECONDARY", "FRONT_DELT": "SECONDARY" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "incline_bench_press",
@@ -13,7 +13,7 @@
     "name": { "uk": "Жим штанги на похилій лаві", "en": "Incline barbell bench press" },
     "zones": { "CHEST": "PRIMARY", "FRONT_DELT": "SECONDARY", "TRICEPS": "SECONDARY" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "decline_bench_press",
@@ -21,7 +21,7 @@
     "name": { "uk": "Жим штанги на лаві головою вниз", "en": "Decline barbell bench press" },
     "zones": { "CHEST": "PRIMARY", "TRICEPS": "SECONDARY", "FRONT_DELT": "SECONDARY" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "dumbbell_bench_press",
@@ -93,7 +93,7 @@
     "name": { "uk": "Віджимання від підлоги", "en": "Push-up" },
     "zones": { "CHEST": "PRIMARY", "TRICEPS": "SECONDARY", "FRONT_DELT": "SECONDARY", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "wide_push_up",
@@ -101,7 +101,7 @@
     "name": { "uk": "Віджимання широким хватом", "en": "Wide push-up" },
     "zones": { "CHEST": "PRIMARY", "TRICEPS": "SECONDARY", "FRONT_DELT": "SECONDARY", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "incline_push_up",
@@ -109,7 +109,7 @@
     "name": { "uk": "Віджимання від лави", "en": "Incline push-up" },
     "zones": { "CHEST": "PRIMARY", "TRICEPS": "SECONDARY", "FRONT_DELT": "SECONDARY", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "decline_push_up",
@@ -117,7 +117,7 @@
     "name": { "uk": "Віджимання з ногами на лаві", "en": "Decline push-up" },
     "zones": { "CHEST": "PRIMARY", "FRONT_DELT": "SECONDARY", "TRICEPS": "SECONDARY", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "archer_push_up",
@@ -125,7 +125,7 @@
     "name": { "uk": "Віджимання лучника", "en": "Archer push-up" },
     "zones": { "CHEST": "PRIMARY", "TRICEPS": "SECONDARY", "FRONT_DELT": "SECONDARY", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "one_arm_push_up",
@@ -133,7 +133,7 @@
     "name": { "uk": "Віджимання на одній руці", "en": "One-arm push-up" },
     "zones": { "CHEST": "PRIMARY", "TRICEPS": "SECONDARY", "FRONT_DELT": "SECONDARY", "CORE": "SECONDARY" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "clap_push_up",
@@ -141,7 +141,7 @@
     "name": { "uk": "Віджимання з хлопком", "en": "Clap push-up" },
     "zones": { "CHEST": "PRIMARY", "TRICEPS": "SECONDARY", "FRONT_DELT": "SECONDARY", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "hindu_push_up",
@@ -149,7 +149,7 @@
     "name": { "uk": "Індійські віджимання", "en": "Hindu push-up" },
     "zones": { "CHEST": "PRIMARY", "FRONT_DELT": "SECONDARY", "TRICEPS": "SECONDARY", "CORE": "MINOR", "LOWER_BACK": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "ring_push_up",
@@ -157,7 +157,7 @@
     "name": { "uk": "Віджимання на кільцях", "en": "Ring push-up" },
     "zones": { "CHEST": "PRIMARY", "TRICEPS": "SECONDARY", "FRONT_DELT": "SECONDARY", "CORE": "SECONDARY" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "dip",
@@ -165,7 +165,7 @@
     "name": { "uk": "Віджимання на брусах", "en": "Dip" },
     "zones": { "CHEST": "PRIMARY", "TRICEPS": "PRIMARY", "FRONT_DELT": "SECONDARY" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "ring_dip",
@@ -173,7 +173,7 @@
     "name": { "uk": "Віджимання на кільцях в упорі", "en": "Ring dip" },
     "zones": { "CHEST": "PRIMARY", "TRICEPS": "PRIMARY", "FRONT_DELT": "SECONDARY", "CORE": "MINOR", "BICEPS": "MINOR", "LATS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "straight_bar_dip",
@@ -181,7 +181,7 @@
     "name": { "uk": "Віджимання на перекладині", "en": "Straight bar dip" },
     "zones": { "CHEST": "PRIMARY", "TRICEPS": "PRIMARY", "FRONT_DELT": "SECONDARY", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "korean_dip",
@@ -189,7 +189,7 @@
     "name": { "uk": "Корейські віджимання", "en": "Korean dip" },
     "zones": { "CHEST": "SECONDARY", "TRICEPS": "PRIMARY", "FRONT_DELT": "SECONDARY", "LATS": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "russian_dip",
@@ -197,7 +197,7 @@
     "name": { "uk": "Російські віджимання на брусах", "en": "Russian dip" },
     "zones": { "TRICEPS": "PRIMARY", "CHEST": "PRIMARY", "FRONT_DELT": "SECONDARY", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "pull_up",
@@ -205,7 +205,7 @@
     "name": { "uk": "Підтягування", "en": "Pull-up" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "TRAPS": "MINOR", "REAR_DELT": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "chin_up",
@@ -213,7 +213,7 @@
     "name": { "uk": "Підтягування зворотним хватом", "en": "Chin-up" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "TRAPS": "MINOR", "REAR_DELT": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "wide_grip_pull_up",
@@ -221,7 +221,7 @@
     "name": { "uk": "Підтягування широким хватом", "en": "Wide-grip pull-up" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "TRAPS": "MINOR", "REAR_DELT": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "neutral_grip_pull_up",
@@ -229,7 +229,7 @@
     "name": { "uk": "Підтягування нейтральним хватом", "en": "Neutral-grip pull-up" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "TRAPS": "MINOR", "REAR_DELT": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "archer_pull_up",
@@ -237,7 +237,7 @@
     "name": { "uk": "Підтягування лучника", "en": "Archer pull-up" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "TRAPS": "MINOR", "REAR_DELT": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "one_arm_pull_up",
@@ -245,7 +245,7 @@
     "name": { "uk": "Підтягування на одній руці", "en": "One-arm pull-up" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "PRIMARY", "FOREARMS": "SECONDARY", "CORE": "SECONDARY", "TRAPS": "MINOR", "REAR_DELT": "MINOR" },
     "family": null,
-    "level": null
+    "level": 4
   },
   {
     "id": "negative_pull_up",
@@ -253,7 +253,7 @@
     "name": { "uk": "Негативні підтягування", "en": "Negative pull-up" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "TRAPS": "MINOR", "REAR_DELT": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "scapular_pull_up",
@@ -261,7 +261,7 @@
     "name": { "uk": "Лопаткові підтягування", "en": "Scapular pull-up" },
     "zones": { "LATS": "PRIMARY", "TRAPS": "SECONDARY", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "explosive_pull_up",
@@ -269,7 +269,7 @@
     "name": { "uk": "Вибухові підтягування", "en": "Explosive pull-up (high pull-up)" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "TRAPS": "MINOR", "REAR_DELT": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "kipping_pull_up",
@@ -277,7 +277,7 @@
     "name": { "uk": "Підтягування кіпінгом", "en": "Kipping pull-up" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "CORE": "SECONDARY", "TRAPS": "MINOR", "REAR_DELT": "MINOR", "FOREARMS": "MINOR", "FRONT_DELT": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "l_sit_pull_up",
@@ -285,7 +285,7 @@
     "name": { "uk": "Підтягування в куточку", "en": "L-sit pull-up" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "CORE": "SECONDARY", "TRAPS": "MINOR", "REAR_DELT": "MINOR", "FOREARMS": "MINOR", "QUADS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "commando_pull_up",
@@ -293,7 +293,7 @@
     "name": { "uk": "Підтягування вздовж перекладини", "en": "Commando pull-up" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "TRAPS": "MINOR", "REAR_DELT": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "typewriter_pull_up",
@@ -301,7 +301,7 @@
     "name": { "uk": "Підтягування «друкарська машинка»", "en": "Typewriter pull-up" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "TRAPS": "MINOR", "REAR_DELT": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "muscle_up",
@@ -309,7 +309,7 @@
     "name": { "uk": "Вихід силою (мазл-ап)", "en": "Muscle-up" },
     "zones": { "LATS": "PRIMARY", "CHEST": "SECONDARY", "TRICEPS": "SECONDARY", "BICEPS": "SECONDARY", "TRAPS": "MINOR", "FRONT_DELT": "MINOR", "FOREARMS": "MINOR", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "ring_muscle_up",
@@ -317,7 +317,7 @@
     "name": { "uk": "Вихід силою на кільцях", "en": "Ring muscle-up" },
     "zones": { "LATS": "PRIMARY", "CHEST": "SECONDARY", "TRICEPS": "SECONDARY", "BICEPS": "SECONDARY", "TRAPS": "MINOR", "FRONT_DELT": "MINOR", "FOREARMS": "SECONDARY", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "hefesto",
@@ -325,7 +325,7 @@
     "name": { "uk": "Гефесто", "en": "Hefesto" },
     "zones": { "BICEPS": "PRIMARY", "LATS": "PRIMARY", "FOREARMS": "SECONDARY", "FRONT_DELT": "MINOR", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 4
   },
   {
     "id": "inverted_row",
@@ -333,7 +333,7 @@
     "name": { "uk": "Австралійські підтягування", "en": "Australian pull-up (inverted row)" },
     "zones": { "LATS": "PRIMARY", "BICEPS": "SECONDARY", "TRAPS": "SECONDARY", "REAR_DELT": "SECONDARY", "FOREARMS": "MINOR", "CORE": "MINOR", "LOWER_BACK": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "lat_pulldown",
@@ -381,7 +381,7 @@
     "name": { "uk": "Тяга штанги в нахилі", "en": "Barbell row" },
     "zones": { "LATS": "PRIMARY", "TRAPS": "SECONDARY", "REAR_DELT": "SECONDARY", "BICEPS": "SECONDARY", "LOWER_BACK": "SECONDARY", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "dumbbell_row",
@@ -445,7 +445,7 @@
     "name": { "uk": "Станова тяга", "en": "Deadlift" },
     "zones": { "LOWER_BACK": "PRIMARY", "GLUTES": "PRIMARY", "HAMSTRINGS": "SECONDARY", "QUADS": "SECONDARY", "TRAPS": "SECONDARY", "LATS": "MINOR", "FOREARMS": "MINOR", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "rack_pull",
@@ -453,7 +453,7 @@
     "name": { "uk": "Тяга з плінтів", "en": "Rack pull" },
     "zones": { "LOWER_BACK": "PRIMARY", "GLUTES": "SECONDARY", "TRAPS": "SECONDARY", "HAMSTRINGS": "SECONDARY", "LATS": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "good_morning",
@@ -461,7 +461,7 @@
     "name": { "uk": "Нахили зі штангою на плечах", "en": "Good morning" },
     "zones": { "LOWER_BACK": "PRIMARY", "HAMSTRINGS": "PRIMARY", "GLUTES": "SECONDARY", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "back_extension",
@@ -469,7 +469,7 @@
     "name": { "uk": "Гіперекстензія", "en": "Back extension" },
     "zones": { "LOWER_BACK": "PRIMARY", "GLUTES": "PRIMARY", "HAMSTRINGS": "PRIMARY" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "superman_hold",
@@ -477,7 +477,7 @@
     "name": { "uk": "Супермен", "en": "Superman hold" },
     "zones": { "LOWER_BACK": "PRIMARY", "GLUTES": "SECONDARY", "REAR_DELT": "MINOR", "HAMSTRINGS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "overhead_press",
@@ -485,7 +485,7 @@
     "name": { "uk": "Армійський жим", "en": "Standing barbell overhead press" },
     "zones": { "FRONT_DELT": "PRIMARY", "SIDE_DELT": "SECONDARY", "TRICEPS": "SECONDARY", "TRAPS": "MINOR", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "seated_barbell_press",
@@ -541,7 +541,7 @@
     "name": { "uk": "Пайк-віджимання", "en": "Pike push-up" },
     "zones": { "FRONT_DELT": "PRIMARY", "TRICEPS": "SECONDARY", "SIDE_DELT": "SECONDARY", "TRAPS": "MINOR", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "handstand_push_up",
@@ -549,7 +549,7 @@
     "name": { "uk": "Віджимання у стійці на руках (HSPU)", "en": "Handstand push-up (HSPU)" },
     "zones": { "FRONT_DELT": "PRIMARY", "TRICEPS": "SECONDARY", "SIDE_DELT": "SECONDARY", "TRAPS": "MINOR", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "ninety_degree_push_up",
@@ -557,7 +557,7 @@
     "name": { "uk": "Віджимання в горизонт (90 градусів)", "en": "90-degree push-up" },
     "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "SECONDARY", "TRICEPS": "SECONDARY", "CORE": "SECONDARY", "LOWER_BACK": "SECONDARY", "FOREARMS": "MINOR", "GLUTES": "MINOR" },
     "family": null,
-    "level": null
+    "level": 4
   },
   {
     "id": "handstand_hold",
@@ -565,7 +565,7 @@
     "name": { "uk": "Стійка на руках", "en": "Handstand hold" },
     "zones": { "FRONT_DELT": "PRIMARY", "SIDE_DELT": "SECONDARY", "TRAPS": "PRIMARY", "CORE": "SECONDARY", "TRICEPS": "SECONDARY", "FOREARMS": "PRIMARY" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "one_arm_handstand",
@@ -573,7 +573,7 @@
     "name": { "uk": "Стійка на одній руці", "en": "One-arm handstand" },
     "zones": { "FRONT_DELT": "PRIMARY", "SIDE_DELT": "SECONDARY", "TRAPS": "PRIMARY", "CORE": "SECONDARY", "FOREARMS": "PRIMARY", "TRICEPS": "SECONDARY" },
     "family": null,
-    "level": null
+    "level": 4
   },
   {
     "id": "wall_walk",
@@ -581,7 +581,7 @@
     "name": { "uk": "Підйом у стійку по стіні", "en": "Wall walk" },
     "zones": { "FRONT_DELT": "PRIMARY", "SIDE_DELT": "SECONDARY", "TRAPS": "SECONDARY", "CORE": "SECONDARY", "TRICEPS": "SECONDARY", "CHEST": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "frog_stand",
@@ -589,7 +589,7 @@
     "name": { "uk": "Жабка (стійка ворони)", "en": "Frog stand (crow pose)" },
     "zones": { "FRONT_DELT": "PRIMARY", "TRICEPS": "SECONDARY", "CORE": "SECONDARY", "FOREARMS": "SECONDARY", "CHEST": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "planche_hold",
@@ -597,7 +597,7 @@
     "name": { "uk": "Планш", "en": "Planche" },
     "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "SECONDARY", "CORE": "SECONDARY", "TRICEPS": "MINOR", "BICEPS": "MINOR", "FOREARMS": "MINOR", "LOWER_BACK": "SECONDARY", "GLUTES": "MINOR" },
     "family": null,
-    "level": null
+    "level": 4
   },
   {
     "id": "tuck_planche",
@@ -605,7 +605,7 @@
     "name": { "uk": "Планш у групуванні", "en": "Tuck planche" },
     "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "SECONDARY", "CORE": "SECONDARY", "TRICEPS": "MINOR", "BICEPS": "MINOR", "FOREARMS": "MINOR", "LOWER_BACK": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "advanced_tuck_planche",
@@ -613,7 +613,7 @@
     "name": { "uk": "Планш у розкритому групуванні", "en": "Advanced tuck planche" },
     "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "SECONDARY", "CORE": "SECONDARY", "TRICEPS": "MINOR", "BICEPS": "MINOR", "FOREARMS": "MINOR", "LOWER_BACK": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "straddle_planche",
@@ -621,7 +621,7 @@
     "name": { "uk": "Планш ноги нарізно", "en": "Straddle planche" },
     "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "SECONDARY", "CORE": "SECONDARY", "TRICEPS": "MINOR", "BICEPS": "MINOR", "FOREARMS": "MINOR", "LOWER_BACK": "SECONDARY", "GLUTES": "MINOR" },
     "family": null,
-    "level": null
+    "level": 4
   },
   {
     "id": "pseudo_planche_push_up",
@@ -629,7 +629,7 @@
     "name": { "uk": "Псевдопланш-віджимання", "en": "Pseudo planche push-up" },
     "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "PRIMARY", "TRICEPS": "SECONDARY", "CORE": "SECONDARY", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "planche_push_up",
@@ -637,7 +637,7 @@
     "name": { "uk": "Віджимання в планші", "en": "Planche push-up" },
     "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "PRIMARY", "TRICEPS": "SECONDARY", "CORE": "SECONDARY", "BICEPS": "MINOR", "FOREARMS": "MINOR", "LOWER_BACK": "SECONDARY", "GLUTES": "MINOR" },
     "family": null,
-    "level": null
+    "level": 4
   },
   {
     "id": "lateral_raise",
@@ -709,7 +709,7 @@
     "name": { "uk": "Пелікан (згинання на кільцях)", "en": "Pelican curl" },
     "zones": { "BICEPS": "PRIMARY", "CHEST": "SECONDARY", "FRONT_DELT": "SECONDARY", "FOREARMS": "MINOR", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "ez_bar_curl",
@@ -781,7 +781,7 @@
     "name": { "uk": "Жим лежачи вузьким хватом", "en": "Close-grip bench press" },
     "zones": { "TRICEPS": "PRIMARY", "CHEST": "SECONDARY", "FRONT_DELT": "SECONDARY" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "skull_crusher",
@@ -845,7 +845,7 @@
     "name": { "uk": "Алмазні віджимання", "en": "Diamond push-up" },
     "zones": { "TRICEPS": "PRIMARY", "CHEST": "PRIMARY", "FRONT_DELT": "SECONDARY", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "bodyweight_triceps_extension",
@@ -853,7 +853,7 @@
     "name": { "uk": "Французький жим з власною вагою", "en": "Bodyweight triceps extension" },
     "zones": { "TRICEPS": "PRIMARY", "CORE": "MINOR", "FRONT_DELT": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "bench_dip",
@@ -861,7 +861,7 @@
     "name": { "uk": "Зворотні віджимання від лави", "en": "Bench dip" },
     "zones": { "TRICEPS": "PRIMARY", "FRONT_DELT": "MINOR", "CHEST": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "wrist_curl",
@@ -893,7 +893,7 @@
     "name": { "uk": "Вис на перекладині", "en": "Dead hang" },
     "zones": { "FOREARMS": "PRIMARY", "LATS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "support_hold",
@@ -901,7 +901,7 @@
     "name": { "uk": "Упор на брусах", "en": "Support hold" },
     "zones": { "TRICEPS": "PRIMARY", "FRONT_DELT": "SECONDARY", "CORE": "SECONDARY", "CHEST": "MINOR", "TRAPS": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "iron_cross",
@@ -909,7 +909,7 @@
     "name": { "uk": "Хрест на кільцях", "en": "Iron cross" },
     "zones": { "CHEST": "PRIMARY", "LATS": "PRIMARY", "BICEPS": "SECONDARY", "FRONT_DELT": "SECONDARY", "FOREARMS": "MINOR", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 4
   },
   {
     "id": "flexed_arm_hang",
@@ -917,7 +917,7 @@
     "name": { "uk": "Вис на зігнутих руках", "en": "Flexed-arm hang" },
     "zones": { "BICEPS": "PRIMARY", "LATS": "PRIMARY", "FOREARMS": "SECONDARY", "TRAPS": "MINOR", "REAR_DELT": "MINOR", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "plank",
@@ -925,7 +925,7 @@
     "name": { "uk": "Планка", "en": "Plank" },
     "zones": { "CORE": "PRIMARY", "FRONT_DELT": "MINOR", "GLUTES": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "side_plank",
@@ -933,7 +933,7 @@
     "name": { "uk": "Бокова планка", "en": "Side plank" },
     "zones": { "CORE": "PRIMARY", "SIDE_DELT": "MINOR", "GLUTES": "SECONDARY", "LOWER_BACK": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "hollow_hold",
@@ -941,7 +941,7 @@
     "name": { "uk": "Човник", "en": "Hollow body hold" },
     "zones": { "CORE": "PRIMARY", "QUADS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "bridge",
@@ -949,7 +949,7 @@
     "name": { "uk": "Гімнастичний міст", "en": "Bridge (back bend)" },
     "zones": { "LOWER_BACK": "PRIMARY", "GLUTES": "SECONDARY", "FRONT_DELT": "SECONDARY", "TRICEPS": "MINOR", "HAMSTRINGS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "l_sit",
@@ -957,7 +957,7 @@
     "name": { "uk": "Куточок", "en": "L-sit" },
     "zones": { "CORE": "PRIMARY", "TRICEPS": "SECONDARY", "QUADS": "SECONDARY", "FRONT_DELT": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "v_sit",
@@ -965,7 +965,7 @@
     "name": { "uk": "V-подібний куточок", "en": "V-sit" },
     "zones": { "CORE": "PRIMARY", "TRICEPS": "SECONDARY", "QUADS": "SECONDARY", "FRONT_DELT": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "manna",
@@ -973,7 +973,7 @@
     "name": { "uk": "Манна", "en": "Manna" },
     "zones": { "CORE": "PRIMARY", "TRICEPS": "SECONDARY", "REAR_DELT": "SECONDARY", "QUADS": "SECONDARY", "FRONT_DELT": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 4
   },
   {
     "id": "front_lever",
@@ -981,7 +981,7 @@
     "name": { "uk": "Передній вис", "en": "Front lever" },
     "zones": { "LATS": "PRIMARY", "CORE": "PRIMARY", "REAR_DELT": "SECONDARY", "TRICEPS": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "tuck_front_lever",
@@ -989,7 +989,7 @@
     "name": { "uk": "Передній вис у групуванні", "en": "Tuck front lever" },
     "zones": { "LATS": "PRIMARY", "CORE": "PRIMARY", "REAR_DELT": "SECONDARY", "TRICEPS": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "advanced_tuck_front_lever",
@@ -997,7 +997,7 @@
     "name": { "uk": "Передній вис у розкритому групуванні", "en": "Advanced tuck front lever" },
     "zones": { "LATS": "PRIMARY", "CORE": "PRIMARY", "REAR_DELT": "SECONDARY", "TRICEPS": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "straddle_front_lever",
@@ -1005,7 +1005,7 @@
     "name": { "uk": "Передній вис ноги нарізно", "en": "Straddle front lever" },
     "zones": { "LATS": "PRIMARY", "CORE": "PRIMARY", "REAR_DELT": "SECONDARY", "TRICEPS": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "front_lever_pull_up",
@@ -1013,7 +1013,7 @@
     "name": { "uk": "Підтягування в передньому висі", "en": "Front lever pull-up" },
     "zones": { "LATS": "PRIMARY", "CORE": "PRIMARY", "BICEPS": "SECONDARY", "REAR_DELT": "SECONDARY", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 4
   },
   {
     "id": "front_lever_raise",
@@ -1021,7 +1021,7 @@
     "name": { "uk": "Підйоми в передній вис", "en": "Front lever raise" },
     "zones": { "LATS": "PRIMARY", "CORE": "PRIMARY", "REAR_DELT": "SECONDARY", "TRICEPS": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 4
   },
   {
     "id": "back_lever",
@@ -1029,7 +1029,7 @@
     "name": { "uk": "Задній вис", "en": "Back lever" },
     "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "PRIMARY", "LOWER_BACK": "PRIMARY", "GLUTES": "SECONDARY", "BICEPS": "SECONDARY", "CORE": "MINOR", "LATS": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "tuck_back_lever",
@@ -1037,7 +1037,7 @@
     "name": { "uk": "Задній вис у групуванні", "en": "Tuck back lever" },
     "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "PRIMARY", "BICEPS": "SECONDARY", "LOWER_BACK": "MINOR", "CORE": "MINOR", "LATS": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "straddle_back_lever",
@@ -1045,7 +1045,7 @@
     "name": { "uk": "Задній вис ноги нарізно", "en": "Straddle back lever" },
     "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "PRIMARY", "LOWER_BACK": "PRIMARY", "GLUTES": "SECONDARY", "BICEPS": "SECONDARY", "CORE": "MINOR", "LATS": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "german_hang",
@@ -1053,7 +1053,7 @@
     "name": { "uk": "Вис ззаду (німецький вис)", "en": "German hang" },
     "zones": { "FRONT_DELT": "PRIMARY", "CHEST": "SECONDARY", "BICEPS": "SECONDARY", "FOREARMS": "MINOR", "LATS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "crunch",
@@ -1061,7 +1061,7 @@
     "name": { "uk": "Скручування", "en": "Crunch" },
     "zones": { "CORE": "PRIMARY" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "cable_crunch",
@@ -1085,7 +1085,7 @@
     "name": { "uk": "Підйом тулуба лежачи", "en": "Sit-up" },
     "zones": { "CORE": "PRIMARY", "QUADS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "reverse_crunch",
@@ -1093,7 +1093,7 @@
     "name": { "uk": "Зворотні скручування", "en": "Reverse crunch" },
     "zones": { "CORE": "PRIMARY" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "bicycle_crunch",
@@ -1101,7 +1101,7 @@
     "name": { "uk": "Велосипед", "en": "Bicycle crunch" },
     "zones": { "CORE": "PRIMARY", "QUADS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "russian_twist",
@@ -1109,7 +1109,7 @@
     "name": { "uk": "Російський твіст", "en": "Russian twist" },
     "zones": { "CORE": "PRIMARY" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "lying_leg_raise",
@@ -1117,7 +1117,7 @@
     "name": { "uk": "Підйом ніг лежачи", "en": "Lying leg raise" },
     "zones": { "CORE": "PRIMARY", "QUADS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "hanging_knee_raise",
@@ -1125,7 +1125,7 @@
     "name": { "uk": "Підйом колін у висі", "en": "Hanging knee raise" },
     "zones": { "CORE": "PRIMARY", "FOREARMS": "MINOR", "QUADS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "hanging_leg_raise",
@@ -1133,7 +1133,7 @@
     "name": { "uk": "Підйом ніг у висі", "en": "Hanging leg raise" },
     "zones": { "CORE": "PRIMARY", "QUADS": "MINOR", "FOREARMS": "MINOR", "LATS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "toes_to_bar",
@@ -1141,7 +1141,7 @@
     "name": { "uk": "Носки до перекладини (тоуз ту бар)", "en": "Toes-to-bar (T2B)" },
     "zones": { "CORE": "PRIMARY", "LATS": "SECONDARY", "FOREARMS": "MINOR", "QUADS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "knees_to_elbows",
@@ -1149,7 +1149,7 @@
     "name": { "uk": "Коліна до ліктів", "en": "Knees-to-elbows" },
     "zones": { "CORE": "PRIMARY", "LATS": "SECONDARY", "FOREARMS": "MINOR", "QUADS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "windshield_wipers",
@@ -1157,7 +1157,7 @@
     "name": { "uk": "Двірники у висі", "en": "Windshield wipers" },
     "zones": { "CORE": "PRIMARY", "LATS": "SECONDARY", "FOREARMS": "SECONDARY", "QUADS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "dragon_flag",
@@ -1165,7 +1165,7 @@
     "name": { "uk": "Прапор дракона", "en": "Dragon flag" },
     "zones": { "CORE": "PRIMARY", "LATS": "SECONDARY", "LOWER_BACK": "MINOR", "GLUTES": "MINOR", "TRICEPS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "human_flag",
@@ -1173,7 +1173,7 @@
     "name": { "uk": "Прапорець", "en": "Human flag" },
     "zones": { "CORE": "PRIMARY", "LATS": "PRIMARY", "SIDE_DELT": "SECONDARY", "TRICEPS": "SECONDARY", "TRAPS": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "elbow_lever",
@@ -1181,7 +1181,7 @@
     "name": { "uk": "Горизонт на ліктях (крокодил)", "en": "Elbow lever" },
     "zones": { "LOWER_BACK": "PRIMARY", "GLUTES": "SECONDARY", "FOREARMS": "SECONDARY", "CORE": "MINOR", "TRICEPS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "ab_wheel_rollout",
@@ -1189,7 +1189,7 @@
     "name": { "uk": "Ролик для преса", "en": "Ab wheel rollout" },
     "zones": { "CORE": "PRIMARY", "LATS": "SECONDARY", "FRONT_DELT": "MINOR", "TRICEPS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "mountain_climber",
@@ -1197,7 +1197,7 @@
     "name": { "uk": "Альпініст", "en": "Mountain climber" },
     "zones": { "CORE": "PRIMARY", "QUADS": "SECONDARY", "FRONT_DELT": "MINOR", "GLUTES": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "dumbbell_side_bend",
@@ -1229,7 +1229,7 @@
     "name": { "uk": "Сідничний міст", "en": "Glute bridge" },
     "zones": { "GLUTES": "PRIMARY", "HAMSTRINGS": "SECONDARY", "LOWER_BACK": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "cable_kickback",
@@ -1253,7 +1253,7 @@
     "name": { "uk": "Станова тяга сумо", "en": "Sumo deadlift" },
     "zones": { "GLUTES": "PRIMARY", "QUADS": "PRIMARY", "HAMSTRINGS": "SECONDARY", "LOWER_BACK": "SECONDARY", "TRAPS": "SECONDARY", "FOREARMS": "MINOR", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "kettlebell_swing",
@@ -1261,7 +1261,7 @@
     "name": { "uk": "Махи гирею", "en": "Kettlebell swing" },
     "zones": { "GLUTES": "PRIMARY", "HAMSTRINGS": "PRIMARY", "LOWER_BACK": "SECONDARY", "CORE": "MINOR", "FRONT_DELT": "MINOR", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "dumbbell_lunge",
@@ -1277,7 +1277,7 @@
     "name": { "uk": "Випади зі штангою", "en": "Barbell lunge" },
     "zones": { "GLUTES": "PRIMARY", "QUADS": "PRIMARY", "HAMSTRINGS": "SECONDARY", "CALVES": "MINOR", "LOWER_BACK": "MINOR", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "bodyweight_lunge",
@@ -1285,7 +1285,7 @@
     "name": { "uk": "Випади без ваги", "en": "Bodyweight lunge" },
     "zones": { "GLUTES": "PRIMARY", "QUADS": "PRIMARY", "HAMSTRINGS": "SECONDARY", "CALVES": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "bulgarian_split_squat",
@@ -1293,7 +1293,7 @@
     "name": { "uk": "Болгарські випади", "en": "Bulgarian split squat" },
     "zones": { "QUADS": "PRIMARY", "GLUTES": "PRIMARY", "HAMSTRINGS": "SECONDARY", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "step_up",
@@ -1301,7 +1301,7 @@
     "name": { "uk": "Підйом на тумбу", "en": "Step-up" },
     "zones": { "QUADS": "PRIMARY", "GLUTES": "PRIMARY", "HAMSTRINGS": "SECONDARY", "CALVES": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "squat",
@@ -1309,7 +1309,7 @@
     "name": { "uk": "Присідання зі штангою", "en": "Barbell back squat" },
     "zones": { "QUADS": "PRIMARY", "GLUTES": "SECONDARY", "HAMSTRINGS": "MINOR", "LOWER_BACK": "SECONDARY", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "front_squat",
@@ -1317,7 +1317,7 @@
     "name": { "uk": "Фронтальні присідання", "en": "Front squat" },
     "zones": { "QUADS": "PRIMARY", "GLUTES": "SECONDARY", "CORE": "MINOR", "HAMSTRINGS": "MINOR", "LOWER_BACK": "SECONDARY" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "smith_squat",
@@ -1365,7 +1365,7 @@
     "name": { "uk": "Присідання без ваги", "en": "Bodyweight squat" },
     "zones": { "QUADS": "PRIMARY", "GLUTES": "SECONDARY", "HAMSTRINGS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "jump_squat",
@@ -1373,7 +1373,7 @@
     "name": { "uk": "Присідання з вистрибуванням", "en": "Jump squat" },
     "zones": { "QUADS": "PRIMARY", "GLUTES": "SECONDARY", "CALVES": "SECONDARY", "HAMSTRINGS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "pistol_squat",
@@ -1381,7 +1381,7 @@
     "name": { "uk": "Присідання «пістолетик»", "en": "Pistol squat" },
     "zones": { "QUADS": "PRIMARY", "GLUTES": "SECONDARY", "HAMSTRINGS": "MINOR", "CALVES": "MINOR", "CORE": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "box_jump",
@@ -1389,7 +1389,7 @@
     "name": { "uk": "Стрибки на тумбу", "en": "Box jump" },
     "zones": { "QUADS": "PRIMARY", "GLUTES": "SECONDARY", "CALVES": "SECONDARY", "HAMSTRINGS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "wall_sit",
@@ -1397,7 +1397,7 @@
     "name": { "uk": "Стільчик біля стіни", "en": "Wall sit" },
     "zones": { "QUADS": "PRIMARY", "GLUTES": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "burpee",
@@ -1405,7 +1405,7 @@
     "name": { "uk": "Берпі", "en": "Burpee" },
     "zones": { "QUADS": "PRIMARY", "CHEST": "SECONDARY", "CORE": "SECONDARY", "TRICEPS": "MINOR", "FRONT_DELT": "MINOR", "GLUTES": "MINOR", "CALVES": "MINOR" },
     "family": null,
-    "level": null
+    "level": 1
   },
   {
     "id": "romanian_deadlift",
@@ -1413,7 +1413,7 @@
     "name": { "uk": "Румунська тяга", "en": "Romanian deadlift" },
     "zones": { "HAMSTRINGS": "PRIMARY", "GLUTES": "PRIMARY", "LOWER_BACK": "SECONDARY", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "dumbbell_romanian_deadlift",
@@ -1429,7 +1429,7 @@
     "name": { "uk": "Станова тяга на прямих ногах", "en": "Stiff-leg deadlift" },
     "zones": { "HAMSTRINGS": "PRIMARY", "GLUTES": "PRIMARY", "LOWER_BACK": "SECONDARY", "FOREARMS": "MINOR" },
     "family": null,
-    "level": null
+    "level": 2
   },
   {
     "id": "lying_leg_curl",
@@ -1453,7 +1453,7 @@
     "name": { "uk": "Нордичні згинання ніг", "en": "Nordic hamstring curl" },
     "zones": { "HAMSTRINGS": "PRIMARY", "CALVES": "MINOR" },
     "family": null,
-    "level": null
+    "level": 3
   },
   {
     "id": "standing_calf_raise",
@@ -1485,6 +1485,6 @@
     "name": { "uk": "Підйом на носок однієї ноги", "en": "Single-leg calf raise" },
     "zones": { "CALVES": "PRIMARY" },
     "family": null,
-    "level": null
+    "level": 1
   }
 ]

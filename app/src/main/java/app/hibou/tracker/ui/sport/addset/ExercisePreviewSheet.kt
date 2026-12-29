@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,23 +21,33 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.hibou.tracker.App
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.Exercise
+import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.zonesByLevel
 import app.hibou.tracker.ui.sport.BodyFigures
+import app.hibou.tracker.ui.sport.figure.ExerciseFigure
+import app.hibou.tracker.ui.sport.figure.Figures
+import app.hibou.tracker.ui.sport.figure.figurePalette
 import app.hibou.tracker.ui.sport.names
 import app.hibou.tracker.ui.theme.LocalExtraColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @get:StringRes
 private val Involvement.label: Int
@@ -46,6 +57,9 @@ private val Involvement.label: Int
         Involvement.MINOR -> R.string.level_minor
     }
 
+private val difficultyNames =
+    listOf(R.string.difficulty_easy, R.string.difficulty_medium, R.string.difficulty_hard, R.string.difficulty_extreme)
+
 /** The colour of a level of involvement; it does not depend on the sets done. */
 internal fun levelColor(level: Involvement, low: Color, high: Color) = when (level) {
     Involvement.PRIMARY -> high
@@ -53,12 +67,22 @@ internal fun levelColor(level: Involvement, low: Color, high: Color) = when (lev
     Involvement.MINOR -> low
 }
 
-/** A panel that shows which muscles an exercise works. */
+private val FIGURE_HEIGHT = 400.dp
+
+/** A panel that shows how an exercise is done and which muscles it works. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Unit) {
     val colors = LocalExtraColors.current
-    val color = { level: Involvement -> levelColor(level, colors.heatLow, colors.heatHigh) }
+    val container = (LocalContext.current.applicationContext as App).container
+    val figures by produceState<Figures?>(null) { value = withContext(Dispatchers.IO) { container.figures } }
+    // Custom exercises have no figure, and only the side view is drawn so far.
+    val figure = figures?.exercises?.get(exercise.id)?.takeIf { it.view == null }
+    val palette = figurePalette(MaterialTheme.colorScheme.surfaceContainer)
+    val color = { level: Involvement ->
+        // The list under the figure uses the figure's own colours.
+        if (figure == null) levelColor(level, colors.heatLow, colors.heatHigh) else Color(palette.level(level))
+    }
 
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -76,8 +100,30 @@ fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Un
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
             )
-            BodyFigures(Modifier.fillMaxWidth().height(400.dp).padding(vertical = 16.dp)) { zone ->
-                exercise.zones[zone]?.let(color) ?: colors.zoneIdle
+            exercise.level?.let { level ->
+                Text(
+                    stringResource(
+                        if (exercise.type == ExerciseType.WEIGHT_REPS) R.string.technique else R.string.difficulty,
+                        stringResource(difficultyNames[level - 1]),
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 16.sp,
+                )
+            }
+            val place = Modifier.fillMaxWidth().height(FIGURE_HEIGHT).padding(vertical = 16.dp)
+            val loaded = figures
+            when {
+                // Holds the place, so nothing jumps when the file is read.
+                loaded == null && !exercise.isCustom -> Spacer(place)
+                loaded != null && figure != null -> ExerciseFigure(
+                    loaded,
+                    figure,
+                    exercise.zones,
+                    palette,
+                    stringResource(R.string.figure_description, exercise.name(language)),
+                    place,
+                )
+                else -> BodyFigures(place) { zone -> exercise.zones[zone]?.let(color) ?: colors.zoneIdle }
             }
             exercise.zonesByLevel().forEach { (level, zones) ->
                 Row(

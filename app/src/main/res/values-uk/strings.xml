@@ -60,6 +60,13 @@
     <string name="level_primary">Основні</string>
     <string name="level_secondary">Допоміжні</string>
     <string name="level_minor">Незначні</string>
+    <string name="difficulty">Складність: %1$s</string>
+    <string name="technique">Техніка: %1$s</string>
+    <string name="difficulty_easy">легкий</string>
+    <string name="difficulty_medium">середній</string>
+    <string name="difficulty_hard">важкий</string>
+    <string name="difficulty_extreme">екстремальний</string>
+    <string name="figure_description">%1$s, анімація</string>
     <string name="new_exercise">Нова вправа</string>
     <string name="exercise_name">Назва</string>
     <string name="type_seconds">Секунди</string>
