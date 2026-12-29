@@ -24,6 +24,23 @@ class FigureDataTest {
     }
 
     @Test
+    fun closeUpsAndDrawingsOfEveryExerciseExist() {
+        figures.exercises.forEach { (id, ex) ->
+            assertEquals(id, emptyList<String>(), ex.detail.views.filterNot { it in figures.anatomy.views })
+            assertEquals(id, emptyList<String>(), ex.detail.weights.keys.filterNot { it in figures.anatomy.names })
+            assertEquals(id, emptyList<String>(), listOfNotNull(ex.hands, ex.feet).filterNot { it in figures.grips })
+            assertEquals(id, true, ex.detail.text.uk.isNotBlank())
+        }
+    }
+
+    @Test
+    fun englishFallsBackToUkrainianUntilTranslated() {
+        assertEquals("Пік", LocalText("Пік", "").get("en"))
+        assertEquals("Peak", LocalText("Пік", "Peak").get("en"))
+        assertEquals("Пік", LocalText("Пік", "Peak").get("uk"))
+    }
+
+    @Test
     fun everyLoopNamesExistingPosesAndHasItsPhases() {
         figures.exercises.forEach { (id, ex) ->
             assertEquals(id, emptyList<String>(), ex.loop.map { it.pose }.filterNot { it in ex.poses })

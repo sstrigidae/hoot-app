@@ -67,6 +67,13 @@
     <string name="difficulty_hard">hard</string>
     <string name="difficulty_extreme">extreme</string>
     <string name="figure_description">%1$s, animation</string>
+    <string name="pause_animation">Pause</string>
+    <string name="play_animation">Play</string>
+    <string name="tier_strong">heavily</string>
+    <string name="tier_medium">moderately</string>
+    <string name="tier_light">lighter</string>
+    <string name="close_up_description">%1$s: muscles up close</string>
+    <string name="close_up_approximate">Approximate, not measured. No muscle works in isolation.</string>
     <string name="new_exercise">New exercise</string>
     <string name="exercise_name">Name</string>
     <string name="type_seconds">Seconds</string>

@@ -88,7 +88,8 @@ private fun Pose.withFar(o: Pose) = copy(
     arm = o.arm ?: arm, flex = o.flex ?: flex, point = o.point ?: point, fk = o.fk ?: fk,
     palm = o.palm ?: palm, dx = o.dx ?: dx, dz = o.dz ?: dz, gripZ = o.gripZ ?: gripZ, splay = o.splay ?: splay,
     ankle = o.ankle ?: ankle, stance = o.stance ?: stance, foot = o.foot ?: foot, toe = o.toe ?: toe,
-    wrist = o.wrist ?: wrist,
+    wrist = o.wrist ?: wrist, grip = o.grip ?: grip, open = o.open ?: open, tilt = o.tilt ?: tilt,
+    lean = o.lean ?: lean, legs = o.legs ?: legs,
 )
 
 /** Turns a pose into joints in three dimensions. */
@@ -246,6 +247,10 @@ private fun mix(a: Pose, b: Pose, t: Double): Pose = Pose(
     toe = mix(a.toe, b.toe, t),
     wrist = mix(a.wrist, b.wrist, t),
     grip = mix(a.grip, b.grip, t),
+    open = mix(a.open, b.open, t),
+    tilt = mix(a.tilt, b.tilt, t),
+    lean = mix(a.lean, b.lean, t),
+    legs = mix(a.legs, b.legs, t),
 )
 
 val FigureExercise.duration get() = loop.sumOf { it.move + it.hold }

@@ -6,7 +6,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 // The classes of assets/figures.json, written by the export of the prototype. Do not edit that file by hand.
-// Fields only the close-ups and the back, front and top views use are not read yet.
 
 @Serializable
 data class Figures(
@@ -14,6 +13,11 @@ data class Figures(
     val skin: Skin,
     val zones: ZoneShapes,
     val rigid: Rigid,
+    val back: BackShapes,
+    val front: List<ZonePath>,
+    val anatomy: Anatomy,
+    /** The drawings of grips and stances, shared by the exercises. */
+    val grips: Map<String, Grip>,
     val exercises: Map<String, FigureExercise>,
 )
 
@@ -43,6 +47,7 @@ data class ZoneShape(val zone: MuscleZone, val keys: List<List<Double>>)
 data class ZoneShapes(
     val armSide: List<ZoneShape>,
     val armFront: List<ZoneShape>,
+    val armBack: List<ZoneShape>,
     val leg: List<ZoneShape>,
     val torso: List<ZoneShape>,
 )
@@ -61,7 +66,56 @@ data class Rigid(
 )
 
 @Serializable
-data class LocalText(val uk: String, val en: String)
+data class LocalText(val uk: String, val en: String) {
+    /** English falls back to Ukrainian until it is translated. */
+    fun get(language: String) = if (language == "uk" || en.isEmpty()) uk else en
+}
+
+/** A muscle of the body seen from behind or in front, as an SVG path of the right half. */
+@Serializable
+data class ZonePath(val zone: MuscleZone, val path: String)
+
+/** Half of the body seen from behind, without the arm. */
+@Serializable
+data class BackShapes(val sil: String, val zones: List<ZonePath>, val flank: String, val head: String)
+
+/** A muscle of a close-up: its outline, two edges its fibres run between, and the side (0 is both). */
+@Serializable
+data class CloseMuscle(val muscle: String, val path: String, val fibres: List<Double>, val side: Int)
+
+@Serializable
+data class Mark(val label: LocalText, val side: Int, val at: List<Double>)
+
+/** What a close-up window shows: which drawing, its centre, turn, stretch and labels. */
+@Serializable
+data class MuscleWindow(
+    val tab: LocalText,
+    val side: String,
+    val c: List<Double>,
+    val rot: Double,
+    val s: List<Double>,
+    val marks: Map<String, Mark>,
+)
+
+@Serializable
+data class Anatomy(
+    val half: String,
+    val armSkin: String,
+    val legs: String,
+    val muscles: Map<String, List<CloseMuscle>>,
+    val views: Map<String, MuscleWindow>,
+    val names: Map<String, LocalText>,
+)
+
+@Serializable
+data class GripShape(val d: String, val matrix: List<Double>, val cls: String, val opacity: Double)
+
+@Serializable
+data class Grip(val shapes: List<GripShape>, val title: LocalText, val text: LocalText, val hint: LocalText)
+
+/** The close-up of an exercise: its windows, what is special about it and how much each muscle takes part. */
+@Serializable
+data class Detail(val views: List<String>, val text: LocalText, val weights: Map<String, Double>)
 
 /** A pose in numbers; [far] replaces some of them for the far side of the body. */
 @Serializable
@@ -90,6 +144,10 @@ data class Pose(
     val toe: Double? = null,
     val wrist: Double? = null,
     val grip: List<Double>? = null,
+    val open: Double? = null,
+    val tilt: Double? = null,
+    val lean: Double? = null,
+    val legs: Double? = null,
 )
 
 @Serializable
@@ -155,6 +213,19 @@ data class FigureExercise(
     val weakSide: Int? = null,
     val restFar: Boolean = false,
     val longHand: Double? = null,
+    val paths: Map<MuscleZone, String> = emptyMap(),
+    val endBar: Boolean = false,
+    val pivot: List<Double>? = null,
+    val foreshorten: Boolean = false,
+    val armsBehind: Boolean = false,
+    val pads: Boolean = false,
+    val tubeLegs: Boolean = false,
+    val seatLegs: Boolean = false,
+    val legsTogether: Boolean = false,
+    val legsFront: Boolean = false,
+    val detail: Detail,
+    val hands: String? = null,
+    val feet: String? = null,
 )
 
 private val json = Json { ignoreUnknownKeys = true }

@@ -105,6 +105,22 @@ class FigureGoldenTest {
         override fun ring(center: V, radius: Double, width: Double, color: Int) {
             ops += Op("ring", color, width, doubleArrayOf(center.x, center.y, radius))
         }
+
+        override fun oval(center: V, radiusX: Double, radiusY: Double, color: Int) {
+            ops += Op("oval", color, 0.0, doubleArrayOf(center.x, center.y, radiusX, radiusY))
+        }
+
+        private fun wrapped(kind: String, numbers: DoubleArray, paint: () -> Unit) {
+            ops += Op(kind, 0, 0.0, numbers)
+            paint()
+            ops += Op("end", 0, 0.0, doubleArrayOf())
+        }
+
+        override fun turned(degrees: Double, pivot: V, paint: () -> Unit) =
+            wrapped("turn", doubleArrayOf(degrees, pivot.x, pivot.y), paint)
+
+        override fun clipped(left: Double, top: Double, width: Double, height: Double, paint: () -> Unit) =
+            wrapped("clip", doubleArrayOf(left, top, width, height), paint)
     }
 
     /** The same shapes in the same order and colours as the prototype draws them. */
@@ -116,9 +132,12 @@ class FigureGoldenTest {
         assertEquals(id, wanted.map { it[0].jsonPrimitive.content }, pen.ops.map { it.kind })
         wanted.zip(pen.ops).forEachIndexed { index, (want, op) ->
             val name = "$id, shape $index"
-            val color = (0xFF000000 or want[1].jsonPrimitive.content.removePrefix("#").toLong(16)).toInt()
-            assertEquals(name, Integer.toHexString(color), Integer.toHexString(op.color))
-            if (op.kind != "fill" && op.kind != "disc") assertEquals(name, want[2].number(), op.width, 0.01)
+            val hex = want[1].jsonPrimitive.content
+            if (hex.isNotEmpty()) {
+                val color = (0xFF000000 or hex.removePrefix("#").toLong(16)).toInt()
+                assertEquals(name, Integer.toHexString(color), Integer.toHexString(op.color))
+            }
+            if (op.kind in listOf("stroke", "ring", "round", "butt")) assertEquals(name, want[2].number(), op.width, 0.01)
             val numbers = want[3].jsonArray.map { it.number() }
             assertEquals(name, numbers.size, op.numbers.size)
             numbers.forEachIndexed { i, value ->
@@ -128,11 +147,69 @@ class FigureGoldenTest {
     }
 
     @Test
-    fun drawingOfEverySideViewExercise() {
+    fun drawingOfEveryExerciseInTwoPoses() {
         val expected = golden.getValue("drawings").jsonObject
-        assertEquals(figures.exercises.filterValues { it.view == null }.keys, expected.keys)
-        expected.forEach { (id, ops) ->
-            assertDrawing(id, 0.41 * figures.exercises.getValue(id).duration, ops, full = false)
+        assertEquals(figures.exercises.keys, expected.keys)
+        expected.forEach { (id, samples) ->
+            samples.jsonArray.map { it.jsonObject }.forEach {
+                assertDrawing(id, it.getValue("time").number(), it.getValue("ops"), full = false)
+            }
+        }
+    }
+
+    @Test
+    fun musclesOfEveryCloseUpWindow() {
+        val expected = golden.getValue("windows").jsonObject
+        assertEquals(figures.anatomy.views.keys, expected.keys)
+        expected.forEach { (name, value) ->
+            val window = figures.anatomy.views.getValue(name)
+            val shapes = closeDrawing(figures.anatomy, name).muscles
+            val muscles = value.jsonObject.getValue("muscles").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(name, muscles, shapes.map { (if (it.mirrored) "-" else "") + it.muscle })
+            // The golden file holds the sum of each muscle's fibre coordinates before they are placed in the window.
+            val sources = figures.anatomy.muscles.getValue(window.side).associateBy { it.muscle }
+            value.jsonObject.getValue("fibres").jsonArray.forEachIndexed { i, sum ->
+                val shape = shapes[i]
+                val f = sources.getValue(shape.muscle).fibres
+                val wanted = shape.fibres.indices.map { k ->
+                    val t = (k + 1) / 6.0
+                    val from = V(f[0] + (f[2] - f[0]) * t, f[1] + (f[3] - f[1]) * t)
+                    val to = V(f[4] + (f[6] - f[4]) * t, f[5] + (f[7] - f[5]) * t)
+                    val x = { v: V -> if (shape.mirrored) 240 - v.x else v.x }
+                    assertEquals(toWindow(window, x(from), from.y), shape.fibres[k].first)
+                    assertEquals(toWindow(window, x(to), to.y), shape.fibres[k].second)
+                    from.x + from.y + to.x + to.y
+                }.sum()
+                assertEquals("$name ${shape.muscle}", sum.number(), wanted, 0.1)
+            }
+        }
+    }
+
+    @Test
+    fun calloutsOfEveryExercise() {
+        val expected = golden.getValue("callouts").jsonObject
+        assertEquals(figures.exercises.keys, expected.keys)
+        expected.forEach { (id, views) ->
+            val detail = figures.exercises.getValue(id).detail
+            assertEquals(id, detail.views, views.jsonArray.map { it.jsonObject.getValue("view").jsonPrimitive.content })
+            views.jsonArray.map { it.jsonObject }.forEach { view ->
+                val window = figures.anatomy.views.getValue(view.getValue("view").jsonPrimitive.content)
+                fun check(picked: String?, wanted: JsonElement) {
+                    // The numbers of the labels in the order anatomy.js writes them.
+                    val numbers = callouts(window, detail.weights, picked, "uk").flatMap {
+                        val first = it.top + if (it.words.size > 1) -1 else 4
+                        listOf(it.lineX, it.top, it.point.x, it.point.y, it.point.x, it.point.y, 2.5, it.textX, first) +
+                            it.words.indices.flatMap { i -> listOf(it.textX, if (i == 0) 0.0 else 12.0) }
+                    }
+                    val values = wanted.jsonArray.map { it.number() }
+                    assertEquals("$id $picked", values.size, numbers.size)
+                    values.zip(numbers).forEach { (a, b) -> assertEquals("$id $picked", a, b, 0.1) }
+                }
+                check(null, view.getValue("numbers"))
+                view.getValue("picked").jsonArray.map { it.jsonObject }.forEach {
+                    check(it.getValue("muscle").jsonPrimitive.content, it.getValue("numbers"))
+                }
+            }
         }
     }
 

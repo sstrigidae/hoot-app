@@ -108,7 +108,13 @@ internal fun Tabs(
     val scope = rememberCoroutineScope()
     var barHeight by rememberSaveable { mutableIntStateOf(0) }
     val show: suspend (Int) -> Unit = { page ->
-        pager.animateScrollToPage(page, animationSpec = spring(stiffness = SCREEN_STIFFNESS))
+        // Animating to the page the pager still rests on does nothing, so a slide that has not moved
+        // away from it yet would go on. Scrolling there stops it.
+        if (page == pager.currentPage && pager.currentPageOffsetFraction == 0f) {
+            pager.scrollToPage(page)
+        } else {
+            pager.animateScrollToPage(page, animationSpec = spring(stiffness = SCREEN_STIFFNESS))
+        }
     }
 
     // "Back" leads from the other tab to the first one; the back gesture drags the page with it.

@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,18 +18,24 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +51,9 @@ import app.hibou.tracker.domain.sport.zonesByLevel
 import app.hibou.tracker.ui.sport.BodyFigures
 import app.hibou.tracker.ui.sport.figure.ExerciseFigure
 import app.hibou.tracker.ui.sport.figure.Figures
+import app.hibou.tracker.ui.sport.figure.GripAndStance
+import app.hibou.tracker.ui.sport.figure.MuscleCloseUp
+import app.hibou.tracker.ui.sport.figure.animationsOn
 import app.hibou.tracker.ui.sport.figure.figurePalette
 import app.hibou.tracker.ui.sport.names
 import app.hibou.tracker.ui.theme.LocalExtraColors
@@ -70,14 +81,15 @@ internal fun levelColor(level: Involvement, low: Color, high: Color) = when (lev
 private val FIGURE_HEIGHT = 400.dp
 
 /** A panel that shows how an exercise is done and which muscles it works. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Unit) {
     val colors = LocalExtraColors.current
     val container = (LocalContext.current.applicationContext as App).container
     val figures by produceState<Figures?>(null) { value = withContext(Dispatchers.IO) { container.figures } }
-    // Custom exercises have no figure, and only the side view is drawn so far.
-    val figure = figures?.exercises?.get(exercise.id)?.takeIf { it.view == null }
+    val figure = figures?.exercises?.get(exercise.id) // custom exercises have none
+    val animations = animationsOn()
+    var playing by rememberSaveable(exercise.id) { mutableStateOf(animations) }
     val palette = figurePalette(MaterialTheme.colorScheme.surfaceContainer)
     val color = { level: Involvement ->
         // The list under the figure uses the figure's own colours.
@@ -94,21 +106,39 @@ fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Un
                 .verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
         ) {
-            Text(
-                exercise.name(language),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            exercise.level?.let { level ->
-                Text(
-                    stringResource(
-                        if (exercise.type == ExerciseType.WEIGHT_REPS) R.string.technique else R.string.difficulty,
-                        stringResource(difficultyNames[level - 1]),
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 16.sp,
-                )
+            // With a large font the button goes under the name, so the name keeps the whole width.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.widthIn(min = 210.dp).weight(1f)) {
+                    Text(
+                        exercise.name(language),
+                        Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    exercise.level?.let { level ->
+                        Text(
+                            stringResource(
+                                if (exercise.type == ExerciseType.WEIGHT_REPS) R.string.technique else R.string.difficulty,
+                                stringResource(difficultyNames[level - 1]),
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 16.sp,
+                        )
+                    }
+                }
+                if (figure != null) {
+                    FilledTonalButton(onClick = { playing = !playing }) {
+                        Icon(painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play), null)
+                        Text(
+                            stringResource(if (playing) R.string.pause_animation else R.string.play_animation),
+                            Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
             }
             val place = Modifier.fillMaxWidth().height(FIGURE_HEIGHT).padding(vertical = 16.dp)
             val loaded = figures
@@ -121,6 +151,8 @@ fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Un
                     exercise.zones,
                     palette,
                     stringResource(R.string.figure_description, exercise.name(language)),
+                    language,
+                    playing,
                     place,
                 )
                 else -> BodyFigures(place) { zone -> exercise.zones[zone]?.let(color) ?: colors.zoneIdle }
@@ -140,6 +172,12 @@ fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Un
                     )
                     Text(names(zones), Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
+            }
+            if (loaded != null && figure != null) {
+                listOfNotNull(figure.hands, figure.feet).forEach {
+                    GripAndStance(loaded.grips.getValue(it), language, Modifier.padding(top = 16.dp))
+                }
+                MuscleCloseUp(loaded.anatomy, figure.detail, language, Modifier.padding(top = 16.dp))
             }
         }
     }

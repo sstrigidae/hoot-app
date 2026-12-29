@@ -94,6 +94,11 @@ class MainActivityLockTest {
         throw AssertionError("No \"$text\" in ${texts()}")
     }
 
+    private fun isSelected(label: String) = nodes().any { node ->
+        node.config.getOrNull(SemanticsProperties.Selected) == true &&
+            nodes(node).any { child -> child.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true }
+    }
+
     private fun click(label: String) {
         waitFor(label)
         val button = nodes().last {
@@ -216,6 +221,30 @@ class MainActivityLockTest {
         activity.unlock()
         waitFor("Saved")
         assertTrue(written.toString("UTF-8").contains("Pull-up"))
+    }
+
+    @Test
+    fun backBeforeTheSlideHasMovedReturnsToSport() {
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(false)
+        val activity = start().get()
+        // The home screen is loaded, so the label of the button changes with the tab.
+        click("Addiction")
+        waitFor("Add addiction")
+        click("Sport")
+        waitFor("Add set")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+
+        click("Addiction")
+        // Stops at the first frame that marks the other tab, before the pages have moved.
+        var waited = 0
+        while (!isSelected("Addiction") && waited++ < 1000) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1))
+        }
+        activity.onBackPressedDispatcher.onBackPressed()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+
+        assertTrue(isSelected("Sport"))
+        assertFalse(activity.isFinishing)
     }
 
     @Test

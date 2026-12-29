@@ -1,5 +1,6 @@
 package app.hibou.tracker.ui.sport.figure
 
+import androidx.compose.ui.graphics.Path
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -13,7 +14,37 @@ import kotlin.math.sqrt
  * A closed shape. [points] holds x and y in turn. Without [verbs] it is a polygon,
  * otherwise each verb (M, L, C, Z) takes its own points.
  */
-class Outline(val points: DoubleArray, val verbs: CharArray? = null)
+class Outline(val points: DoubleArray, val verbs: CharArray? = null) {
+    /** Replaces what [path] holds with this shape, [k] times as large. */
+    fun addTo(path: Path, k: Float = 1f) {
+        path.rewind()
+        var i = 0
+        fun x(at: Int = 0) = points[i + at].toFloat() * k
+        fun y(at: Int = 0) = points[i + at + 1].toFloat() * k
+        if (verbs == null) {
+            path.moveTo(x(), y())
+            for (next in 2 until points.size step 2) {
+                i = next
+                path.lineTo(x(), y())
+            }
+            path.close()
+            return
+        }
+        for (verb in verbs) {
+            when (verb) {
+                'M' -> path.moveTo(x(), y())
+                'L' -> path.lineTo(x(), y())
+                'C' -> path.cubicTo(x(), y(), x(2), y(2), x(4), y(4))
+                else -> path.close()
+            }
+            i += when (verb) {
+                'C' -> 6
+                'Z' -> 0
+                else -> 2
+            }
+        }
+    }
+}
 
 /** Catmull-Rom through the keys, read at [x]; [col] picks the value. */
 internal fun curve(keys: List<List<Double>>, col: Int, x: Double): Double {
@@ -129,7 +160,7 @@ internal fun zonePath(chain: Chain, skin: List<List<Double>>, keys: List<List<Do
 private val COMMAND = Regex("([MLCZ])([^MLCZ]*)")
 private val NUMBER = Regex("-?[\\d.]+")
 
-/** An SVG path of M, L, C and Z, each with one segment. */
+/** An SVG path of absolute M, L, C and Z. */
 internal fun svgPath(d: String): Outline {
     val verbs = StringBuilder()
     val points = mutableListOf<Double>()

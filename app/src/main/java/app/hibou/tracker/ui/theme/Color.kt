@@ -22,6 +22,10 @@ data class ExtraColors(
     val gear2: Color,
     val steel: Color,
     val floor: Color,
+    /** Muscles of the close-ups: working hard, moderately and lightly. */
+    val tierStrong: Color,
+    val tierMedium: Color,
+    val tierLight: Color,
 )
 
 internal val LightColors = colors(
@@ -62,6 +66,9 @@ internal val LightExtraColors = ExtraColors(
     gear2 = Color(0xFF93877F),
     steel = Color(0xFF6F6561),
     floor = Color(0xFFE4DCD9),
+    tierStrong = Color(0xFFC1001E),
+    tierMedium = Color(0xFFEE6C12),
+    tierLight = Color(0xFFD9A62B),
 )
 
 internal val DarkExtraColors = ExtraColors(
@@ -76,6 +83,9 @@ internal val DarkExtraColors = ExtraColors(
     gear2 = Color(0xFF6B6260),
     steel = Color(0xFFA79D9B),
     floor = Color(0xFF3A3433),
+    tierStrong = Color(0xFFE0112B),
+    tierMedium = Color(0xFFF58A2E),
+    tierLight = Color(0xFFE8C66A),
 )
 
 // Also sets roles the design does not name, to keep default purple out of common components.

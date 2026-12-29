@@ -42,6 +42,13 @@ interface Pen {
     fun line(a: V, b: V, width: Double, color: Int, round: Boolean = true)
     fun disc(center: V, radius: Double, color: Int)
     fun ring(center: V, radius: Double, width: Double, color: Int)
+    fun oval(center: V, radiusX: Double, radiusY: Double, color: Int)
+
+    /** Draws what [paint] draws turned by [degrees] around [pivot]. */
+    fun turned(degrees: Double, pivot: V, paint: () -> Unit)
+
+    /** Draws only the part of what [paint] draws that lies inside the rectangle. */
+    fun clipped(left: Double, top: Double, width: Double, height: Double, paint: () -> Unit)
 }
 
 /** Mixes in sRGB, as the prototype does. */
@@ -54,7 +61,8 @@ internal fun blend(a: Int, b: Int, t: Double): Int {
 private const val SHADE_MIN = 0.25
 
 /** The parsed rigid parts of the body. */
-private class Parts(rigid: Rigid) {
+internal class Parts(figures: Figures) {
+    private val rigid = figures.rigid
     val head = svgPath(rigid.head)
     val foot = svgPath(rigid.foot)
     val footPoint = svgPath(rigid.footPoint)
@@ -63,11 +71,16 @@ private class Parts(rigid: Rigid) {
     val palm = svgPath(rigid.palm)
     val glute = svgPath(rigid.glute)
     val gluteZone = svgPath(rigid.gluteZone)
+    val backSil = svgPath(figures.back.sil)
+    val backHead = svgPath(figures.back.head)
+    val flank = svgPath(figures.back.flank)
+    val back = figures.back.zones.map { it.zone to svgPath(it.path) }
+    val front = figures.front.map { it.zone to svgPath(it.path) }
 }
 
-/** Draws the side view of an exercise. The other views are not ported yet. */
+/** Draws an exercise in one pose, from the side, from behind, from the front or from above. */
 class FigureDrawer(private val figures: Figures) {
-    private val parts = Parts(figures.rigid)
+    private val parts = Parts(figures)
 
     fun draw(
         pen: Pen,
@@ -77,200 +90,176 @@ class FigureDrawer(private val figures: Figures) {
         colors: FigurePalette,
         activation: Map<MuscleZone, Double>,
     ) {
-        val bone = figures.bone
-        val skin = figures.skin
-        val j = solve(bone, ex, q)
-        val yaw = ex.yaw * RAD
-        fun pr(p: V) = V(p.x * cos(yaw) + p.z * sin(yaw), -p.y)
-        var dim = 1.0 // below 1 while the side that works less is drawn
-
-        fun tone(zone: MuscleZone, far: Boolean): Int {
-            val level = zones[zone]
-            val color = if (level == null) {
-                colors.zone0
-            } else {
-                blend(colors.zone0, colors.level(level), lerp(SHADE_MIN, 1.0, activation.getValue(zone)) * dim)
-            }
-            return if (far) blend(color, colors.card, 0.45) else color
-        }
-        fun sil(far: Boolean) = if (far) blend(colors.sil, colors.card, 0.45) else colors.sil
-        fun gap(shape: Outline) = pen.stroke(shape, colors.card, 3.0)
-        fun muscle(shape: Outline, zone: MuscleZone, far: Boolean = false) {
-            pen.fill(shape, tone(zone, far))
-            pen.stroke(shape, sil(far), 1.6)
-        }
-        fun degrees(a: V, b: V) = atan2(b.y - a.y, b.x - a.x) / RAD
-
-        fun arm(z: Int, far: Boolean, cut: Boolean = false) {
-            dim = if (ex.weakSide == z) 0.25 else 1.0
-            val s = j.side(z)
-            val a = pr(s.sh)
-            val b = pr(s.elbow)
-            val c = pr(s.wrist)
-            val h = pr(s.hand)
-            val d = degrees(b, c) - s.turn
-            val hand = if (s.flat) warp(parts.palm, place(c, 0.0)) else warp(parts.fist, place(h, d))
-            val muscles = (if (ex.face == "front") figures.zones.armFront else figures.zones.armSide)
-                .map { ZoneShape(it.zone, ex.shapes[it.zone] ?: it.keys) }
-            if (ex.longHand != null) pen.line(c, h, 13.0, sil(far)) // the visible hand of wrist curls
-            if (ex.foldArms == null) {
-                val at = chain(a, b, c, bone.upper, bone.fore, true)
-                val path = tubePath(at, skin.arm)
-                if (cut) {
-                    gap(path)
-                    gap(hand)
-                }
-                pen.fill(path, sil(far))
-                pen.fill(hand, sil(far))
-                muscles.forEach { muscle(zonePath(at, skin.arm, it.keys), it.zone, far) }
-                return
-            }
-            // A sharply bent arm: the forearm is its own part over the upper arm.
-            fun part(p: V, end: V, length: Double, i: Int) {
-                val at = chain(p, p + (end - p) * 0.5, end, length / 2, length / 2, true)
-                fun remap(keys: List<List<Double>>) = keys.map { (x, u, v) -> listOf((x - i) * 2, u, v) }
-                val outline = if (i == 1) {
-                    listOf(listOf(-0.22, 0.0, 0.0), listOf(-0.2, 4.0, 4.0), listOf(-0.12, 7.0, 7.0)) +
-                        remap(skin.arm.filter { it[0] > 1 })
-                } else {
-                    remap(skin.arm.filter { it[0] < 1 }) + listOf(
-                        listOf(2.0, 8.5, 8.5), listOf(2.16, 6.5, 6.5), listOf(2.24, 3.5, 3.5), listOf(2.26, 0.0, 0.0),
-                    )
-                }
-                val path = tubePath(at, outline)
-                if (cut) {
-                    gap(path)
-                    if (i == 1) {
-                        gap(hand)
-                        pen.disc(p, 8.5, sil(far))
-                    }
-                }
-                pen.fill(path, sil(far))
-                if (i == 1) pen.fill(hand, sil(far))
-                muscles.filter { (it.keys[0][0] >= 1) == (i == 1) }
-                    .forEach { muscle(zonePath(at, outline, remap(it.keys)), it.zone, far) }
-            }
-            if (ex.foldArms == "upperOnTop") { // so the biceps does not hide behind the forearm
-                part(b, c, bone.fore, 1)
-                part(a, b, bone.upper, 0)
-            } else {
-                part(a, b, bone.upper, 0)
-                part(b, c, bone.fore, 1)
-            }
-        }
-
-        fun leg(z: Int, far: Boolean, cut: Boolean = false) {
-            val s = j.side(z)
-            val h = pr(s.hp)
-            val k = pr(s.knee)
-            val a = pr(s.ankle)
-            val foot = warp(morph(parts.foot, parts.footPoint, s.point), place(a, s.foot))
-            val pivot = place(a, s.foot)(27.0, 11.5)
-            val turned = place(pivot, s.foot + (s.toe ?: ex.toe ?: 0.0))
-            val toes = warp(parts.toes) { x, y -> turned(x - 27, y - 11.5) }
-            if (s.point < 0.3) {
-                pen.fill(toes, sil(far))
-                pen.disc(pivot, 6.5, sil(far))
-            }
-            pen.fill(foot, sil(far))
-            val thigh = degrees(h, k) - 90
-            val glute = place(h, j.a + (((thigh - j.a + 540) % 360) - 180).coerceIn(-150.0, 30.0) * 0.5)
-            if (!far) pen.fill(warp(parts.glute, glute), sil(far))
-            val at = chain(h, k, a, bone.thigh, bone.shin, true)
-            val path = tubePath(at, skin.leg)
-            if (cut) gap(path)
-            pen.fill(path, sil(far))
-            if (!(far && ex.restFar)) {
-                figures.zones.leg.forEach { muscle(zonePath(at, skin.leg, it.keys), it.zone, far) }
-            }
-            if (!far) {
-                pen.fill(warp(parts.glute, glute), sil(far))
-                muscle(warp(parts.gluteZone, glute), MuscleZone.GLUTES, far)
-            }
-        }
-
-        fun plate(z: Int) {
-            val o = pr(j.bar!! + V(0.0, 0.0, z * 96.0))
-            val r = ex.plate ?: 50.0
-            pen.disc(o, r, colors.gear)
-            pen.disc(o, r * 0.82, colors.card)
-            pen.disc(o, r * 0.79, colors.gear)
-            pen.disc(o, r * 0.28, colors.gear2)
-        }
-
-        fun dumbbell(z: Int) {
-            val s = j.side(z)
-            val h = pr(s.hand)
-            val color = if (z < 0) colors.gear else colors.gear2
-            if (ex.gear == "dumbbell") {
-                pen.disc(h, 21.0, colors.card)
-                pen.disc(h, 19.0, color)
-                pen.disc(h, 6.0, colors.steel)
-                return
-            }
-            val hanging = ex.gear == "hanging"
-            val d = (h - pr(s.elbow)).unit()
-            val n = if (hanging) V(0.0, 1.0) else V(-d.y, d.x)
-            fun at(k: Double) = h + n * k
-            // A neutral dumbbell: its axis lies across the forearm.
-            val from = if (hanging) -8.0 else -27.0
-            val to = if (hanging) 40.0 else 27.0
-            val size = if (hanging) 8.0 else 13.0
-            val width = if (hanging) 30.0 else 28.0
-            pen.line(at(from), at(to), 6.0, colors.steel)
-            for (k in listOf(from, to - size)) pen.line(at(k), at(k + size), width, color, round = false)
-        }
-
-        // "hanging" is one dumbbell held by both hands.
-        fun weight(z: Int) {
-            if (ex.single && z < 0) return
-            if (ex.gear == "dumbbell" || ex.gear == "hammer" || (ex.gear == "hanging" && z > 0)) dumbbell(z)
-        }
-
+        val scene = Scene(figures, parts, pen, ex, zones, q, colors, activation)
         if (ex.floor) {
             pen.line(V(ex.box[0] - 60, 1.5), V(ex.box[0] + ex.box[2] + 60, 1.5), 3.0, colors.floor, round = false)
         }
-        fun prop(prop: Prop, round: Boolean) {
-            val (x1, y1, x2, y2) = prop.at
-            pen.line(V(x1, -y1), V(x2, -y2), prop.width, colors.named(prop.color), round)
-        }
-        ex.props.forEach { prop(it, round = it.width <= 24) } // thick ones (a box) have straight edges
+        scene.gear()
+        if (ex.view == null) scene.side() else scene.back()
+    }
+}
 
-        fun ring(o: V) = pen.ring(o, 12.0, 5.0, colors.steel)
+/** One frame being drawn: the joints and the parts every view shares. */
+internal class Scene(
+    val figures: Figures,
+    val parts: Parts,
+    val pen: Pen,
+    val ex: FigureExercise,
+    val zones: Map<MuscleZone, Involvement>,
+    val q: Pose,
+    val colors: FigurePalette,
+    val activation: Map<MuscleZone, Double>,
+) {
+    val bone = figures.bone
+    val skin = figures.skin
+    val j = solve(bone, ex, q)
+    val top = ex.view == "top"
+    val front = ex.view == "front"
+    val back = front || top || ex.view == "back"
+    private val yaw = ex.yaw * RAD
+
+    /** Below 1 while the side that works less is drawn. */
+    var dim = 1.0
+
+    fun pr(p: V) = when {
+        top -> V(p.z, -p.x)
+        back -> V(p.z, -p.y)
+        else -> V(p.x * cos(yaw) + p.z * sin(yaw), -p.y)
+    }
+
+    fun tone(zone: MuscleZone, far: Boolean): Int {
+        val level = zones[zone]
+        val color = if (level == null) {
+            colors.zone0
+        } else {
+            blend(colors.zone0, colors.level(level), lerp(SHADE_MIN, 1.0, activation.getValue(zone)) * dim)
+        }
+        return if (far) blend(color, colors.card, 0.45) else color
+    }
+    fun sil(far: Boolean) = if (far) blend(colors.sil, colors.card, 0.45) else colors.sil
+    fun gap(shape: Outline) = pen.stroke(shape, colors.card, 3.0)
+    fun muscle(shape: Outline, zone: MuscleZone, far: Boolean = false) {
+        pen.fill(shape, tone(zone, far))
+        pen.stroke(shape, sil(far), 1.6)
+    }
+    fun degrees(a: V, b: V) = atan2(b.y - a.y, b.x - a.x) / RAD
+
+    fun arm(z: Int, far: Boolean, cut: Boolean = false) {
+        dim = if (ex.weakSide == z) 0.25 else 1.0
+        val s = j.side(z)
+        val a = pr(s.sh)
+        val b = pr(s.elbow)
+        val c = pr(s.wrist)
+        val h = pr(s.hand)
+        val d = degrees(b, c) - s.turn
+        val hand = if (s.flat) {
+            warp(parts.palm, place(c, if (ex.view == "top") -90.0 else 0.0))
+        } else {
+            warp(parts.fist, place(h, d))
+        }
+        val outlines = when {
+            front || ex.face == "front" -> figures.zones.armFront
+            back -> figures.zones.armBack
+            else -> figures.zones.armSide
+        }
+        val muscles = outlines.map { ZoneShape(it.zone, ex.shapes[it.zone] ?: it.keys) }
+        val flip = if (back) z > 0 else true
+        if (ex.longHand != null) pen.line(c, h, 13.0, sil(far)) // the visible hand of wrist curls
+        if (ex.foldArms == null) {
+            val at = chain(a, b, c, bone.upper, bone.fore, flip)
+            val path = tubePath(at, skin.arm)
+            if (cut) {
+                gap(path)
+                gap(hand)
+            }
+            pen.fill(path, sil(far))
+            pen.fill(hand, sil(far))
+            muscles.forEach { muscle(zonePath(at, skin.arm, it.keys), it.zone, far) }
+            return
+        }
+        // A sharply bent arm: the forearm is its own part over the upper arm.
+        fun part(p: V, end: V, length: Double, i: Int) {
+            val at = chain(p, p + (end - p) * 0.5, end, length / 2, length / 2, true)
+            fun remap(keys: List<List<Double>>) = keys.map { (x, u, v) -> listOf((x - i) * 2, u, v) }
+            val outline = if (i == 1) {
+                listOf(listOf(-0.22, 0.0, 0.0), listOf(-0.2, 4.0, 4.0), listOf(-0.12, 7.0, 7.0)) +
+                    remap(skin.arm.filter { it[0] > 1 })
+            } else {
+                remap(skin.arm.filter { it[0] < 1 }) + listOf(
+                    listOf(2.0, 8.5, 8.5), listOf(2.16, 6.5, 6.5), listOf(2.24, 3.5, 3.5), listOf(2.26, 0.0, 0.0),
+                )
+            }
+            val path = tubePath(at, outline)
+            if (cut) {
+                gap(path)
+                if (i == 1) {
+                    gap(hand)
+                    pen.disc(p, 8.5, sil(far))
+                }
+            }
+            pen.fill(path, sil(far))
+            if (i == 1) pen.fill(hand, sil(far))
+            muscles.filter { (it.keys[0][0] >= 1) == (i == 1) }
+                .forEach { muscle(zonePath(at, outline, remap(it.keys)), it.zone, far) }
+        }
+        if (ex.foldArms == "upperOnTop") { // so the biceps does not hide behind the forearm
+            part(b, c, bone.fore, 1)
+            part(a, b, bone.upper, 0)
+        } else {
+            part(a, b, bone.upper, 0)
+            part(b, c, bone.fore, 1)
+        }
+    }
+
+    fun ring(o: V) = pen.ring(o, 12.0, 5.0, colors.steel)
+
+    fun cables() {
         for (cable in ex.cables) {
             val a = pr(V(cable.x, cable.y, cable.z))
             val h = pr(j.side(cable.hand ?: if (cable.z > 0) 1 else -1).hand)
             pen.line(a, h, 3.5, colors.steel)
             pen.disc(a, 9.0, colors.gear2)
-            if (ex.rings && cable.z < 0) ring(h)
+            if (ex.rings && !back && cable.z < 0) ring(h)
         }
+    }
+
+    fun prop(prop: Prop, round: Boolean) {
+        val (x1, y1, x2, y2) = prop.at
+        pen.line(V(x1, -y1), V(x2, -y2), prop.width, colors.named(prop.color), round)
+    }
+
+    // A point on the near side; front and rear are a roller before or behind the shin.
+    private fun joint(name: String): V {
+        val s = j.near
+        if (name == "front" || name == "rear") {
+            val k = pr(s.knee)
+            val a = pr(s.ankle)
+            val u = (a - k).unit()
+            val m = if (name == "front") 1 else -1
+            return V(a.x - u.x * 14 + u.y * 23 * m, a.y - u.y * 14 - u.x * 23 * m)
+        }
+        return pr(
+            when (name) {
+                "neck" -> j.n
+                "hip" -> j.p
+                "knee" -> s.knee
+                "ankle" -> s.ankle
+                else -> error(name)
+            },
+        )
+    }
+
+    private fun shifted(name: String, dx: Double, dy: Double) = joint(name).let { V(it.x + dx, it.y - dy) }
+
+    /** What stands behind the body. */
+    fun gear() {
+        ex.props.forEach { prop(it, round = it.width <= 24) } // thick ones (a box) have straight edges
+        if (!ex.tubeLegs) cables()
         ex.cable?.let { (x, y) ->
             val h = pr(if (ex.cableTo == "ankle") j.near.ankle else j.near.hand)
             pen.line(V(x, -y), h, 3.5, colors.steel)
             pen.disc(V(x, -y), 9.0, colors.gear2)
         }
-
-        // A point on the near side; front and rear are a roller before or behind the shin.
-        fun joint(name: String): V {
-            val s = j.near
-            if (name == "front" || name == "rear") {
-                val k = pr(s.knee)
-                val a = pr(s.ankle)
-                val u = (a - k).unit()
-                val m = if (name == "front") 1 else -1
-                return V(a.x - u.x * 14 + u.y * 23 * m, a.y - u.y * 14 - u.x * 23 * m)
-            }
-            return pr(
-                when (name) {
-                    "neck" -> j.n
-                    "hip" -> j.p
-                    "knee" -> s.knee
-                    "ankle" -> s.ankle
-                    else -> error(name)
-                },
-            )
-        }
-        fun shifted(name: String, dx: Double, dy: Double) = joint(name).let { V(it.x + dx, it.y - dy) }
 
         ex.backPad?.let { (offset, from, to) ->
             val u = V(sin(j.a * RAD), -cos(j.a * RAD))
@@ -297,7 +286,77 @@ class FigureDrawer(private val figures: Figures) {
             fun at(k: Double) = V(b.x + u.x * 14 - u.y * k, b.y + u.y * 14 + u.x * k)
             pen.line(at(-52.0), at(36.0), 14.0, colors.gear2)
         }
+    }
 
+    fun leg(z: Int, far: Boolean, cut: Boolean = false) {
+        val s = j.side(z)
+        val h = pr(s.hp)
+        val k = pr(s.knee)
+        val a = pr(s.ankle)
+        val foot = warp(morph(parts.foot, parts.footPoint, s.point), place(a, s.foot))
+        val pivot = place(a, s.foot)(27.0, 11.5)
+        val turned = place(pivot, s.foot + (s.toe ?: ex.toe ?: 0.0))
+        val toes = warp(parts.toes) { x, y -> turned(x - 27, y - 11.5) }
+        if (s.point < 0.3) {
+            pen.fill(toes, sil(far))
+            pen.disc(pivot, 6.5, sil(far))
+        }
+        pen.fill(foot, sil(far))
+        val thigh = degrees(h, k) - 90
+        val glute = place(h, j.a + (((thigh - j.a + 540) % 360) - 180).coerceIn(-150.0, 30.0) * 0.5)
+        if (!far) pen.fill(warp(parts.glute, glute), sil(far))
+        val at = chain(h, k, a, bone.thigh, bone.shin, true)
+        val path = tubePath(at, skin.leg)
+        if (cut) gap(path)
+        pen.fill(path, sil(far))
+        if (!(far && ex.restFar)) {
+            figures.zones.leg.forEach { muscle(zonePath(at, skin.leg, it.keys), it.zone, far) }
+        }
+        if (!far) {
+            pen.fill(warp(parts.glute, glute), sil(far))
+            muscle(warp(parts.gluteZone, glute), MuscleZone.GLUTES, far)
+        }
+    }
+
+    fun plate(z: Int) {
+        val o = pr(j.bar!! + V(0.0, 0.0, z * 96.0))
+        val r = ex.plate ?: 50.0
+        pen.disc(o, r, colors.gear)
+        pen.disc(o, r * 0.82, colors.card)
+        pen.disc(o, r * 0.79, colors.gear)
+        pen.disc(o, r * 0.28, colors.gear2)
+    }
+
+    fun dumbbell(z: Int) {
+        val s = j.side(z)
+        val h = pr(s.hand)
+        val color = if (z < 0) colors.gear else colors.gear2
+        if (ex.gear == "dumbbell") {
+            pen.disc(h, 21.0, colors.card)
+            pen.disc(h, 19.0, color)
+            pen.disc(h, 6.0, colors.steel)
+            return
+        }
+        val hanging = ex.gear == "hanging"
+        val d = (h - pr(s.elbow)).unit()
+        val n = if (hanging) V(0.0, 1.0) else V(-d.y, d.x)
+        fun at(k: Double) = h + n * k
+        // A neutral dumbbell: its axis lies across the forearm.
+        val from = if (hanging) -8.0 else -27.0
+        val to = if (hanging) 40.0 else 27.0
+        val size = if (hanging) 8.0 else 13.0
+        val width = if (hanging) 30.0 else 28.0
+        pen.line(at(from), at(to), 6.0, colors.steel)
+        for (k in listOf(from, to - size)) pen.line(at(k), at(k + size), width, color, round = false)
+    }
+
+    // "hanging" is one dumbbell held by both hands.
+    fun weight(z: Int) {
+        if (ex.single && z < 0) return
+        if (ex.gear == "dumbbell" || ex.gear == "hammer" || (ex.gear == "hanging" && z > 0)) dumbbell(z)
+    }
+
+    fun side() {
         if (ex.gear == "barbell") {
             plate(-1)
             pen.line(pr(j.bar!! + V(0.0, 0.0, -96.0)), pr(j.bar + V(0.0, 0.0, 96.0)), 7.0, colors.steel)

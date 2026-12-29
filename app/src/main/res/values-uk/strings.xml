@@ -67,6 +67,13 @@
     <string name="difficulty_hard">важкий</string>
     <string name="difficulty_extreme">екстремальний</string>
     <string name="figure_description">%1$s, анімація</string>
+    <string name="pause_animation">Пауза</string>
+    <string name="play_animation">Грати</string>
+    <string name="tier_strong">сильно</string>
+    <string name="tier_medium">помірно</string>
+    <string name="tier_light">легше</string>
+    <string name="close_up_description">%1$s: м’язи крупним планом</string>
+    <string name="close_up_approximate">Приблизно, не виміряно. Жоден м’яз не працює ізольовано.</string>
     <string name="new_exercise">Нова вправа</string>
     <string name="exercise_name">Назва</string>
     <string name="type_seconds">Секунди</string>
