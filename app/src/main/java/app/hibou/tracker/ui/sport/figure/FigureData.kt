@@ -67,8 +67,7 @@ data class Rigid(
 
 @Serializable
 data class LocalText(val uk: String, val en: String) {
-    /** English falls back to Ukrainian until it is translated. */
-    fun get(language: String) = if (language == "uk" || en.isEmpty()) uk else en
+    fun get(language: String) = if (language == "uk") uk else en
 }
 
 /** A muscle of the body seen from behind or in front, as an SVG path of the right half. */

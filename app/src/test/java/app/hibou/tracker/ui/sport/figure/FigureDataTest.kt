@@ -34,10 +34,30 @@ class FigureDataTest {
     }
 
     @Test
-    fun englishFallsBackToUkrainianUntilTranslated() {
-        assertEquals("Пік", LocalText("Пік", "").get("en"))
+    fun textFollowsTheLanguage() {
         assertEquals("Peak", LocalText("Пік", "Peak").get("en"))
+        assertEquals("Peak", LocalText("Пік", "Peak").get("de"))
         assertEquals("Пік", LocalText("Пік", "Peak").get("uk"))
+    }
+
+    @Test
+    fun everyTextHasAnEnglishVersion() {
+        val anatomy = figures.anatomy
+        val texts = anatomy.names.values +
+            anatomy.views.values.flatMap { window -> window.marks.values.map { it.label } + window.tab } +
+            figures.grips.values.flatMap { listOf(it.title, it.text, it.hint) } +
+            figures.exercises.values.flatMap { it.phases + it.detail.text }
+        val cyrillic = Regex("\\p{IsCyrillic}")
+        assertEquals(emptyList<LocalText>(), texts.filter { it.en.isBlank() || cyrillic.containsMatchIn(it.en) })
+    }
+
+    @Test
+    fun englishKeepsTheAnatomyOnlyCaveat() {
+        val caveated = figures.exercises.filterValues { "вимірювань не знайдено" in it.detail.text.uk }
+        assertEquals(
+            emptySet<String>(),
+            caveated.filterValues { "no measurements were found" !in it.detail.text.en }.keys,
+        )
     }
 
     @Test
