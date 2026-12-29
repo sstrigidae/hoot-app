@@ -30,4 +30,17 @@ class SettingsStoreTest {
         // The backup rules include only this folder of the files.
         assertTrue(File(context.filesDir, "datastore/settings.preferences_pb").exists())
     }
+
+    @Test
+    fun aDamagedFileGivesTheDefaults(): Unit = runBlocking {
+        val file = File(context.filesDir, "datastore/settings.preferences_pb")
+        file.parentFile!!.mkdirs()
+        file.writeText("not a preferences file")
+
+        val settings = AppContainer(context).settings
+        assertEquals(2, settings.weeklyGoal.first())
+
+        settings.changeWeeklyGoal(1)
+        assertEquals(3, settings.weeklyGoal.first())
+    }
 }

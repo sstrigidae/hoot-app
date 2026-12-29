@@ -1,7 +1,9 @@
 package app.hibou.tracker
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.data.catalog.readCatalog
@@ -13,7 +15,12 @@ class AppContainer(context: Context) {
 
     // Under files/datastore/, which the backup rules include.
     val settings by lazy {
-        SettingsStore(PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") })
+        SettingsStore(
+            // A damaged file gives the default settings instead of a crash at every start.
+            PreferenceDataStoreFactory.create(ReplaceFileCorruptionHandler { emptyPreferences() }) {
+                context.preferencesDataStoreFile("settings")
+            },
+        )
     }
 
     val sportRepository by lazy {

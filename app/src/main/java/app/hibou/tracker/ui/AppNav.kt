@@ -60,6 +60,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.hibou.tracker.R
 import app.hibou.tracker.ui.settings.CustomExercisesScreen
+import app.hibou.tracker.ui.settings.DataScreen
 import app.hibou.tracker.ui.settings.DeleteExerciseScreen
 import app.hibou.tracker.ui.settings.SettingsScreen
 import app.hibou.tracker.ui.sport.addset.AddSetScreen
@@ -93,6 +94,7 @@ private const val ADD_SET = "set/{$EXERCISE_ID}"
 private const val NEW_EXERCISE = "exercise/new?$EXERCISE_NAME={$EXERCISE_NAME}"
 private const val EDIT_EXERCISE = "exercise/edit/{$EXERCISE_ID}"
 private const val CUSTOM_EXERCISES = "settings/exercises"
+private const val DATA = "settings/data"
 private const val PROGRESS = "progress/{$EXERCISE_ID}"
 private const val DELETE_EXERCISE = "settings/exercises/delete/{$EXERCISE_ID}"
 
@@ -201,7 +203,11 @@ fun AppNav() {
                         onCustomExercises = {
                             navController.navigate(CUSTOM_EXERCISES) { launchSingleTop = true }
                         },
+                        onData = { navController.navigate(DATA) { launchSingleTop = true } },
                     )
+                }
+                screen(DATA) {
+                    DataScreen(onBack = { navController.popBackStack(DATA, inclusive = true) })
                 }
                 screen(CUSTOM_EXERCISES) {
                     CustomExercisesScreen(

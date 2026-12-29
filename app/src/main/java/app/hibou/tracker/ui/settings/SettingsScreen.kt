@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -49,6 +50,7 @@ import app.hibou.tracker.data.settings.WEEKLY_GOAL_RANGE
 fun SettingsScreen(
     onBack: () -> Unit,
     onCustomExercises: () -> Unit,
+    onData: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val weeklyGoal by viewModel.weeklyGoal.collectAsStateWithLifecycle()
@@ -65,19 +67,38 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             weeklyGoal?.let { WeeklyGoalCard(it, viewModel::changeWeeklyGoal) }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-            ) {
-                Text(
-                    stringResource(R.string.custom_exercises),
-                    Modifier
-                        .clickable(role = Role.Button, onClick = onCustomExercises)
-                        .heightIn(min = 64.dp)
-                        .padding(horizontal = 20.dp, vertical = 20.dp),
-                )
-            }
+            RowCard(R.string.custom_exercises, onClick = onCustomExercises)
+            RowCard(R.string.data, onClick = onData)
+        }
+    }
+}
+
+/** A full width card that is one button. */
+@Composable
+internal fun RowCard(
+    @StringRes title: Int,
+    enabled: Boolean = true,
+    trailing: @Composable () -> Unit = {},
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(
+            Modifier
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(title),
+                Modifier.weight(1f),
+                color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+            )
+            trailing()
         }
     }
 }
