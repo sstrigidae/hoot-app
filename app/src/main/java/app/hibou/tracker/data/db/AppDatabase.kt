@@ -9,6 +9,8 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.lacksProcrastination
 
 @Database(
     entities = [
@@ -22,7 +24,7 @@ import androidx.sqlite.execSQL
         UrgeEntity::class,
         UrgeTriggerEntity::class,
     ],
-    version = 3,
+    version = 4,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @TypeConverters(Converters::class)
@@ -37,7 +39,7 @@ abstract class AppDatabase : RoomDatabase() {
         // TRUNCATE instead of WAL: auto backup copies a single database file.
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "app.db")
-                .addMigrations(MIGRATION_2_3)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                 .setJournalMode(JournalMode.TRUNCATE)
                 .build()
     }
@@ -72,5 +74,26 @@ internal val MIGRATION_2_3 = object : Migration(2, 3) {
         connection.execSQL("DROP TABLE `urge`")
         connection.execSQL("ALTER TABLE `_new_urge` RENAME TO `urge`")
         connection.execSQL("CREATE INDEX `index_urge_addiction_id` ON `urge` (`addiction_id`)")
+    }
+}
+
+/** The tables stay the same: every addiction gets the new starting trigger. Later it can be hidden as any other. */
+internal val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(connection: SQLiteConnection) {
+        val names = mutableMapOf<Long, MutableList<String>>()
+        connection.prepare(
+            "SELECT addiction.id, `trigger`.name FROM addiction LEFT JOIN `trigger` ON addiction_id = addiction.id",
+        ).use { row ->
+            while (row.step()) {
+                val ofAddiction = names.getOrPut(row.getLong(0)) { mutableListOf() }
+                if (!row.isNull(1)) ofAddiction += row.getText(1)
+            }
+        }
+        names.filterValues(::lacksProcrastination).keys.forEach { id ->
+            connection.execSQL(
+                "INSERT INTO `trigger` (addiction_id, builtin_key, name, hidden) " +
+                    "VALUES ($id, '${BuiltinTrigger.PROCRASTINATION}', NULL, 0)",
+            )
+        }
     }
 }

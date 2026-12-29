@@ -179,6 +179,7 @@ fun ExercisePickerScreen(
                 shape = shape,
                 onClick = { onSelect(exercise.id) },
                 onLongClick = { preview(exercise) },
+                difficulty = exercise.difficulty,
             ) {
                 ExerciseMuscleMark(exercise)
             }
@@ -207,6 +208,7 @@ fun ExercisePickerScreen(
                             shape = shape,
                             onClick = { onSelect(exercise.id) },
                             onLongClick = { preview(exercise) },
+                            difficulty = exercise.difficulty,
                             otherName = result.otherName?.let { underlined(it, result.ranges) },
                         ) {
                             ExerciseMuscleMark(exercise)
@@ -237,6 +239,7 @@ fun ExercisePickerScreen(
                                 shape = shape,
                                 onClick = { onSelect(exercise.id) },
                                 onLongClick = { preview(exercise) },
+                                difficulty = exercise.difficulty,
                             ) {
                                 TypeMark(exercise)
                             }

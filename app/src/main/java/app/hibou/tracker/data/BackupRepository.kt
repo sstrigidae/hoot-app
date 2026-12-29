@@ -24,9 +24,14 @@ import app.hibou.tracker.data.transfer.BackupSettings
 import app.hibou.tracker.data.transfer.BackupTrigger
 import app.hibou.tracker.data.transfer.BackupUrge
 import app.hibou.tracker.data.transfer.parseBackup
+import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.lacksProcrastination
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+
+/** The first version of the file whose addictions had the trigger. */
+private const val PROCRASTINATION_VERSION = 3
 
 /** The copy of everything: both sections and the settings. */
 class BackupRepository(
@@ -86,6 +91,14 @@ class BackupRepository(
         settings.replace(lockEnabled, weeklyGoalDays, lastAddictionId)
     }
 
+    /** What the update of the database adds too. They come last, so their new ids are free. */
+    private fun Backup.newTriggers() = if (formatVersion >= PROCRASTINATION_VERSION) {
+        emptyList()
+    } else {
+        addictions.filter { addiction -> lacksProcrastination(addiction.triggers.mapNotNull { it.name }) }
+            .map { TriggerEntity(0, it.id, BuiltinTrigger.PROCRASTINATION, null, hidden = false) }
+    }
+
     private fun Backup.toRows() = AllRows(
         exercises = customExercises.map { CustomExerciseEntity(it.id, it.name, it.type) },
         zones = customExercises.flatMap { exercise ->
@@ -95,7 +108,7 @@ class BackupRepository(
         addictions = addictions.map { AddictionEntity(it.id, it.name, it.startAt) },
         triggers = addictions.flatMap { addiction ->
             addiction.triggers.map { TriggerEntity(it.id, addiction.id, it.builtin, it.name, it.hidden) }
-        },
+        } + newTriggers(),
         relapses = addictions.flatMap { addiction ->
             addiction.relapses.map { RelapseEntity(it.id, addiction.id, it.at, it.note) }
         },

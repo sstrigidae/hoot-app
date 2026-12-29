@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.hibou.tracker.App
+import app.hibou.tracker.Shortcut
 import app.hibou.tracker.data.settings.SettingsStore
 import kotlinx.coroutines.launch
 
@@ -30,6 +31,10 @@ class LockViewModel(
     var prompting = false
         private set
 
+    /** What to open once the app is unlocked. It survives a rotation too. */
+    var shortcut by mutableStateOf<Shortcut?>(null)
+
+    private var stopped = false
     private var enabled = false
     private var lastOpen = 0L
 
@@ -48,6 +53,7 @@ class LockViewModel(
 
     /** Without a screen lock on the phone nothing could unlock the app, so it opens. */
     fun onStart(deviceSecure: Boolean) {
+        stopped = false
         if (!deviceSecure) {
             locked = false
         } else if (enabled && locksAfter(now() - lastOpen)) {
@@ -56,6 +62,7 @@ class LockViewModel(
     }
 
     fun onStop() {
+        stopped = true
         lastOpen = now()
     }
 
@@ -65,6 +72,8 @@ class LockViewModel(
 
     fun onPromptFailed(deviceSecure: Boolean) {
         prompting = false
+        // The app was left with the prompt open: a shortcut must not record an urge at a later unlock.
+        if (stopped) shortcut = null
         if (!deviceSecure) locked = false
     }
 

@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.sp
 import app.hibou.tracker.App
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.Exercise
-import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.zonesByLevel
 import app.hibou.tracker.ui.common.AppSheet
@@ -65,9 +64,6 @@ private val Involvement.label: Int
         Involvement.SECONDARY -> R.string.level_secondary
         Involvement.MINOR -> R.string.level_minor
     }
-
-private val difficultyNames =
-    listOf(R.string.difficulty_easy, R.string.difficulty_medium, R.string.difficulty_hard, R.string.difficulty_extreme)
 
 /** The colour of a level of involvement; it does not depend on the sets done. */
 internal fun levelColor(level: Involvement, low: Color, high: Color) = when (level) {
@@ -120,14 +116,21 @@ fun ExercisePreviewSheet(exercise: Exercise, language: String, onClose: () -> Un
                         fontWeight = FontWeight.SemiBold,
                     )
                     exercise.level?.let { level ->
-                        Text(
-                            stringResource(
-                                if (exercise.type == ExerciseType.WEIGHT_REPS) R.string.technique else R.string.difficulty,
-                                stringResource(difficultyNames[level - 1]),
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 16.sp,
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (exercise.difficulty == null) R.string.technique else R.string.difficulty,
+                                    stringResource(level.difficultyName),
+                                ),
+                                Modifier.weight(1f, fill = false),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 16.sp,
+                            )
+                            exercise.difficulty?.let { DifficultyBars(it) }
+                        }
                     }
                 }
                 if (figure != null) {

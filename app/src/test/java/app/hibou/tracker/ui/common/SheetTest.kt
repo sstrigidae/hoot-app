@@ -26,6 +26,7 @@ import androidx.core.view.children
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.App
 import java.time.Duration
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.After
@@ -152,5 +153,86 @@ class SheetTest {
         assertTrue("$gone of $height", gone > 0 && gone < height * 0.9f)
         frames(150)
         assertEquals(SheetValue.Hidden, sheet.currentValue)
+    }
+
+    /** One touch through [points], in steps of 20 px a frame. Calls [turned] at each point it reaches. */
+    private fun drag(vararg points: Float, turned: (Int) -> Unit = {}) {
+        val window = WindowInspector.getGlobalWindowViews().last()
+        val start = SystemClock.uptimeMillis()
+        fun send(action: Int, y: Float) {
+            val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, 400f, y, 0)
+            window.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, points[0])
+        for (i in 1..points.lastIndex) {
+            val steps = (abs(points[i] - points[i - 1]) / 20).toInt()
+            for (step in 1..steps) {
+                frames(1)
+                send(MotionEvent.ACTION_MOVE, points[i - 1] + (points[i] - points[i - 1]) * step / steps)
+            }
+            // A move counts with the frame after it.
+            frames(1)
+            turned(i)
+        }
+        send(MotionEvent.ACTION_UP, points.last())
+    }
+
+    private fun scrolledTo(value: Int) {
+        scope.launch { scroll.scrollTo(value) }
+        frames(5)
+    }
+
+    @Test
+    fun oneDragFollowsTheFingerBothWays() {
+        scrolledTo(1000)
+        val at = mutableListOf(1000)
+
+        drag(600f, 900f, 500f, 800f) { at += scroll.value }
+
+        assertTrue("$at", at[1] < 800 && at[2] > at[1] + 300 && at[3] < at[2] - 200)
+    }
+
+    @Test
+    fun aDragFromTheTopPullsThePanelBackAndScrollsOn() {
+        val offsets = mutableListOf<Float>()
+
+        drag(600f, 900f, 200f) { offsets += sheet.requireOffset() }
+
+        assertTrue("$offsets", offsets[0] > 0 && offsets[1] == 0f)
+        assertTrue(scroll.value > 0)
+        assertTrue(!dismissed)
+    }
+
+    @Test
+    fun aDragDuringTheGlideOfTheLastOneTurnsItRound() {
+        for (from in listOf(700f, 1700f)) {
+            scrolledTo(2000)
+            drag(from - 300, from)
+            frames(1)
+            assertTrue(scroll.isScrollInProgress)
+            val down = scroll.value
+            drag(from, from - 300)
+            assertTrue("from $from: $down to ${scroll.value}", scroll.value > down + 200)
+
+            frames(1)
+            assertTrue(scroll.isScrollInProgress)
+            val up = scroll.value
+            drag(from - 300, from)
+            assertTrue("from $from: $up to ${scroll.value}", scroll.value < up - 200)
+            frames(150)
+        }
+    }
+
+    @Test
+    fun aSwipePastTheEndDoesNotMoveThePanel() {
+        scrolledTo(scroll.maxValue)
+
+        drag(1200f, 600f)
+
+        repeat(40) {
+            frames(1)
+            assertEquals(0f, sheet.requireOffset())
+        }
     }
 }

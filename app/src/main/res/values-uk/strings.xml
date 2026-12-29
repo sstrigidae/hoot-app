@@ -163,6 +163,7 @@
     <string name="trigger_conflict">Сварка чи образа</string>
     <string name="trigger_rest">Відпочинок</string>
     <string name="trigger_deserved_after_days">Пройшло N днів і я заслужив</string>
+    <string name="trigger_procrastination">Прокрастинація</string>
     <string name="add_addiction">Додати залежність</string>
     <string name="no_addictions">Лічильник днів без зривів</string>
     <string name="addiction_name">Назва</string>
@@ -191,6 +192,7 @@
     <string name="must_be_after">Має бути після %1$s</string>
     <string name="relapse_time_taken">На цей час уже є зрив</string>
     <string name="urge">Відчув потяг</string>
+    <string name="shortcut_urge">Тягне</string>
     <string name="urge_hint">Зроби підхід і відклади телефон</string>
     <string name="had_relapse">Був зрив</string>
     <string name="urge_by_mistake">Випадково</string>

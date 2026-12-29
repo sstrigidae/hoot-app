@@ -2,11 +2,14 @@ package app.hibou.tracker.ui
 
 import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
@@ -23,6 +27,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import app.hibou.tracker.R
+import app.hibou.tracker.Shortcut
 import app.hibou.tracker.ui.addiction.history.HistoryScreen
 import app.hibou.tracker.ui.addiction.home.AddAddictionScreen
 import app.hibou.tracker.ui.addiction.home.HomeScreen
@@ -78,7 +83,8 @@ private const val PROGRESS = "progress/{$EXERCISE_ID}"
 private const val DELETE_EXERCISE = "settings/exercises/delete/{$EXERCISE_ID}"
 
 @Composable
-fun AppNav(navController: NavHostController) {
+fun AppNav(navController: NavHostController, shortcut: Shortcut?, onShortcutOpened: () -> Unit) {
+    val pager = rememberPagerState { Tab.entries.size }
     val entry by navController.currentBackStackEntryAsState()
     val openSettings = { navController.navigate(SETTINGS) { launchSingleTop = true } }
     val openSet = { id: String -> navController.navigate("set/${Uri.encode(id)}") { launchSingleTop = true } }
@@ -108,6 +114,7 @@ fun AppNav(navController: NavHostController) {
         ) {
             screen(TABS) {
                 Tabs(
+                    pager,
                     isOnTop = entry?.destination?.route == TABS,
                     sport = { bottomBar ->
                         TodayScreen(
@@ -300,6 +307,38 @@ fun AppNav(navController: NavHostController) {
                         close()
                     },
                 )
+            }
+        }
+    }
+
+    // After the NavHost, which gives the controller its graph.
+    LaunchedEffect(shortcut) {
+        if (shortcut != null) {
+            openShortcut(shortcut, navController, pager)
+            onShortcutOpened()
+        }
+    }
+}
+
+/** A shortcut used again comes back to its screen instead of opening another one. */
+private suspend fun openShortcut(shortcut: Shortcut, navController: NavHostController, pager: PagerState) {
+    when (shortcut) {
+        Shortcut.ADD_SET -> if (!navController.popBackStack(PICKER, inclusive = false)) {
+            navController.navigate(PICKER) { launchSingleTop = true }
+        }
+        Shortcut.URGE -> {
+            val tabs = navController.getBackStackEntry(TABS)
+            val urge = ViewModelProvider(tabs, HomeViewModel.Factory)[HomeViewModel::class].startUrgeFromShortcut()
+            // Closing the timer leads to the addiction, where an urge taken back can be restored.
+            pager.requestScrollToPage(Tab.ADDICTION.ordinal)
+            if (urge == null) {
+                navController.popBackStack(TABS, inclusive = false)
+                return
+            }
+            val isOpen = navController.currentBackStackEntry?.arguments?.getString(URGE_ID) == "${urge.urgeId}"
+            val route = "addiction/${urge.addictionId}/urge/${urge.urgeId}"
+            if (!isOpen && !navController.popBackStack(route, inclusive = false)) {
+                navController.navigate(route) { popUpTo(TABS) }
             }
         }
     }

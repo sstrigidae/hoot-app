@@ -48,7 +48,7 @@ class ManageAddictionTest {
 
         assertEquals(listOf("New name", "Another example"), names())
         assertEquals(start, repository.addictions.first().first().startAt)
-        assertEquals(11, triggers().size)
+        assertEquals(12, triggers().size)
     }
 
     @Test
@@ -57,8 +57,8 @@ class ManageAddictionTest {
 
         assertEquals("Rain", triggers().last().name)
         assertNull(triggers().last().builtin)
-        assertEquals(12, triggers().size)
-        assertEquals(11, triggers(other).size)
+        assertEquals(13, triggers().size)
+        assertEquals(12, triggers(other).size)
     }
 
     @Test

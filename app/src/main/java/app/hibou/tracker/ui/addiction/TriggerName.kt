@@ -29,4 +29,5 @@ internal fun triggerName(trigger: BuiltinTrigger) = when (trigger) {
     BuiltinTrigger.CONFLICT -> R.string.trigger_conflict
     BuiltinTrigger.REST -> R.string.trigger_rest
     BuiltinTrigger.DESERVED_AFTER_DAYS -> R.string.trigger_deserved_after_days
+    BuiltinTrigger.PROCRASTINATION -> R.string.trigger_procrastination
 }

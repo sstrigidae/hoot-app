@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.data.db.MIGRATION_2_3
+import app.hibou.tracker.data.db.MIGRATION_3_4
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.Relapse
@@ -71,14 +72,14 @@ class MigrationTest {
     fun theSchemaIsRightAfterTheUpdateFromVersion1() {
         createVersion1()
 
-        helper.runMigrationsAndValidate(3, listOf(MIGRATION_2_3)).close()
+        helper.runMigrationsAndValidate(4, listOf(MIGRATION_2_3, MIGRATION_3_4)).close()
     }
 
     @Test
     fun theSchemaIsRightAfterTheUpdateFromVersion2() {
         createVersion2()
 
-        helper.runMigrationsAndValidate(3, listOf(MIGRATION_2_3)).close()
+        helper.runMigrationsAndValidate(4, listOf(MIGRATION_2_3, MIGRATION_3_4)).close()
     }
 
     @Test
@@ -94,6 +95,7 @@ class MigrationTest {
                 listOf(
                     Trigger(5, BuiltinTrigger.STRESS, null, hidden = false),
                     Trigger(6, null, "Sample trigger", hidden = true),
+                    Trigger(7, BuiltinTrigger.PROCRASTINATION, null, hidden = false),
                 ),
                 history.triggers,
             )
@@ -121,6 +123,46 @@ class MigrationTest {
         } finally {
             database.close()
         }
+    }
+
+    @Test
+    fun theUpdateFromVersion3AddsTheNewTriggerOnce() = runBlocking {
+        helper.createDatabase(3).use {
+            listOf("Without", "With own", "Without any").forEachIndexed { index, name ->
+                it.execSQL("INSERT INTO addiction VALUES (${index + 1}, '$name', ${at.epochSecond})")
+            }
+            it.execSQL("INSERT INTO `trigger` VALUES (5, 1, 'STRESS', NULL, 0)")
+            it.execSQL("INSERT INTO `trigger` VALUES (6, 2, NULL, 'прокрастинація', 1)")
+            it.execSQL("INSERT INTO relapse VALUES (2, 1, ${at.epochSecond + 100}, NULL)")
+            it.execSQL("INSERT INTO relapse_trigger VALUES (2, 5)")
+        }
+
+        fun new(id: Long, hidden: Boolean = false) = Trigger(id, BuiltinTrigger.PROCRASTINATION, null, hidden)
+        val stress = Trigger(5, BuiltinTrigger.STRESS, null, hidden = false)
+        var database = AppDatabase.open(context)
+        try {
+            val repository = AddictionRepository(database.addictionDao())
+            assertEquals(listOf(stress, new(7)), repository.triggers(1).first())
+            assertEquals(listOf(Trigger(6, null, "прокрастинація", hidden = true)), repository.triggers(2).first())
+            assertEquals(listOf(new(8)), repository.triggers(3).first())
+            assertEquals(setOf(5L), repository.relapseTriggers(2).first())
+            repository.setTriggerHidden(7, true)
+
+            // Hidden, it stays so at the next start.
+            database.close()
+            database = AppDatabase.open(context)
+            val restarted = AddictionRepository(database.addictionDao())
+            assertEquals(listOf(stress, new(7, hidden = true)), restarted.triggers(1).first())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun theSchemaIsRightAfterTheUpdateFromVersion3() {
+        helper.createDatabase(3).close()
+
+        helper.runMigrationsAndValidate(4, listOf(MIGRATION_3_4)).close()
     }
 
     @Test

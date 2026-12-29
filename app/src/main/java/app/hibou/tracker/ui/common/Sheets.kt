@@ -60,15 +60,18 @@ internal fun AppSheet(
             onDismissRequest,
             sheetState = sheetState,
             containerColor = containerColor,
-            dragHandle = { HandleRow(Modifier.sheetPull(scroll, pull)) },
+            dragHandle = { HandleRow(Modifier.pullsFromTop(scroll, pull).scrolls(scroll)) },
             // The bottom inset is part of the body below, so that a drag there scrolls too.
             contentWindowInsets = { BottomSheetDefaults.windowInsets.only(WindowInsetsSides.Top) },
         ) {
             val bottom = BottomSheetDefaults.windowInsets.only(WindowInsetsSides.Bottom)
             inside {
-                Column(Modifier.sheetPull(scroll, pull).windowInsetsPadding(bottom)) {
-                    Column(Modifier.weight(1f, fill = false).verticalScroll(scroll), content = content)
-                    footer()
+                Column {
+                    val pulls = Modifier.fillMaxWidth().pullsFromTop(scroll, pull)
+                    Column(Modifier.weight(1f, fill = false).then(pulls).verticalScroll(scroll), content = content)
+                    // Beside the content and not around it: of two nested scrollables with one state, a touch
+                    // during a glide starts both, and they stop each other for the rest of the drag.
+                    Column(pulls.scrolls(scroll).windowInsetsPadding(bottom), content = footer)
                 }
             }
         }
@@ -89,11 +92,14 @@ private fun HandleRow(modifier: Modifier) {
     }
 }
 
+/** Scrolls the panel's content by a drag outside of it. */
+private fun Modifier.scrolls(state: ScrollState) = scrollable(state, Orientation.Vertical, reverseDirection = true)
+
 /**
- * Scrolls the panel's content wherever a drag begins. A swipe down pulls the panel away only if it began with
- * the content already at its top; one that scrolls back to the top stops there.
+ * A swipe down pulls the panel away only if it began with the content already at its top; one that scrolls back
+ * to the top stops there.
  */
-private fun Modifier.sheetPull(state: ScrollState, pull: PullFromTop) =
+private fun Modifier.pullsFromTop(state: ScrollState, pull: PullFromTop) =
     nestedScroll(pull)
         .pointerInput(state) {
             awaitEachGesture {
@@ -101,9 +107,11 @@ private fun Modifier.sheetPull(state: ScrollState, pull: PullFromTop) =
                 pull.allowed = !state.canScrollBackward
             }
         }
-        .scrollable(state, Orientation.Vertical, reverseDirection = true)
 
-/** Keeps what the content did not scroll down away from the panel, unless [allowed]. */
+/**
+ * Keeps what the content did not scroll down away from the panel, unless [allowed]. A swipe past the end of the
+ * content would make the panel hop, so it stops here too.
+ */
 private class PullFromTop : NestedScrollConnection {
     var allowed = true
 
@@ -111,7 +119,7 @@ private class PullFromTop : NestedScrollConnection {
         if (!allowed && available.y > 0) Offset(0f, available.y) else Offset.Zero
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
-        if (!allowed && available.y > 0) Velocity(0f, available.y) else Velocity.Zero
+        if (!allowed || available.y < 0) Velocity(0f, available.y) else Velocity.Zero
 }
 
 /**

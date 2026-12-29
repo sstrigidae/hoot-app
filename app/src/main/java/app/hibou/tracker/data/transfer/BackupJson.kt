@@ -27,7 +27,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonTransformingSerializer
 
 /** Grows only with a change that older versions of the app cannot read. */
-const val BACKUP_VERSION = 2
+const val BACKUP_VERSION = 3
 
 /** Everything the app keeps. No field has a default, so a file with a part missing is refused. */
 @Serializable

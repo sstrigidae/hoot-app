@@ -30,6 +30,7 @@ class TriggerNameTest {
             "Quarrel or hurt feelings",
             "Rest",
             "N days have passed and I deserve it",
+            "Procrastination",
         ),
         names(),
     )
@@ -49,6 +50,7 @@ class TriggerNameTest {
             "Сварка чи образа",
             "Відпочинок",
             "Пройшло N днів і я заслужив",
+            "Прокрастинація",
         ),
         names(),
     )

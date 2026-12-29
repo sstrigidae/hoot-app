@@ -16,7 +16,6 @@ import app.hibou.tracker.domain.addiction.RelapseTimeError
 import app.hibou.tracker.domain.addiction.Stats
 import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.domain.addiction.asksAboutUrge
-import app.hibou.tracker.domain.addiction.isUrgeGoing
 import app.hibou.tracker.domain.addiction.relapseTimeError
 import app.hibou.tracker.domain.addiction.stats
 import app.hibou.tracker.domain.addiction.untilUrgeQuestionChanges
@@ -58,7 +57,7 @@ class HomeViewModel(
 
     /** Null while loading. */
     val home = combine(repository.addictions, settings.lastAddictionId, refreshes) { all, lastId, _ ->
-        all to (all.find { it.id == lastId } ?: all.firstOrNull())
+        all to lastChosen(all, lastId)
     }
         .flatMapLatest { (all, selected) ->
             if (selected == null) {
@@ -109,10 +108,18 @@ class HomeViewModel(
         forgetUrge()
         val at = now()
         viewModelScope.launch {
-            val times = repository.relapses(addiction.id).first().map { it.at }
-            val going = repository.latestUrge(addiction.id).first()?.takeIf { isUrgeGoing(it.at, times, at) }
-            openUrge = OpenUrge(addiction.id, going?.id ?: repository.addUrge(addiction.id, at))
+            openUrge = OpenUrge(addiction.id, repository.startUrge(addiction.id, at))
         }
+    }
+
+    /**
+     * Like [startUrge], for the shortcut: the screen may be covered or not loaded yet. Returns the urge whose
+     * timer to open, null when there are no addictions.
+     */
+    suspend fun startUrgeFromShortcut(): OpenUrge? {
+        val addiction = lastChosen(repository.addictions.first(), settings.lastAddictionId.first()) ?: return null
+        forgetUrge()
+        return OpenUrge(addiction.id, repository.startUrge(addiction.id, now()))
     }
 
     fun urgeOpened() {
@@ -229,6 +236,8 @@ class HomeViewModel(
         }
     }
 }
+
+private fun lastChosen(all: List<Addiction>, lastId: Long?) = all.find { it.id == lastId } ?: all.firstOrNull()
 
 /** Milliseconds until the counter of [streak] shows another minute. */
 internal fun untilNextMinute(streak: Duration): Long = 60_000 - streak.toMillis() % 60_000

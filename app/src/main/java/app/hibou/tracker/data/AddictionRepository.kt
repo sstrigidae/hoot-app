@@ -15,14 +15,20 @@ import app.hibou.tracker.domain.addiction.Relapse
 import app.hibou.tracker.domain.addiction.Trigger
 import app.hibou.tracker.domain.addiction.TriggerNameError
 import app.hibou.tracker.domain.addiction.Urge
+import app.hibou.tracker.domain.addiction.isUrgeGoing
 import app.hibou.tracker.domain.addiction.periods
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class AddictionRepository(private val dao: AddictionDao) {
+    private val startingUrge = Mutex()
+
     val addictions: Flow<List<Addiction>> = dao.addictions().map { rows ->
         rows.map { Addiction(it.id, it.name, it.startAt) }
     }
@@ -78,6 +84,13 @@ class AddictionRepository(private val dao: AddictionDao) {
 
     /** The relapse it led to stays. */
     suspend fun deleteUrge(id: Long) = dao.deleteUrge(id)
+
+    /** Saves an urge, or returns the one whose timer is still going. One at a time, so two taps save one. */
+    suspend fun startUrge(addictionId: Long, at: Instant): Long = startingUrge.withLock {
+        val times = relapses(addictionId).first().map { it.at }
+        val going = latestUrge(addictionId).first()?.takeIf { isUrgeGoing(it.at, times, at) }
+        going?.id ?: addUrge(addictionId, at)
+    }
 
     suspend fun addUrge(addictionId: Long, at: Instant): Long =
         dao.insertUrge(UrgeEntity(0, addictionId, at, outcome = null))

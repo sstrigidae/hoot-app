@@ -13,6 +13,8 @@ import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
@@ -260,6 +262,39 @@ class HomeViewModelTest {
         await { viewModel.openUrge != null }
 
         assertEquals(first.urgeId + 1, viewModel.openUrge!!.urgeId)
+    }
+
+    @Test
+    fun theShortcutStartsAnUrgeOfTheAddictionChosenLast() {
+        add("First")
+        val second = add("Second")
+        runBlocking { settings.setLastAddictionId(second) }
+
+        // Nothing collects the home state, as when another screen covers it.
+        val open = runBlocking { viewModel.startUrgeFromShortcut() }!!
+
+        assertEquals(Urge(open.urgeId, second, now, triggerIds = emptySet(), outcome = null), urge(open.urgeId))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun theShortcutAndTheButtonAtOnceSaveOneUrge() {
+        add("First")
+        viewModel.home.launchIn(scope)
+        waitFor { it.current != null }
+
+        viewModel.startUrge()
+        // Not runBlocking: the button needs the main thread to finish.
+        val fromShortcut = List(5) { scope.async { viewModel.startUrgeFromShortcut() } }
+        await { viewModel.openUrge != null && fromShortcut.all { it.isCompleted } }
+
+        assertEquals(setOf(viewModel.openUrge), fromShortcut.map { it.getCompleted() }.toSet())
+        assertNull(urge(viewModel.openUrge!!.urgeId + 1))
+    }
+
+    @Test
+    fun theShortcutDoesNothingWithoutAddictions() {
+        assertNull(runBlocking { viewModel.startUrgeFromShortcut() })
     }
 
     /** An urge saved a day after the start, with the screen [passed] later. */

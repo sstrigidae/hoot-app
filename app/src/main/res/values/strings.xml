@@ -153,6 +153,7 @@
     <string name="trigger_conflict">Quarrel or hurt feelings</string>
     <string name="trigger_rest">Rest</string>
     <string name="trigger_deserved_after_days">N days have passed and I deserve it</string>
+    <string name="trigger_procrastination">Procrastination</string>
     <string name="add_addiction">Add addiction</string>
     <string name="no_addictions">Counter of days without relapses</string>
     <string name="addiction_name">Name</string>
@@ -181,6 +182,7 @@
     <string name="must_be_after">Must be after %1$s</string>
     <string name="relapse_time_taken">There is already a relapse at this time</string>
     <string name="urge">I feel an urge</string>
+    <string name="shortcut_urge">Urge</string>
     <string name="urge_hint">Do a set and put the phone down</string>
     <string name="had_relapse">I relapsed</string>
     <string name="urge_by_mistake">By mistake</string>

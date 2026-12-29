@@ -121,6 +121,37 @@ class BackupTest {
     }
 
     @Test
+    fun anOlderFileGetsTheNewTriggerOnce() = runBlocking {
+        fill("First")
+        val own = addictions.addAddiction("Second", at)!!
+        val new = export()
+        // As the previous version wrote it. In the second addiction the user had made such a trigger.
+        val old = new.copy(
+            formatVersion = 2,
+            addictions = new.addictions.map { addiction ->
+                addiction.copy(
+                    triggers = addiction.triggers.mapNotNull {
+                        when {
+                            it.builtin != BuiltinTrigger.PROCRASTINATION -> it
+                            addiction.id == own -> it.copy(builtin = null, name = "прокрастинація", hidden = true)
+                            else -> null
+                        }
+                    },
+                )
+            },
+        )
+
+        restore(backupJson(old))
+
+        val (first, second) = export().addictions
+        val added = first.triggers.last()
+        assertEquals(BuiltinTrigger.PROCRASTINATION, added.builtin)
+        assertFalse(added.hidden)
+        assertEquals(old.addictions[0], first.copy(triggers = first.triggers - added))
+        assertEquals(old.addictions[1], second)
+    }
+
+    @Test
     fun aSetFromTheFutureIsRestoredToo() = runBlocking {
         // Made while the clock of the phone was ahead.
         val future = Instant.now().plusSeconds(400L * 24 * 60 * 60)

@@ -26,9 +26,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -83,6 +85,7 @@ internal fun ExerciseRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     otherName: AnnotatedString? = null,
+    difficulty: Int? = null,
     mark: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -107,21 +110,32 @@ internal fun ExerciseRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             mark()
-            // The value goes under the name when a large font leaves no room beside it.
+            // The value and the bars go under the name when a large font leaves no room beside it.
+            val nameWidth = 150.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
             FlowRow(Modifier.weight(1f), itemVerticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).widthIn(min = 150.dp).padding(end = 8.dp)) {
+                Column(Modifier.weight(1f).widthIn(min = nameWidth).padding(end = 8.dp)) {
                     Text(name)
                     if (otherName != null) {
                         Text(otherName, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                if (value != null) {
-                    Text(
-                        value,
-                        color = colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (value != null) {
+                        Text(
+                            value,
+                            color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    if (difficulty != null) {
+                        val description =
+                            stringResource(R.string.difficulty, stringResource(difficulty.difficultyName))
+                        DifficultyBars(difficulty, Modifier.semantics { contentDescription = description })
+                    }
                 }
             }
         }

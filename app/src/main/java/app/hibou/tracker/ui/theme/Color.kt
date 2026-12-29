@@ -29,6 +29,8 @@ data class ExtraColors(
     /** A change for the better: the badge and what is written on it. */
     val good: Color,
     val onGood: Color,
+    /** The bars of the four levels of difficulty, the easiest first. */
+    val difficulty: List<Color>,
 )
 
 internal val LightColors = colors(
@@ -74,6 +76,7 @@ internal val LightExtraColors = ExtraColors(
     tierLight = Color(0xFFD9A62B),
     good = Color(0xFFD5EFD6),
     onGood = Color(0xFF12561F),
+    difficulty = listOf(Color(0xFF2E8B45), Color(0xFFB07800), Color(0xFFD9480F), Color(0xFFA3001A)),
 )
 
 internal val DarkExtraColors = ExtraColors(
@@ -93,6 +96,7 @@ internal val DarkExtraColors = ExtraColors(
     tierLight = Color(0xFFE8C66A),
     good = Color(0xFF1E4327),
     onGood = Color(0xFFBDF0C3),
+    difficulty = listOf(Color(0xFF6CC27A), Color(0xFFE8C66A), Color(0xFFF58A2E), Color(0xFFFF5A52)),
 )
 
 // Also sets roles the design does not name, to keep default purple out of common components.

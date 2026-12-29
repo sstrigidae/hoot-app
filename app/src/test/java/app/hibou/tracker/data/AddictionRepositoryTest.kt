@@ -40,7 +40,7 @@ class AddictionRepositoryTest {
 
         assertEquals(listOf(Addiction(id, "Example", start)), repository.addictions.first())
         val triggers = repository.triggers(id).first()
-        assertEquals(11, triggers.size)
+        assertEquals(12, triggers.size)
         assertEquals(BuiltinTrigger.entries.toList(), triggers.map { it.builtin })
         assertTrue(triggers.all { it.name == null && !it.hidden })
     }
@@ -52,7 +52,7 @@ class AddictionRepositoryTest {
         assertNull(repository.addAddiction("Example", at))
 
         assertEquals(listOf(Addiction(id, "Example", start)), repository.addictions.first())
-        assertEquals(11, count("trigger"))
+        assertEquals(12, count("trigger"))
     }
 
     @Test
@@ -90,7 +90,7 @@ class AddictionRepositoryTest {
         assertEquals(relapses, repository.relapses(kept).first())
         assertEquals(triggers, repository.triggers(kept).first())
         assertEquals(1, count("relapse"))
-        assertEquals(11, count("trigger"))
+        assertEquals(12, count("trigger"))
         assertEquals(1, count("relapse_trigger"))
         assertEquals(1, count("urge"))
         assertEquals(1, count("urge_trigger"))

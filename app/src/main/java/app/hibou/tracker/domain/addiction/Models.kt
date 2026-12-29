@@ -8,8 +8,15 @@ import java.time.ZoneId
 /** The triggers every new addiction starts with. The names are stored in the database. */
 enum class BuiltinTrigger {
     BOREDOM, STRESS, LONELINESS, TIREDNESS, LATE_IN_BED_WITH_PHONE, SOCIAL_MEDIA, ALCOHOL, SKIPPED_WORKOUT,
-    CONFLICT, REST, DESERVED_AFTER_DAYS,
+    CONFLICT, REST, DESERVED_AFTER_DAYS, PROCRASTINATION,
 }
+
+/**
+ * [BuiltinTrigger.PROCRASTINATION] came later than the others, so data from before it gets it once. Not where
+ * the user has made a trigger of that name: these are the names it is shown with.
+ */
+fun lacksProcrastination(names: List<String>): Boolean =
+    names.none { name -> listOf("Прокрастинація", "Procrastination").any { it.equals(name, ignoreCase = true) } }
 
 enum class UrgeOutcome { RESISTED, RELAPSED }
 

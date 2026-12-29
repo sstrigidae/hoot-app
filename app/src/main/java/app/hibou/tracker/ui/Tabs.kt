@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -99,6 +99,7 @@ internal enum class Tab(
 /** The two tabs as pages that follow the finger, with one bottom bar that stays in place over them. */
 @Composable
 internal fun Tabs(
+    pager: PagerState,
     /** False while another screen is opening over the tabs: "Back" is then not theirs. */
     isOnTop: Boolean,
     sport: @Composable (bottomBar: Dp) -> Unit,
@@ -106,7 +107,6 @@ internal fun Tabs(
     onAddSet: () -> Unit,
     onAddAddiction: () -> Unit,
 ) {
-    val pager = rememberPagerState { Tab.entries.size }
     val scope = rememberCoroutineScope()
     var barHeight by rememberSaveable { mutableIntStateOf(0) }
     val show: suspend (Int) -> Unit = { page ->
