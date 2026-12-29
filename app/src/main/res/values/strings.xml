@@ -185,4 +185,16 @@
     <string name="show_trigger">Show “%1$s” again</string>
     <string name="name_without_separator">Without the ; character</string>
     <string name="name_one_line">One line only</string>
+    <string name="import_csv">Import from CSV</string>
+    <string name="import_addiction_csv">Import addiction (CSV)</string>
+    <string name="imported">Added %1$d, skipped %2$d</string>
+    <string name="read_failed">Could not read the file</string>
+    <string name="csv_invalid">Line %1$d: %2$s. Nothing was imported.</string>
+    <string name="csv_no_header">no header</string>
+    <string name="csv_quotes">broken quotes</string>
+    <string name="csv_columns">wrong number of columns</string>
+    <string name="csv_empty_name">empty name</string>
+    <string name="csv_date">invalid date</string>
+    <string name="csv_end_not_after_start">the end is not after the start</string>
+    <string name="csv_end_in_future">the end is in the future</string>
 </resources>

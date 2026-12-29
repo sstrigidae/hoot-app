@@ -80,6 +80,10 @@ import app.hibou.tracker.ui.common.MomentPicker
 import app.hibou.tracker.ui.common.UndoSnackbar
 import app.hibou.tracker.ui.common.isSameMinute
 import app.hibou.tracker.ui.common.timeText
+import app.hibou.tracker.ui.settings.DataErrorDialog
+import app.hibou.tracker.ui.settings.DataSnackbar
+import app.hibou.tracker.ui.settings.DataViewModel
+import app.hibou.tracker.ui.settings.rememberAddictionImport
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.time.Duration
 import java.time.Instant
@@ -95,6 +99,7 @@ fun HomeScreen(
     onHistory: (addictionId: Long) -> Unit,
     actions: @Composable () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
+    dataViewModel: DataViewModel = viewModel(factory = DataViewModel.Factory),
 ) {
     val home by viewModel.home.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
@@ -102,6 +107,7 @@ fun HomeScreen(
         onPauseOrDispose {}
     }
     val current = home?.current
+    val importCsv = rememberAddictionImport(dataViewModel)
     LaunchedEffect(viewModel.recorded) {
         viewModel.recorded?.let {
             onRelapse(it.addictionId, it.relapseId)
@@ -149,7 +155,13 @@ fun HomeScreen(
         )
         when {
             home == null -> Unit
-            current == null -> NoAddictions(bottomBar, onAdd)
+            current == null -> NoAddictions(
+                bottomBar,
+                onAdd,
+                onImport = importCsv.takeIf { dataViewModel.running == null },
+            ) {
+                DataSnackbar(dataViewModel)
+            }
             else -> Counter(
                 current.stats,
                 current.urge,
@@ -160,6 +172,8 @@ fun HomeScreen(
             ) {
                 if (viewModel.discarded != null) {
                     UndoSnackbar(R.string.urge_not_recorded, viewModel::restoreUrge)
+                } else {
+                    DataSnackbar(dataViewModel)
                 }
             }
         }
@@ -187,6 +201,7 @@ fun HomeScreen(
         }
     }
     viewModel.error?.let { RelapseRefused(it, viewModel::errorShown) }
+    DataErrorDialog(dataViewModel)
 }
 
 @Composable
@@ -262,7 +277,14 @@ private fun AddictionMenu(home: Home, onSelect: (Long) -> Unit, onAdd: () -> Uni
 }
 
 @Composable
-private fun NoAddictions(bottomBar: Dp, onAdd: () -> Unit) {
+private fun NoAddictions(
+    bottomBar: Dp,
+    onAdd: () -> Unit,
+    /** Null while a file is being imported. */
+    onImport: (() -> Unit)?,
+    /** Shown just above the buttons. */
+    message: @Composable () -> Unit,
+) {
     Column(Modifier.fillMaxSize().padding(bottom = bottomBar)) {
         Box(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -273,6 +295,14 @@ private fun NoAddictions(bottomBar: Dp, onAdd: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
+        }
+        message()
+        TextButton(
+            onClick = { onImport?.invoke() },
+            enabled = onImport != null,
+            modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(R.string.import_csv), textAlign = TextAlign.Center)
         }
         Button(
             onClick = onAdd,

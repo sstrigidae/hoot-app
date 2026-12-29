@@ -10,9 +10,19 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.hibou.tracker.App
+import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.SportRepository
+import app.hibou.tracker.data.settings.SettingsStore
+import app.hibou.tracker.data.transfer.AddictionCsv
+import app.hibou.tracker.data.transfer.CsvError
+import app.hibou.tracker.data.transfer.parseAddictionCsv
 import app.hibou.tracker.data.transfer.sportCsv
+import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.io.OutputStream
+import java.nio.ByteBuffer
+import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -23,44 +33,100 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class ExportResult { SAVED, FAILED }
+/** Far more than a real file has, and little enough to hold in memory. */
+const val MAX_IMPORT_BYTES = 10 * 1024 * 1024
+
+enum class DataAction { IMPORT_ADDICTION, EXPORT_SPORT }
+
+sealed interface DataResult {
+    data object Saved : DataResult
+
+    data object SaveFailed : DataResult
+
+    data class Imported(val added: Int, val skipped: Int) : DataResult
+
+    data class InvalidCsv(val line: Int, val error: CsvError) : DataResult
+
+    data object ReadFailed : DataResult
+}
 
 class DataViewModel(
     private val repository: SportRepository,
-    private val openFile: (Uri) -> OutputStream?,
+    private val addictions: AddictionRepository,
+    private val settings: SettingsStore,
+    private val openInput: (Uri) -> InputStream?,
+    private val openOutput: (Uri) -> OutputStream?,
 ) : ViewModel() {
     /** False while loading too. */
     val hasSets = repository.sets.map { it.isNotEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    var exporting by mutableStateOf(false)
+    /** One at a time. */
+    var running by mutableStateOf<DataAction?>(null)
         private set
 
     /** The message still to be shown. */
-    var result by mutableStateOf<ExportResult?>(null)
+    var result by mutableStateOf<DataResult?>(null)
         private set
 
-    fun exportSport(file: Uri, language: String) {
-        exporting = true
+    fun exportSport(file: Uri, language: String) = run(DataAction.EXPORT_SPORT) {
+        val csv = sportCsv(
+            repository.exercises.first(),
+            repository.sets.first(),
+            language,
+            ZoneId.systemDefault(),
+        )
+        // Whatever the app behind the chosen place throws, it is the same failure.
+        try {
+            checkNotNull(openOutput(file)).use { it.write(csv.toByteArray()) }
+            DataResult.Saved
+        } catch (_: Exception) {
+            DataResult.SaveFailed
+        }
+    }
+
+    /** [builtinNames] are the starting triggers in the language on the screen. */
+    fun importAddiction(file: Uri, builtinNames: Map<BuiltinTrigger, String>) = run(DataAction.IMPORT_ADDICTION) {
+        val text = try {
+            val bytes = checkNotNull(openInput(file)).use { it.readAtMost(MAX_IMPORT_BYTES + 1) }
+            if (bytes.size > MAX_IMPORT_BYTES) return@run DataResult.ReadFailed
+            // Unlike String(bytes), it refuses a file that is not UTF-8.
+            Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
+        } catch (_: Exception) {
+            return@run DataResult.ReadFailed
+        }
+        val zone = ZoneId.systemDefault()
+        when (val csv = parseAddictionCsv(text, zone, Instant.now())) {
+            is AddictionCsv.Invalid -> DataResult.InvalidCsv(csv.line, csv.error)
+            is AddictionCsv.Valid -> {
+                val count = addictions.importRelapses(csv.rows, zone, builtinNames)
+                // The one of the first row, if the file has several.
+                val name = csv.rows.firstOrNull()?.addiction
+                addictions.addictions.first().find { it.name == name }?.let { settings.setLastAddictionId(it.id) }
+                DataResult.Imported(count.added, count.skipped)
+            }
+        }
+    }
+
+    private fun InputStream.readAtMost(limit: Int): ByteArray {
+        val read = ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        while (read.size() < limit) {
+            val count = read(buffer, 0, minOf(buffer.size, limit - read.size()))
+            if (count < 0) break
+            read.write(buffer, 0, count)
+        }
+        return read.toByteArray()
+    }
+
+    private fun run(action: DataAction, work: suspend () -> DataResult) {
+        if (running != null) return
+        running = action
         result = null
         viewModelScope.launch {
             // Leaving the screen must not leave half a file.
-            result = withContext(NonCancellable + Dispatchers.IO) {
-                val csv = sportCsv(
-                    repository.exercises.first(),
-                    repository.sets.first(),
-                    language,
-                    ZoneId.systemDefault(),
-                )
-                // Whatever the app behind the chosen place throws, it is the same failure.
-                try {
-                    checkNotNull(openFile(file)).use { it.write(csv.toByteArray()) }
-                    ExportResult.SAVED
-                } catch (_: Exception) {
-                    ExportResult.FAILED
-                }
-            }
-            exporting = false
+            result = withContext(NonCancellable + Dispatchers.IO) { work() }
+            running = null
         }
     }
 
@@ -72,8 +138,14 @@ class DataViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as App
-                // "wt" cuts off the rest of a longer file that is being written over.
-                DataViewModel(app.container.sportRepository) { app.contentResolver.openOutputStream(it, "wt") }
+                DataViewModel(
+                    app.container.sportRepository,
+                    app.container.addictionRepository,
+                    app.container.settings,
+                    openInput = { app.contentResolver.openInputStream(it) },
+                    // "wt" cuts off the rest of a longer file that is being written over.
+                    openOutput = { app.contentResolver.openOutputStream(it, "wt") },
+                )
             }
         }
     }

@@ -11,6 +11,11 @@ import app.hibou.tracker.domain.addiction.Trigger
 internal fun triggerLabel(trigger: Trigger): String =
     trigger.name ?: stringResource(triggerName(trigger.builtin!!))
 
+/** The names of the starting triggers in the language on the screen. */
+@Composable
+internal fun builtinTriggerNames(): Map<BuiltinTrigger, String> =
+    BuiltinTrigger.entries.associateWith { stringResource(triggerName(it)) }
+
 @StringRes
 internal fun triggerName(trigger: BuiltinTrigger) = when (trigger) {
     BuiltinTrigger.BOREDOM -> R.string.trigger_boredom

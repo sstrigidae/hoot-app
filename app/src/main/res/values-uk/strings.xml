@@ -193,4 +193,16 @@
     <string name="show_trigger">Повернути «%1$s»</string>
     <string name="name_without_separator">Без символу ;</string>
     <string name="name_one_line">Лише один рядок</string>
+    <string name="import_csv">Імпортувати з CSV</string>
+    <string name="import_addiction_csv">Імпорт залежності (CSV)</string>
+    <string name="imported">Додано %1$d, пропущено %2$d</string>
+    <string name="read_failed">Не вдалося прочитати файл</string>
+    <string name="csv_invalid">Рядок %1$d: %2$s. Нічого не імпортовано.</string>
+    <string name="csv_no_header">нема заголовка</string>
+    <string name="csv_quotes">неправильні лапки</string>
+    <string name="csv_columns">неправильна кількість колонок</string>
+    <string name="csv_empty_name">порожня назва</string>
+    <string name="csv_date">недійсна дата</string>
+    <string name="csv_end_not_after_start">кінець не пізніше за початок</string>
+    <string name="csv_end_in_future">кінець у майбутньому</string>
 </resources>

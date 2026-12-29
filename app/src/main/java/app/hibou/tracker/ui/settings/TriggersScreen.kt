@@ -48,11 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
-import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.Trigger
 import app.hibou.tracker.domain.addiction.TriggerNameError
+import app.hibou.tracker.ui.addiction.builtinTriggerNames
 import app.hibou.tracker.ui.addiction.triggerLabel
-import app.hibou.tracker.ui.addiction.triggerName
 
 /** Stands for a new trigger; the ids in the database start at 1. */
 private const val NEW = 0L
@@ -113,7 +112,7 @@ fun TriggersScreen(
     }
 
     editing?.let { id ->
-        val builtinNames = BuiltinTrigger.entries.associateWith { stringResource(triggerName(it)) }
+        val builtinNames = builtinTriggerNames()
         NameSheet(
             name = name,
             onName = {

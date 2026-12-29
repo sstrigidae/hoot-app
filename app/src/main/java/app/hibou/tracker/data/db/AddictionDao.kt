@@ -5,11 +5,16 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import app.hibou.tracker.data.transfer.AddictionCsvRow
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.TriggerNameError
 import app.hibou.tracker.domain.addiction.triggerNameError
 import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
+
+/** How many rows of a file became relapses, and how many were already there. */
+data class ImportCount(val added: Int, val skipped: Int)
 
 @Dao
 interface AddictionDao {
@@ -31,6 +36,9 @@ interface AddictionDao {
 
     @Insert
     suspend fun insertTriggers(triggers: List<TriggerEntity>)
+
+    @Insert
+    suspend fun insertTrigger(trigger: TriggerEntity): Long
 
     /** Returns -1, like [insertAddiction]. */
     @Transaction
@@ -136,7 +144,7 @@ interface AddictionDao {
         name: String,
         builtinNames: Map<BuiltinTrigger, String>,
     ): TriggerNameError? {
-        fun shown(trigger: TriggerEntity) = trigger.name ?: builtinNames.getValue(trigger.builtin!!)
+        fun shown(trigger: TriggerEntity) = trigger.shownName(builtinNames)
 
         val triggers = triggerList(addictionId)
         val current = triggers.find { it.id == id }
@@ -152,7 +160,55 @@ interface AddictionDao {
         return error
     }
 
+    @Query("SELECT * FROM addiction WHERE name = :name")
+    suspend fun findAddiction(name: String): AddictionEntity?
+
+    @Query("UPDATE addiction SET start_at = :startAt WHERE id = :id")
+    suspend fun setAddictionStart(id: Long, startAt: Instant)
+
+    @Query("SELECT at FROM relapse WHERE addiction_id = :addictionId")
+    suspend fun relapseTimeList(addictionId: Long): List<Instant>
+
+    /**
+     * Adds the checked rows of a file, all or nothing, with the addictions and triggers that are missing. A
+     * relapse at the same local time as another one is skipped. An addiction can only start earlier than before.
+     */
+    @Transaction
+    suspend fun importRelapses(
+        rows: List<AddictionCsvRow>,
+        zone: ZoneId,
+        builtinNames: Map<BuiltinTrigger, String>,
+    ): ImportCount {
+        var added = 0
+        for ((name, ofAddiction) in rows.groupBy { it.addiction }) {
+            val startAt = ofAddiction.minOf { it.start }
+            val existing = findAddiction(name)
+            val addictionId = existing?.id ?: insertAddictionWithTriggers(AddictionEntity(0, name, startAt))
+            if (existing != null && startAt < existing.startAt) setAddictionStart(addictionId, startAt)
+
+            val times = relapseTimeList(addictionId).mapTo(mutableSetOf()) { it.atZone(zone).toLocalDateTime() }
+            for (row in ofAddiction) {
+                if (!times.add(row.end.atZone(zone).toLocalDateTime())) continue
+                val id = insertRelapse(RelapseEntity(0, addictionId, row.end, row.note))
+                val triggerIds = row.triggers.map { triggerIdByName(addictionId, it, builtinNames) }.distinct()
+                insertRelapseTriggers(triggerIds.map { RelapseTriggerEntity(id, it) })
+                added++
+            }
+        }
+        return ImportCount(added, rows.size - added)
+    }
+
+    /** The trigger shown as [name], a new one if there is none. */
+    @Transaction
+    suspend fun triggerIdByName(addictionId: Long, name: String, builtinNames: Map<BuiltinTrigger, String>): Long {
+        val found = triggerList(addictionId).find { it.shownName(builtinNames).equals(name, ignoreCase = true) }
+        return found?.id ?: insertTrigger(TriggerEntity(0, addictionId, null, name, hidden = false))
+    }
+
     /** Its relapses, urges and triggers go with it by the cascade. */
     @Query("DELETE FROM addiction WHERE id = :id")
     suspend fun deleteAddiction(id: Long)
 }
+
+private fun TriggerEntity.shownName(builtinNames: Map<BuiltinTrigger, String>): String =
+    name ?: builtinNames.getValue(builtin!!)

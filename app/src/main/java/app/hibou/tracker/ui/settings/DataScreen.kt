@@ -2,6 +2,8 @@ package app.hibou.tracker.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,9 +39,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.data.transfer.CsvError
+import app.hibou.tracker.ui.addiction.builtinTriggerNames
 import kotlinx.coroutines.delay
 
-private const val SAVED_MILLIS = 5_000L
+private const val MESSAGE_MILLIS = 5_000L
 
 /** A quicker operation shows no indicator. */
 private const val INDICATOR_AFTER_MILLIS = 300L
@@ -55,6 +59,7 @@ fun DataScreen(
     val chooseFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { file ->
         if (file != null) viewModel.exportSport(file, language)
     }
+    val importAddiction = rememberAddictionImport(viewModel)
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -66,41 +71,94 @@ fun DataScreen(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     )
                     .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 RowCard(
+                    R.string.import_addiction_csv,
+                    enabled = viewModel.running == null,
+                    trailing = { if (viewModel.running == DataAction.IMPORT_ADDICTION) SlowIndicator() },
+                    onClick = importAddiction,
+                )
+                RowCard(
                     R.string.export_sport_csv,
-                    enabled = hasSets && !viewModel.exporting,
-                    trailing = { if (viewModel.exporting) SlowIndicator() },
+                    enabled = hasSets && viewModel.running == null,
+                    trailing = { if (viewModel.running == DataAction.EXPORT_SPORT) SlowIndicator() },
                 ) { chooseFile.launch("sport.csv") }
             }
         }
-        if (viewModel.result == ExportResult.SAVED) {
-            LaunchedEffect(Unit) {
-                delay(SAVED_MILLIS)
-                viewModel.resultShown()
-            }
-            Snackbar(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-                containerColor = MaterialTheme.colorScheme.onSurface,
-                contentColor = MaterialTheme.colorScheme.surfaceContainer,
-            ) {
-                Text(stringResource(R.string.saved))
-            }
-        }
-    }
-    if (viewModel.result == ExportResult.FAILED) {
-        AlertDialog(
-            onDismissRequest = viewModel::resultShown,
-            text = { Text(stringResource(R.string.save_failed)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::resultShown) { Text(stringResource(android.R.string.ok)) }
-            },
+        DataSnackbar(
+            viewModel,
+            Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
         )
     }
+    DataErrorDialog(viewModel)
+}
+
+/** Returns what opens the choice of a file with an addiction. */
+@Composable
+internal fun rememberAddictionImport(viewModel: DataViewModel): () -> Unit {
+    val builtinNames = builtinTriggerNames()
+    // No file means that the choice was cancelled, which is not an error.
+    val chooseFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
+        if (file != null) viewModel.importAddiction(file, builtinNames)
+    }
+    // Apps disagree on the type of a CSV file, and a wrong one would make it impossible to choose.
+    return { chooseFile.launch(arrayOf("*/*")) }
+}
+
+/** What has been done, for a few seconds. */
+@Composable
+internal fun DataSnackbar(viewModel: DataViewModel, modifier: Modifier = Modifier) {
+    val result = viewModel.result
+    val text = when (result) {
+        DataResult.Saved -> stringResource(R.string.saved)
+        is DataResult.Imported -> stringResource(R.string.imported, result.added, result.skipped)
+        else -> return
+    }
+    LaunchedEffect(result) {
+        delay(MESSAGE_MILLIS)
+        viewModel.resultShown()
+    }
+    Snackbar(
+        modifier
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        containerColor = MaterialTheme.colorScheme.onSurface,
+        contentColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Text(text)
+    }
+}
+
+@Composable
+internal fun DataErrorDialog(viewModel: DataViewModel) {
+    val text = when (val result = viewModel.result) {
+        DataResult.SaveFailed -> stringResource(R.string.save_failed)
+        DataResult.ReadFailed -> stringResource(R.string.read_failed)
+        is DataResult.InvalidCsv ->
+            stringResource(R.string.csv_invalid, result.line, stringResource(csvErrorText(result.error)))
+        else -> return
+    }
+    AlertDialog(
+        onDismissRequest = viewModel::resultShown,
+        text = { Text(text) },
+        confirmButton = {
+            TextButton(onClick = viewModel::resultShown) { Text(stringResource(android.R.string.ok)) }
+        },
+    )
+}
+
+@StringRes
+private fun csvErrorText(error: CsvError) = when (error) {
+    CsvError.NO_HEADER -> R.string.csv_no_header
+    CsvError.QUOTES -> R.string.csv_quotes
+    CsvError.COLUMNS -> R.string.csv_columns
+    CsvError.EMPTY_NAME -> R.string.csv_empty_name
+    CsvError.DATE -> R.string.csv_date
+    CsvError.END_NOT_AFTER_START -> R.string.csv_end_not_after_start
+    CsvError.END_IN_FUTURE -> R.string.csv_end_in_future
 }
 
 @Composable

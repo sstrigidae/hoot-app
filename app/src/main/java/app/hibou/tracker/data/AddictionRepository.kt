@@ -2,8 +2,10 @@ package app.hibou.tracker.data
 
 import app.hibou.tracker.data.db.AddictionDao
 import app.hibou.tracker.data.db.AddictionEntity
+import app.hibou.tracker.data.db.ImportCount
 import app.hibou.tracker.data.db.RelapseEntity
 import app.hibou.tracker.data.db.UrgeEntity
+import app.hibou.tracker.data.transfer.AddictionCsvRow
 import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.History
@@ -14,6 +16,7 @@ import app.hibou.tracker.domain.addiction.TriggerNameError
 import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.domain.addiction.periods
 import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -112,6 +115,13 @@ class AddictionRepository(private val dao: AddictionDao) {
 
     /** Triggers are only hidden, never deleted: the history keeps pointing at them. */
     suspend fun setTriggerHidden(id: Long, hidden: Boolean) = dao.setTriggerHidden(id, hidden)
+
+    /** All rows or none. [builtinNames] are as in [saveTrigger]. */
+    suspend fun importRelapses(
+        rows: List<AddictionCsvRow>,
+        zone: ZoneId,
+        builtinNames: Map<BuiltinTrigger, String>,
+    ): ImportCount = dao.importRelapses(rows, zone, builtinNames)
 
     private fun UrgeEntity.toUrge() = Urge(id, addictionId, at, triggerId, outcome)
 }
