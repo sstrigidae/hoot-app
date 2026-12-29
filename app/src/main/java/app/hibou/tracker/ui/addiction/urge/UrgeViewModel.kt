@@ -72,6 +72,11 @@ class UrgeViewModel(
         viewModelScope.launch { repository.toggleUrgeTrigger(urgeId, triggerId) }
     }
 
+    /** The screen closes once it is saved. */
+    fun passed() {
+        viewModelScope.launch { repository.setUrgePassed(urgeId) }
+    }
+
     fun askRelapse() {
         asking = true
     }

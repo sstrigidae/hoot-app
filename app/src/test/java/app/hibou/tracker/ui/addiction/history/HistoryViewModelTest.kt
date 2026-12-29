@@ -122,37 +122,24 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun theOutcomeFollowsChangesOfTheRelapse() {
-        load()
-        assertEquals(UrgeOutcome.RELAPSED, viewModel.outcome(urge()))
-
-        // Moved out of the window of the urge, and back into it.
-        viewModel.save(relapse(), at + Duration.ofHours(3), "", emptySet())
-        await { viewModel.outcome(urge()) == UrgeOutcome.RESISTED }
-        viewModel.save(relapse(), at, "", emptySet())
-        await { viewModel.outcome(urge()) == UrgeOutcome.RELAPSED }
-
-        viewModel.deleteRelapse(relapse())
-        await { entries().size == 1 }
-        assertEquals(UrgeOutcome.RESISTED, viewModel.outcome(urge()))
-    }
-
-    @Test
-    fun theTimeAndTriggersOfAnUrgeAreSavedAndItsOutcomeFollows() {
+    fun theTimeAnswerAndTriggersOfAnUrgeAreSaved() {
         load()
         val (first, second) = viewModel.history.value!!.triggers.map { it.id }
-        viewModel.saveUrge(urge(), null, setOf(first))
+        viewModel.saveUrge(urge(), null, UrgeOutcome.RELAPSED, setOf(first))
         await { urge().triggerIds == setOf(first) }
         assertEquals(at - Duration.ofHours(1), urge().at)
+        assertEquals(UrgeOutcome.RELAPSED, urge().outcome)
 
-        // Before the window of the relapse.
+        // The answer does not follow the time, and can be taken back.
         val earlier = at - Duration.ofHours(4)
-        viewModel.saveUrge(urge(), earlier, setOf(first, second))
-
+        viewModel.saveUrge(urge(), earlier, urge().outcome, setOf(first, second))
         await { urge().at == earlier }
         assertEquals(setOf(first, second), urge().triggerIds)
         assertEquals(urgeId, urge().id)
-        assertEquals(UrgeOutcome.RESISTED, viewModel.outcome(urge()))
+        assertEquals(UrgeOutcome.RELAPSED, urge().outcome)
+        viewModel.saveUrge(urge(), null, null, emptySet())
+        await { urge().outcome == null }
+        assertEquals(relapseId, saved().id)
     }
 
     @Test
@@ -163,7 +150,7 @@ class HistoryViewModelTest {
         assertEquals(RelapseTimeError.InFuture, viewModel.urgeTimeError(now + Duration.ofSeconds(1)))
         // A relapse at the same time is no obstacle.
         assertNull(viewModel.urgeTimeError(at))
-        viewModel.saveUrge(urge(), now + Duration.ofSeconds(1), setOf(1))
+        viewModel.saveUrge(urge(), now + Duration.ofSeconds(1), null, setOf(1))
         shadowOf(Looper.getMainLooper()).idle()
 
         val saved = runBlocking { checkNotNull(repository.urge(urgeId).first()) }

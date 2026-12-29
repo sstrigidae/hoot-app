@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -90,13 +89,11 @@ import app.hibou.tracker.ui.addiction.addictionOwl
 import app.hibou.tracker.ui.addiction.relapse.RelapseQuestion
 import app.hibou.tracker.ui.addiction.relapse.RelapseRefused
 import app.hibou.tracker.ui.common.AppTextButton
-import app.hibou.tracker.ui.common.MomentPicker
 import app.hibou.tracker.ui.common.OwlTitle
 import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.SnackbarMotion
 import app.hibou.tracker.ui.common.UndoSnackbar
 import app.hibou.tracker.ui.common.bottomFade
-import app.hibou.tracker.ui.common.isSameMinute
 import app.hibou.tracker.ui.common.timeText
 import app.hibou.tracker.ui.settings.DataErrorDialog
 import app.hibou.tracker.ui.settings.DataSnackbar
@@ -189,7 +186,7 @@ fun HomeScreen(
                 current.urge,
                 bottomBar,
                 onRelapse = viewModel::askRelapse,
-                onRelapseAfterUrge = viewModel::askWhen,
+                onUrgePassed = viewModel::urgePassed,
                 onCharts = { onCharts(current.addiction.id) },
             ) {
                 SnackbarMotion(viewModel.discarded != null) {
@@ -201,54 +198,8 @@ fun HomeScreen(
     }
 
     if (viewModel.asking != null) RelapseQuestion(viewModel::confirmRelapse, viewModel::cancelRelapse)
-    viewModel.askingWhen?.let { urge ->
-        var picking by rememberSaveable { mutableStateOf(false) }
-        if (picking) {
-            MomentPicker(
-                initial = urge.at,
-                onPick = {
-                    viewModel.recordRelapseOfUrge(if (isSameMinute(it, urge.at)) urge.at else it)
-                },
-                onDismiss = viewModel::cancelWhen,
-            )
-        } else {
-            WhenQuestion(
-                urge.at,
-                onThen = { viewModel.recordRelapseOfUrge(urge.at) },
-                onNow = { viewModel.recordRelapseOfUrge(null) },
-                onOther = { picking = true },
-                onDismiss = viewModel::cancelWhen,
-            )
-        }
-    }
     viewModel.error?.let { RelapseRefused(it, viewModel::errorShown) }
     DataErrorDialog(dataViewModel)
-}
-
-@Composable
-private fun WhenQuestion(
-    urgeAt: Instant,
-    onThen: () -> Unit,
-    onNow: () -> Unit,
-    onOther: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.relapse_when_question)) },
-        text = {
-            Column {
-                val button = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                AppTextButton(onThen, button) {
-                    Text(stringResource(R.string.relapse_then, timeText(LocalContext.current, urgeAt)))
-                }
-                AppTextButton(onNow, button) { Text(stringResource(R.string.now)) }
-                AppTextButton(onOther, button) { Text(stringResource(R.string.other_time)) }
-            }
-        },
-        confirmButton = {},
-        dismissButton = { AppTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
 }
 
 @Composable
@@ -338,8 +289,9 @@ private fun Counter(
     /** The urge to ask about, if any. */
     urge: Urge?,
     bottomBar: Dp,
-    onRelapse: () -> Unit,
-    onRelapseAfterUrge: () -> Unit,
+    /** With the urge it answers, if it is recorded from there. */
+    onRelapse: (Urge?) -> Unit,
+    onUrgePassed: (Urge) -> Unit,
     onCharts: () -> Unit,
     /** Shown over the list, just above the rows under it. */
     message: @Composable () -> Unit,
@@ -402,10 +354,10 @@ private fun Counter(
         var shown by remember { mutableStateOf(urge) }
         if (urge != null) shown = urge
         AnimatedVisibility(urge != null) {
-            shown?.let { UrgeRow(it.at, onRelapseAfterUrge) }
+            shown?.let { UrgeRow(it.at, onPassed = { onUrgePassed(it) }, onRelapse = { onRelapse(it) }) }
         }
         PrimaryButton(
-            onClick = onRelapse,
+            onClick = { onRelapse(null) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             secondary = true,
             minHeight = 48.dp,
@@ -416,17 +368,21 @@ private fun Counter(
 }
 
 @Composable
-private fun UrgeRow(at: Instant, onRelapse: () -> Unit) {
+private fun UrgeRow(at: Instant, onPassed: () -> Unit, onRelapse: () -> Unit) {
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(start = 32.dp, end = 12.dp, top = 8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(R.string.urge_at, timeText(LocalContext.current, at)),
+            stringResource(R.string.urge_question, timeText(LocalContext.current, at)),
             Modifier.weight(1f).widthIn(min = 128.dp).padding(end = 8.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        AppTextButton(onClick = onRelapse) { Text(stringResource(R.string.had_relapse)) }
+        // Together, so that both go under the text when they do not fit next to it.
+        FlowRow {
+            AppTextButton(onClick = onPassed) { Text(stringResource(R.string.urge_passed)) }
+            AppTextButton(onClick = onRelapse) { Text(stringResource(R.string.urge_relapsed)) }
+        }
     }
 }
 

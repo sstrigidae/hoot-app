@@ -1,6 +1,5 @@
 package app.hibou.tracker.ui.sport.calendar
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,8 +27,9 @@ import app.hibou.tracker.ui.sport.addset.ForgetUndoOnLeave
 import app.hibou.tracker.ui.sport.addset.UndoDelete
 import app.hibou.tracker.ui.sport.today.EditedSet
 import app.hibou.tracker.ui.sport.today.RemovedExercise
+import app.hibou.tracker.ui.sport.today.dateText
 import app.hibou.tracker.ui.sport.today.workoutList
-import java.time.format.DateTimeFormatter
+import java.time.LocalDate
 
 /** The sets of a past or the current day, which can be changed and deleted but not added. */
 @Composable
@@ -53,8 +53,7 @@ fun DayScreen(
     }
 
     val workouts = data.orEmpty()
-    val date = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale)
-        .format(viewModel.date)
+    val date = dateText("dMMMM", viewModel.date, locale, LocalDate.now())
     val title = if (workouts.isEmpty()) {
         date
     } else {

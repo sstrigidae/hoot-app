@@ -121,7 +121,7 @@ fun HistoryScreen(
                                     RelapseRow(entry, triggers, shape) { openedRelapse = entry.relapse.id }
 
                                 is HistoryEntry.OfUrge ->
-                                    UrgeRow(entry, viewModel.outcome(entry.urge), triggers, shape) {
+                                    UrgeRow(entry, triggers, shape) {
                                         openedUrge = entry.urge.id
                                     }
                             }
@@ -179,21 +179,20 @@ private fun periodText(period: Duration): String =
 @Composable
 private fun UrgeRow(
     entry: HistoryEntry.OfUrge,
-    outcome: UrgeOutcome?,
     triggers: List<Trigger>,
     shape: RoundedCornerShape,
     onClick: () -> Unit,
 ) {
     val urge = stringResource(R.string.urge_entry)
-    val result = when (outcome) {
-        UrgeOutcome.RESISTED -> stringResource(R.string.urge_no_relapse)
-        UrgeOutcome.RELAPSED -> stringResource(R.string.relapse)
-        null -> null
+    val result = when (entry.urge.outcome) {
+        UrgeOutcome.RESISTED -> stringResource(R.string.urge_passed)
+        UrgeOutcome.RELAPSED -> stringResource(R.string.urge_relapsed)
+        null -> stringResource(R.string.urge_no_answer)
     }
     EntryRow(
         icon = R.drawable.ic_clock,
         at = entry.at,
-        type = listOfNotNull(urge, result).joinToString(" · "),
+        type = "$urge · $result",
         triggers = triggers.filter { it.id in entry.urge.triggerIds }.map { triggerLabel(it) },
         note = null,
         shape = shape,

@@ -175,6 +175,8 @@ class ExerciseCardTest {
 
         assertEquals("Вівторок, 29 грудня", dayTitle(date, uk, date))
         assertTrue("2026" in dayTitle(date, uk, date.plusYears(1)))
+        assertEquals("29 грудня", dateText("dMMMM", date, uk, date))
+        assertTrue("2026" in dateText("dMMMM", date, uk, date.plusYears(1)))
     }
 
     @Test

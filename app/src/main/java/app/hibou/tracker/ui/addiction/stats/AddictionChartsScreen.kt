@@ -112,8 +112,8 @@ fun AddictionChartsScreen(
             Rows(
                 stringResource(R.string.chart_urges),
                 listOf(
-                    ChartRow(stringResource(R.string.urge_no_relapse), loaded.urgesResisted),
-                    ChartRow(stringResource(R.string.relapse), loaded.urgesRelapsed),
+                    ChartRow(stringResource(R.string.urge_passed), loaded.urgesResisted),
+                    ChartRow(stringResource(R.string.urge_relapsed), loaded.urgesRelapsed),
                 ),
                 empty = stringResource(R.string.chart_needs_urge).takeIf { loaded.urges == 0 },
             )

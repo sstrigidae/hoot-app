@@ -70,7 +70,9 @@ private const val HISTORY = "addiction/{$ADDICTION_ID}/history"
 private const val ADDICTION_CHARTS = "addiction/{$ADDICTION_ID}/charts"
 private const val PICKER = "picker"
 private const val CALENDAR = "calendar"
-private const val DAY = "day/{$DAY_DATE}"
+/** The route of the screen that opened the day. */
+private const val DAY_FROM = "from"
+private const val DAY = "day/{$DAY_DATE}/{$DAY_FROM}"
 private const val WORKOUTS = "workouts"
 private const val CHARTS = "charts"
 private const val CHARTS_PICKER = "charts/picker"
@@ -102,7 +104,9 @@ fun AppNav(navController: NavHostController, shortcut: Shortcut?, onShortcutOpen
         navController.popBackStack(URGE, inclusive = false)
         openSet(id)
     }
-    val openDay = { date: LocalDate -> navController.navigate("day/$date") { launchSingleTop = true } }
+    fun openDay(from: String): (LocalDate) -> Unit = { date ->
+        navController.navigate("day/$date/$from") { launchSingleTop = true }
+    }
     var exerciseDeleted by rememberSaveable { mutableStateOf(false) }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -124,7 +128,7 @@ fun AppNav(navController: NavHostController, shortcut: Shortcut?, onShortcutOpen
                         TodayScreen(
                             bottomBar = bottomBar,
                             onExercise = openSet,
-                            onDay = openDay,
+                            onDay = openDay(TABS),
                             onAllWorkouts = { navController.navigate(WORKOUTS) { launchSingleTop = true } },
                             actions = {
                                 CalendarButton { navController.navigate(CALENDAR) { launchSingleTop = true } }
@@ -211,19 +215,22 @@ fun AppNav(navController: NavHostController, shortcut: Shortcut?, onShortcutOpen
             screen(CALENDAR) {
                 CalendarScreen(
                     onBack = { navController.popBackStack(CALENDAR, inclusive = true) },
-                    onDay = openDay,
+                    onDay = openDay(CALENDAR),
                 )
             }
             screen(WORKOUTS) {
                 WorkoutsScreen(
                     onBack = { navController.popBackStack(WORKOUTS, inclusive = true) },
-                    onDay = openDay,
+                    onDay = openDay(WORKOUTS),
                 )
             }
             screen(DAY) { entry ->
-                // That of the screen the day was opened from, which outlives this one and offers to undo.
+                // That of the screen the day was opened from, which outlives this one and offers to undo. Not
+                // the previous entry of the controller: another screen can be over the day.
                 val edit: EditSetViewModel = viewModel(
-                    remember(entry) { checkNotNull(navController.previousBackStackEntry) },
+                    remember(entry) {
+                        navController.getBackStackEntry(checkNotNull(entry.arguments?.getString(DAY_FROM)))
+                    },
                     factory = EditSetViewModel.Factory,
                 )
                 DayScreen(onBack = { navController.popBackStack(DAY, inclusive = true) }, editViewModel = edit)

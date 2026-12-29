@@ -100,9 +100,12 @@ interface BackupDao {
     @Insert
     suspend fun insertUrgeTriggers(rows: List<UrgeTriggerEntity>)
 
-    /** All or nothing. */
+    @Query(ANSWER_OLD_URGES)
+    suspend fun answerOldUrges()
+
+    /** All or nothing. With [oldUrges] their outcomes are found as in the update of the database. */
     @Transaction
-    suspend fun replace(rows: AllRows) {
+    suspend fun replace(rows: AllRows, oldUrges: Boolean) {
         deleteSets()
         deleteExercises()
         deleteAddictions()
@@ -115,5 +118,6 @@ interface BackupDao {
         insertRelapseTriggers(rows.relapseTriggers)
         insertUrges(rows.urges)
         insertUrgeTriggers(rows.urgeTriggers)
+        if (oldUrges) answerOldUrges()
     }
 }

@@ -18,6 +18,7 @@ enum class BuiltinTrigger {
 fun lacksProcrastination(names: List<String>): Boolean =
     names.none { name -> listOf("Прокрастинація", "Procrastination").any { it.equals(name, ignoreCase = true) } }
 
+/** What the user answered, never computed from the relapses. */
 enum class UrgeOutcome { RESISTED, RELAPSED }
 
 /** With a [preset] the [name] is only what it was saved under; [shownName] is the one to show. */
@@ -30,7 +31,7 @@ data class Trigger(val id: Long, val builtin: BuiltinTrigger?, val name: String?
 
 data class Relapse(val id: Long, val at: Instant, val note: String?)
 
-/** [outcome] is only kept for urges saved by older versions; what is shown comes from [urgeOutcome]. */
+/** A null [outcome] is no answer. */
 data class Urge(
     val id: Long,
     val addictionId: Long,

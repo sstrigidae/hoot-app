@@ -10,6 +10,7 @@ import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.data.db.MIGRATION_2_3
 import app.hibou.tracker.data.db.MIGRATION_3_4
 import app.hibou.tracker.data.db.MIGRATION_4_5
+import app.hibou.tracker.data.db.MIGRATION_5_6
 import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
@@ -75,14 +76,14 @@ class MigrationTest {
     fun theSchemaIsRightAfterTheUpdateFromVersion1() {
         createVersion1()
 
-        helper.runMigrationsAndValidate(5, listOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)).close()
+        helper.runMigrationsAndValidate(6, listOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)).close()
     }
 
     @Test
     fun theSchemaIsRightAfterTheUpdateFromVersion2() {
         createVersion2()
 
-        helper.runMigrationsAndValidate(5, listOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)).close()
+        helper.runMigrationsAndValidate(6, listOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)).close()
     }
 
     @Test
@@ -110,9 +111,10 @@ class MigrationTest {
             assertEquals(listOf(emptySet(), setOf(5L, 6L)), relapses.map { it.triggerIds })
             assertEquals(
                 listOf(
-                    Urge(9, 1, at.plusSeconds(170), setOf(5), UrgeOutcome.RESISTED),
+                    // By the relapse after them, not by what was stored.
+                    Urge(9, 1, at.plusSeconds(170), setOf(5), UrgeOutcome.RELAPSED),
                     Urge(8, 1, at.plusSeconds(160), emptySet(), UrgeOutcome.RELAPSED),
-                    Urge(4, 1, at.plusSeconds(150), setOf(6), null),
+                    Urge(4, 1, at.plusSeconds(150), setOf(6), UrgeOutcome.RELAPSED),
                 ),
                 history.entries.filterIsInstance<HistoryEntry.OfUrge>().map { it.urge },
             )
@@ -165,7 +167,7 @@ class MigrationTest {
     fun theSchemaIsRightAfterTheUpdateFromVersion3() {
         helper.createDatabase(3).close()
 
-        helper.runMigrationsAndValidate(5, listOf(MIGRATION_3_4, MIGRATION_4_5)).close()
+        helper.runMigrationsAndValidate(6, listOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)).close()
     }
 
     @Test
@@ -205,7 +207,7 @@ class MigrationTest {
     fun theSchemaIsRightAfterTheUpdateFromVersion4() {
         helper.createDatabase(4).close()
 
-        helper.runMigrationsAndValidate(5, listOf(MIGRATION_4_5)).close()
+        helper.runMigrationsAndValidate(6, listOf(MIGRATION_4_5, MIGRATION_5_6)).close()
     }
 
     @Test
@@ -239,10 +241,58 @@ class MigrationTest {
                 assertEquals(Relapse(id, at.plusSeconds(100), "Sample note"), (relapse as HistoryEntry.OfRelapse).relapse)
                 assertEquals(setOf(id), relapse.triggerIds)
                 assertEquals(
-                    HistoryEntry.OfUrge(Urge(id, id, at.plusSeconds(50), setOf(id), UrgeOutcome.RESISTED)),
+                    HistoryEntry.OfUrge(Urge(id, id, at.plusSeconds(50), setOf(id), UrgeOutcome.RELAPSED)),
                     urge,
                 )
             }
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun theSchemaIsRightAfterTheUpdateFromVersion5() {
+        helper.createDatabase(5).close()
+
+        helper.runMigrationsAndValidate(6, listOf(MIGRATION_5_6)).close()
+    }
+
+    @Test
+    fun theUpdateFromVersion5StoresTheComputedOutcomes() = runBlocking {
+        val hours3 = 3 * 60 * 60L
+        val now = Instant.now().epochSecond
+        // The time of an urge, the time of a relapse of its addiction and the stored outcome.
+        val urges = listOf(
+            Triple(at.epochSecond, at.epochSecond, null),
+            Triple(at.epochSecond, at.epochSecond + hours3, "'RESISTED'"),
+            Triple(at.epochSecond, at.epochSecond + hours3 + 1, "'RELAPSED'"),
+            Triple(at.epochSecond, at.epochSecond - 1, null),
+            Triple(now - 60, now - 61, "'RESISTED'"),
+            Triple(now - 60, now - 30, null),
+            Triple(now - hours3 - 60, now - hours3 - 61, null),
+        )
+        helper.createDatabase(5).use {
+            urges.forEachIndexed { index, (urge, relapse, stored) ->
+                val id = index + 1
+                it.execSQL("INSERT INTO addiction VALUES ($id, 'Example $id', 0, NULL)")
+                it.execSQL("INSERT INTO relapse VALUES ($id, $id, $relapse, NULL)")
+                it.execSQL("INSERT INTO urge VALUES ($id, $id, $urge, $stored)")
+            }
+        }
+
+        val database = AppDatabase.open(context)
+        try {
+            val saved = database.backupDao().urges()
+            assertEquals(urges.map { it.first }, saved.map { it.at.epochSecond })
+            assertEquals(
+                listOf(
+                    UrgeOutcome.RELAPSED, UrgeOutcome.RELAPSED, UrgeOutcome.RESISTED, UrgeOutcome.RESISTED,
+                    // Still within the three hours, so it waits for an answer.
+                    null,
+                    UrgeOutcome.RELAPSED, UrgeOutcome.RESISTED,
+                ),
+                saved.map { it.outcome },
+            )
         } finally {
             database.close()
         }

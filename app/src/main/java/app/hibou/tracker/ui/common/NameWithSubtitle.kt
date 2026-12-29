@@ -1,5 +1,6 @@
 package app.hibou.tracker.ui.common
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalTextStyle
@@ -24,7 +25,8 @@ internal fun NameWithSubtitle(
     style: TextStyle = LocalTextStyle.current,
     fontWeight: FontWeight? = null,
 ) {
-    Column(modifier) {
+    // In a row taller than the text the text is in the middle.
+    Column(modifier, verticalArrangement = Arrangement.Center) {
         Text(name, nameModifier, style = style.tight(), fontWeight = fontWeight)
         if (subtitle != null) {
             Text(

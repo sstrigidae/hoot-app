@@ -25,7 +25,7 @@ import app.hibou.tracker.domain.addiction.presetsOf
         UrgeEntity::class,
         UrgeTriggerEntity::class,
     ],
-    version = 5,
+    version = 6,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @TypeConverters(Converters::class)
@@ -40,7 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
         // TRUNCATE instead of WAL: auto backup copies a single database file.
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "app.db")
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .setJournalMode(JournalMode.TRUNCATE)
                 .build()
     }
@@ -112,4 +112,19 @@ internal val MIGRATION_4_5 = object : Migration(4, 5) {
             if (preset != null) connection.execSQL("UPDATE addiction SET preset = '${preset.name}' WHERE id = $id")
         }
     }
+}
+
+/**
+ * Before version 6 the outcome of an urge was computed: a relapse up to 3 hours after it, or 3 hours without
+ * one. This stores that result over whatever was in the column. The urges that had none yet wait for an answer.
+ */
+internal const val ANSWER_OLD_URGES =
+    "UPDATE urge SET outcome = CASE " +
+        "WHEN EXISTS (SELECT 1 FROM relapse WHERE relapse.addiction_id = urge.addiction_id " +
+        "AND relapse.at BETWEEN urge.at AND urge.at + 10800) THEN 'RELAPSED' " +
+        "WHEN strftime('%s', 'now') - urge.at > 10800 THEN 'RESISTED' END"
+
+/** The tables stay the same. */
+internal val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(connection: SQLiteConnection) = connection.execSQL(ANSWER_OLD_URGES)
 }

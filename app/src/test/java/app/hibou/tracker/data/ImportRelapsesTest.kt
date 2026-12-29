@@ -8,6 +8,7 @@ import app.hibou.tracker.data.transfer.AddictionCsvRow
 import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.stats
 import app.hibou.tracker.ui.addiction.allBuiltinTriggerNames
@@ -193,5 +194,20 @@ class ImportRelapsesTest {
         assertEquals(ImportCount(1, 0), import(named("Порнографія", 2)))
         assertEquals(1, repository.relapses(custom).first().size)
         assertEquals(1, repository.relapses(9).first().size)
+    }
+
+    @Test
+    fun onlyAnImportedRelapseAfterTheOpenUrgeAnswersIt() = runBlocking {
+        val id = repository.addAddiction("Example", day(1))!!
+        val urge = repository.addUrge(id, day(5))
+        val hour = Duration.ofHours(1)
+        suspend fun import(end: Instant) = repository.importRelapses(
+            listOf(AddictionCsvRow("Example", day(1), end, null, emptyList())), zone, names, now = day(5) + hour,
+        )
+
+        import(day(4))
+        assertEquals(null, repository.urge(urge).first()!!.outcome)
+        import(day(5) + hour)
+        assertEquals(UrgeOutcome.RELAPSED, repository.urge(urge).first()!!.outcome)
     }
 }

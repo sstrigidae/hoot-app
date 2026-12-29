@@ -37,6 +37,9 @@ private const val PROCRASTINATION_VERSION = 3
 /** The first version of the file with the presets. */
 private const val PRESET_VERSION = 5
 
+/** The first version of the file with the answers of the urges. */
+private const val OUTCOME_VERSION = 6
+
 /** The copy of everything: both sections and the settings. */
 class BackupRepository(
     private val dao: BackupDao,
@@ -79,7 +82,7 @@ class BackupRepository(
                     relapses = relapses[addiction.id].orEmpty()
                         .map { BackupRelapse(it.id, it.at, it.note, relapseTriggerIds[it.id].orEmpty()) },
                     urges = urges[addiction.id].orEmpty()
-                        .map { BackupUrge(it.id, it.at, urgeTriggerIds[it.id].orEmpty()) },
+                        .map { BackupUrge(it.id, it.at, urgeTriggerIds[it.id].orEmpty(), it.outcome) },
                 )
             },
         )
@@ -88,7 +91,8 @@ class BackupRepository(
     fun parse(text: String): BackupJson = parseBackup(text, catalog.associate { it.id to it.type })
 
     /** Replaces both sections, or changes nothing if it fails. The [backup] must already be checked. */
-    suspend fun replaceRecords(backup: Backup) = dao.replace(backup.toRows())
+    suspend fun replaceRecords(backup: Backup) =
+        dao.replace(backup.toRows(), oldUrges = backup.formatVersion < OUTCOME_VERSION)
 
     /** Only after [replaceRecords]: they name one of its addictions. */
     suspend fun replaceSettings(backup: Backup) = with(backup.settings) {
@@ -124,7 +128,7 @@ class BackupRepository(
             relapse.triggerIds.map { RelapseTriggerEntity(relapse.id, it) }
         },
         urges = addictions.flatMap { addiction ->
-            addiction.urges.map { UrgeEntity(it.id, addiction.id, it.at, outcome = null) }
+            addiction.urges.map { UrgeEntity(it.id, addiction.id, it.at, it.outcome) }
         },
         urgeTriggers = addictions.flatMap { it.urges }.flatMap { urge ->
             urge.triggerIds.map { UrgeTriggerEntity(urge.id, it) }

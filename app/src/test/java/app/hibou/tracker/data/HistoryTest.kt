@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.domain.addiction.HistoryEntry
+import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.stats
 import java.time.Duration
 import java.time.Instant
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -113,19 +115,64 @@ class HistoryTest {
     fun anUrgeIsSavedWithItsTriggersOrNotAtAll() = runBlocking {
         val urge = repository.addUrge(addiction, start + day)
         val (first, second) = history().triggers.map { it.id }
-        repository.updateUrge(urge, start + day, setOf(first))
+        repository.updateUrge(urge, start + day, null, setOf(first))
 
         // A trigger that does not exist breaks the whole save.
-        runCatching { repository.updateUrge(urge, start + day.multipliedBy(2), setOf(second, -1)) }
+        runCatching { repository.updateUrge(urge, start + day.multipliedBy(2), UrgeOutcome.RESISTED, setOf(second, -1)) }
 
         val saved = checkNotNull(repository.urge(urge).first())
         assertEquals(start + day, saved.at)
+        assertNull(saved.outcome)
         assertEquals(setOf(first), saved.triggerIds)
 
         repository.deleteUrge(urge)
-        repository.updateUrge(urge, start + day, setOf(first))
+        repository.updateUrge(urge, start + day, null, setOf(first))
         assertEquals(0, count("urge"))
         assertEquals(0, count("urge_trigger"))
+    }
+
+    private fun outcome(urge: Long) = runBlocking { repository.urge(urge).first()!!.outcome }
+
+    @Test
+    fun aRelapseAnswersOnlyTheOpenUrgeOfItsAddiction() = runBlocking {
+        val hour = Duration.ofHours(1)
+        val other = checkNotNull(repository.addAddiction("Another example", start))
+        val expired = repository.addUrge(addiction, start + hour)
+        val ofOther = repository.addUrge(other, start + day)
+        val open = repository.addUrge(addiction, start + day)
+
+        relapse(start + day + hour.multipliedBy(5))
+
+        assertEquals(listOf(null, null, UrgeOutcome.RELAPSED), listOf(expired, ofOther, open).map(::outcome))
+
+        // An urge that has passed stays so, and one open for 12 hours is not answered any more.
+        repository.setUrgePassed(ofOther)
+        repository.addRelapse(other, start + day + hour)
+        assertEquals(UrgeOutcome.RESISTED, outcome(ofOther))
+        val late = repository.addUrge(other, start + day.multipliedBy(2))
+        repository.addRelapse(other, start + day.multipliedBy(2) + hour.multipliedBy(12))
+        assertNull(outcome(late))
+    }
+
+    @Test
+    fun aLateTapOnPassedKeepsTheRelapse() = runBlocking {
+        val urge = repository.addUrge(addiction, start + day)
+        repository.addRelapseOfUrge(urge, start + day)
+
+        repository.setUrgePassed(urge)
+
+        assertEquals(UrgeOutcome.RELAPSED, outcome(urge))
+    }
+
+    @Test
+    fun theAnswerStaysWhenItsRelapseIsMovedOrDeleted() = runBlocking {
+        val urge = repository.addUrge(addiction, start + day)
+        val relapse = checkNotNull(repository.addRelapseOfUrge(urge, start + day))
+
+        repository.updateRelapse(relapse, start + day.multipliedBy(2), null, emptySet())
+        assertEquals(UrgeOutcome.RELAPSED, outcome(urge))
+        repository.deleteRelapse(relapse)
+        assertEquals(UrgeOutcome.RELAPSED, outcome(urge))
     }
 
     @Test

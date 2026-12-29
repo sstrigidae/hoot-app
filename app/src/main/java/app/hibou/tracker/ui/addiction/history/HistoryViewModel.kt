@@ -17,7 +17,6 @@ import app.hibou.tracker.domain.addiction.RelapseTimeError
 import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.relapseTimeError
-import app.hibou.tracker.domain.addiction.urgeOutcome
 import app.hibou.tracker.ui.addiction.relapse.ADDICTION_ID
 import java.time.Instant
 import kotlinx.coroutines.Job
@@ -42,12 +41,6 @@ class HistoryViewModel(
         private set
 
     private var undoTimeout: Job? = null
-
-    /** Null while it is not known yet. */
-    fun outcome(urge: Urge): UrgeOutcome? {
-        val entries = history.value?.entries.orEmpty()
-        return urgeOutcome(urge.at, entries.filterIsInstance<HistoryEntry.OfRelapse>().map { it.at }, now())
-    }
 
     /** A null [time] leaves the time of [relapse] as it is. */
     fun timeError(relapse: Relapse, time: Instant?): RelapseTimeError? {
@@ -75,9 +68,10 @@ class HistoryViewModel(
         return relapseTimeError(time, history.startAt, emptyList(), now())
     }
 
-    fun saveUrge(urge: Urge, time: Instant?, triggerIds: Set<Long>) {
+    /** The [outcome] is only the answer: it neither adds nor deletes a relapse. */
+    fun saveUrge(urge: Urge, time: Instant?, outcome: UrgeOutcome?, triggerIds: Set<Long>) {
         if (urgeTimeError(time) != null) return
-        viewModelScope.launch { repository.updateUrge(urge.id, time ?: urge.at, triggerIds) }
+        viewModelScope.launch { repository.updateUrge(urge.id, time ?: urge.at, outcome, triggerIds) }
     }
 
     fun deleteUrge(urge: Urge) {

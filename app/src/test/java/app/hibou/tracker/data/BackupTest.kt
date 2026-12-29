@@ -8,10 +8,12 @@ import app.hibou.tracker.data.catalog.CatalogName
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.data.settings.SettingsStore
 import app.hibou.tracker.data.transfer.Backup
+import app.hibou.tracker.data.transfer.BackupAddiction
 import app.hibou.tracker.data.transfer.BackupJson
 import app.hibou.tracker.data.transfer.backupJson
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
@@ -81,7 +83,8 @@ class BackupTest {
         addictions.addRelapse(id, at.plusSeconds(120))
         val urge = addictions.addUrge(id, at.plusSeconds(50))
         triggers.take(2).forEach { addictions.toggleUrgeTrigger(urge, it.id) }
-        addictions.addUrge(id, at.plusSeconds(90))
+        addictions.setUrgePassed(addictions.addUrge(id, at.plusSeconds(130)))
+        addictions.addUrge(id, at.plusSeconds(140))
         settings.replace(weeklyGoal = 5, lastAddictionId = id)
         return id
     }
@@ -99,6 +102,8 @@ class BackupTest {
         backups.replaceSettings(backup)
     }
 
+    private fun BackupAddiction.withoutAnswers() = copy(urges = urges.map { it.copy(outcome = null) })
+
     private suspend fun export(): Backup = backups.backup(now)
 
     @Test
@@ -112,11 +117,13 @@ class BackupTest {
         restore(text)
 
         assertEquals(before, export())
-        assertEquals(3 + 2 + 1 + 2 + 2, before.recordCount)
+        assertEquals(3 + 2 + 1 + 2 + 3, before.recordCount)
         assertEquals(before.recordCount, backups.recordCount.first())
         assertEquals(id, settings.lastAddictionId.first())
         assertEquals(5, settings.weeklyGoal.first())
-        assertEquals(listOf(2, 0), before.addictions.single().urges.map { it.triggerIds.size })
+        val urges = before.addictions.single().urges
+        assertEquals(listOf(2, 0, 0), urges.map { it.triggerIds.size })
+        assertEquals(listOf(null, UrgeOutcome.RESISTED, null), urges.map { it.outcome })
         assertEquals(listOf(62.35, null, 10.0), before.sets.map { it.weightKg })
     }
 
@@ -147,8 +154,31 @@ class BackupTest {
         val added = first.triggers.last()
         assertEquals(BuiltinTrigger.PROCRASTINATION, added.builtin)
         assertFalse(added.hidden)
-        assertEquals(old.addictions[0], first.copy(triggers = first.triggers - added))
+        assertEquals(
+            old.addictions[0].withoutAnswers(),
+            first.copy(triggers = first.triggers - added).withoutAnswers(),
+        )
         assertEquals(old.addictions[1], second)
+    }
+
+    @Test
+    fun theUrgesOfAnOlderFileGetTheComputedOutcomes() = runBlocking {
+        val id = addictions.addAddiction("Example", at)!!
+        val recent = Instant.now().minusSeconds(60)
+        addictions.addUrge(id, at.plusSeconds(60))
+        addictions.addUrge(id, at.plusSeconds(100_000))
+        addictions.addUrge(id, recent)
+        addictions.addRelapse(id, at.plusSeconds(120))
+        val new = export()
+
+        for (version in 1..5) {
+            restore(backupJson(new.copy(formatVersion = version)))
+
+            assertEquals(
+                listOf(UrgeOutcome.RELAPSED, UrgeOutcome.RESISTED, null),
+                export().addictions.single().urges.map { it.outcome },
+            )
+        }
     }
 
     @Test
@@ -241,7 +271,7 @@ class BackupTest {
             )
             assertEquals(old.map { it.name }, restored.map { it.name })
             assertEquals(example.relapses, restored.first().relapses)
-            assertEquals(example.urges, restored.first().urges)
+            assertEquals(example.withoutAnswers().urges, restored.first().withoutAnswers().urges)
         }
     }
 }

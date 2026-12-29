@@ -31,6 +31,7 @@ import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.Trigger
 import app.hibou.tracker.domain.addiction.Urge
+import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.ui.addiction.TriggerChip
 import app.hibou.tracker.ui.addiction.relapse.relapseTimeErrorText
 import app.hibou.tracker.ui.addiction.triggerLabel
@@ -179,6 +180,31 @@ private fun TriggerChoice(triggers: List<Trigger>, saved: Set<Long>, selected: S
     }
 }
 
+/** Choosing the chosen answer again takes it back. */
+@Composable
+private fun OutcomeChoice(selected: UrgeOutcome?, onChange: (UrgeOutcome?) -> Unit) {
+    Column {
+        Text(
+            stringResource(R.string.urge_outcome),
+            Modifier.padding(horizontal = 8.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                UrgeOutcome.RESISTED to R.string.urge_passed,
+                UrgeOutcome.RELAPSED to R.string.urge_relapsed,
+            ).forEach { (outcome, label) ->
+                val on = outcome == selected
+                TriggerChip(
+                    selected = on,
+                    onClick = { onChange(if (on) null else outcome) },
+                    label = { Text(stringResource(label)) },
+                )
+            }
+        }
+    }
+}
+
 /** A panel that changes or deletes one saved urge. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -191,6 +217,7 @@ internal fun UrgeSheet(
 ) {
     // Outside the sheet, so what is changed is saved together with the screen.
     var selected by key(urge.id) { rememberSaveable { mutableStateOf(urge.triggerIds) } }
+    var outcome by key(urge.id) { rememberSaveable { mutableStateOf(urge.outcome) } }
     /** Null while the time is not changed. */
     var time by key(urge.id) { rememberSaveable { mutableStateOf<Instant?>(null) } }
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -206,7 +233,7 @@ internal fun UrgeSheet(
         footer = {
             PrimaryButton(
                 onClick = {
-                    viewModel.saveUrge(urge, time, selected)
+                    viewModel.saveUrge(urge, time, outcome, selected)
                     close(onClose)
                 },
                 enabled = error == null,
@@ -243,6 +270,7 @@ internal fun UrgeSheet(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
+            OutcomeChoice(outcome) { outcome = it }
             TriggerChoice(triggers, urge.triggerIds, selected) { selected = it }
         }
     }

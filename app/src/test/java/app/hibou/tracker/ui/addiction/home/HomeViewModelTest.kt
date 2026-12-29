@@ -9,6 +9,7 @@ import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.domain.addiction.Relapse
 import app.hibou.tracker.domain.addiction.RelapseTimeError
 import app.hibou.tracker.domain.addiction.Urge
+import app.hibou.tracker.domain.addiction.UrgeOutcome
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -228,12 +229,12 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun aTapWithinTenMinutesOpensTheSameUrge() {
+    fun aTapOpensTheSameUrgeForTwelveHours() {
         add("First")
         val first = startUrge()
         viewModel.urgeOpened()
 
-        now += Duration.ofMinutes(10) - Duration.ofSeconds(1)
+        now += Duration.ofHours(12) - Duration.ofSeconds(1)
         viewModel.refresh()
         viewModel.startUrge()
         await { viewModel.openUrge != null }
@@ -246,6 +247,24 @@ class HomeViewModelTest {
         viewModel.startUrge()
         await { viewModel.openUrge != null }
         assertEquals(now, urge(viewModel.openUrge!!.urgeId)?.at)
+        assertEquals(first.urgeId + 1, viewModel.openUrge!!.urgeId)
+        assertNull(urge(first.urgeId)?.outcome)
+    }
+
+    @Test
+    fun aTapAfterTheAnswerSavesANewUrge() {
+        add("First")
+        val first = startUrge()
+        viewModel.urgeOpened()
+        val asked = waitFor { it.current?.urge != null }.current!!.urge!!
+
+        viewModel.urgePassed(asked)
+        waitFor { it.current?.urge == null }
+        assertEquals(UrgeOutcome.RESISTED, urge(first.urgeId)?.outcome)
+        viewModel.refresh()
+        viewModel.startUrge()
+        await { viewModel.openUrge != null }
+
         assertEquals(first.urgeId + 1, viewModel.openUrge!!.urgeId)
     }
 
@@ -309,86 +328,69 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun theLatestUrgeIsAskedAboutWhenItsTimerEnds() {
-        val (_, saved) = urgeAgo(Duration.ofMinutes(10) - Duration.ofSeconds(1))
-        assertNull(viewModel.home.value!!.current!!.urge)
+    fun theOpenUrgeIsAskedAboutForTwelveHours() {
+        val (_, saved) = urgeAgo(Duration.ofHours(12) - Duration.ofSeconds(1))
+        assertEquals(saved, viewModel.home.value!!.current!!.urge)
 
         now += Duration.ofSeconds(1)
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        viewModel.refresh()
 
-        waitFor { it.current?.urge == saved }
+        waitFor { it.current?.urge == null }
     }
 
     @Test
-    fun theRelapseCanBeRecordedAtTheTimeOfTheUrge() {
+    fun aRelapseFromTheQuestionTakesTheTriggersAndAnswersTheUrge() {
         val (id, saved) = urgeAgo(Duration.ofHours(5))
         val chosen = runBlocking { repository.triggers(id).first().take(2).map { it.id }.toSet() }
         runBlocking { chosen.forEach { repository.toggleUrgeTrigger(saved.id, it) } }
-        waitFor { it.current?.urge?.triggerIds == chosen }
+        val asked = waitFor { it.current?.urge?.triggerIds == chosen }.current!!.urge
 
-        viewModel.askWhen()
-        viewModel.recordRelapseOfUrge(saved.at)
-        viewModel.recordRelapseOfUrge(null)
+        viewModel.askRelapse(asked)
+        viewModel.confirmRelapse()
+        viewModel.confirmRelapse()
         await { viewModel.recorded != null }
 
         val relapse = relapses(id).single()
-        assertEquals(saved.at, relapse.at)
+        assertEquals(now, relapse.at)
         assertEquals(RecordedRelapse(id, relapse.id), viewModel.recorded)
         assertEquals(chosen, runBlocking { repository.relapseTriggers(relapse.id).first() })
+        assertEquals(UrgeOutcome.RELAPSED, urge(saved.id)?.outcome)
         waitFor { it.current?.urge == null }
-
-        // Without that relapse the question is back.
-        runBlocking { repository.deleteRelapse(relapse.id) }
-        waitFor { it.current?.urge != null }
     }
 
     @Test
-    fun aRelapseOfAnUrgeCanBeRecordedAsOfNow() {
-        val (id, _) = urgeAgo(Duration.ofHours(5))
+    fun theLeavingRowOfAnotherAddictionDoesNothing() {
+        val second = add("Second")
+        val (first, saved) = urgeAgo(Duration.ofHours(1))
+        viewModel.select(first)
+        waitFor { it.current?.urge == saved }
+        viewModel.select(second)
+        waitFor { it.current?.addiction?.id == second }
 
-        viewModel.askWhen()
-        viewModel.recordRelapseOfUrge(null)
-        await { viewModel.recorded != null }
-
-        assertEquals(now, relapses(id).single().at)
-        // Outside the window of the urge, but it has been answered.
-        assertNull(waitFor { it.current?.stats?.relapses7Days?.last == 1 }.current!!.urge)
-    }
-
-    @Test
-    fun theRelapseOfAnUrgeMayBeRecordedBeforeALaterOne() {
-        val (id, saved) = urgeAgo(Duration.ofHours(5))
-        viewModel.askWhen()
-        runBlocking { repository.addRelapse(id, now) }
-
-        viewModel.recordRelapseOfUrge(saved.at)
-        await { viewModel.recorded != null }
-
-        assertNull(viewModel.error)
-        assertEquals(listOf(saved.at, now), relapses(id).map { it.at })
-    }
-
-    @Test
-    fun aWrongTimeAfterAnUrgeIsExplained() {
-        val (id, _) = urgeAgo(Duration.ofHours(1))
-
-        viewModel.askWhen()
-        viewModel.recordRelapseOfUrge(now + Duration.ofMinutes(1))
-        await { viewModel.error != null }
-
-        assertEquals(RelapseTimeError.InFuture, viewModel.error)
-        assertEquals(emptyList<Relapse>(), relapses(id))
-    }
-
-    @Test
-    fun aCancelledQuestionSavesNothing() {
-        val (id, _) = urgeAgo(Duration.ofHours(1))
-
-        viewModel.askWhen()
-        viewModel.cancelWhen()
-        viewModel.recordRelapseOfUrge(null)
+        viewModel.askRelapse(saved)
+        assertNull(viewModel.asking)
+        viewModel.urgePassed(saved)
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(emptyList<Relapse>(), relapses(id))
+        assertNull(urge(saved.id)?.outcome)
+        assertEquals(emptyList<Relapse>(), relapses(first) + relapses(second))
+    }
+
+    @Test
+    fun aPlainRelapseAnswersTheOpenUrgeWithoutItsTriggers() {
+        val (id, saved) = urgeAgo(Duration.ofHours(5))
+        val trigger = runBlocking { repository.triggers(id).first().first().id }
+        runBlocking { repository.toggleUrgeTrigger(saved.id, trigger) }
+
+        // A cancelled question about the urge leaves nothing behind.
+        viewModel.askRelapse(saved)
+        viewModel.cancelRelapse()
+        viewModel.askRelapse()
+        viewModel.confirmRelapse()
+        await { viewModel.recorded != null }
+
+        assertEquals(UrgeOutcome.RELAPSED, urge(saved.id)?.outcome)
+        val relapse = relapses(id).single()
+        assertEquals(emptySet<Long>(), runBlocking { repository.relapseTriggers(relapse.id).first() })
     }
 }

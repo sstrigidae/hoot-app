@@ -29,13 +29,15 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** "Tuesday 27 December", with the year once it is not the current one. */
-internal fun dayTitle(date: LocalDate, locale: Locale, today: LocalDate): String {
-    val skeleton = if (date.year == today.year) "EEEEdMMMM" else "EEEEdMMMMyyyy"
-    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
-        .format(date)
-        .replaceFirstChar { it.titlecase(locale) }
+/** The [date] with the parts of [skeleton], and with the year once it is not the current one. */
+internal fun dateText(skeleton: String, date: LocalDate, locale: Locale, today: LocalDate): String {
+    val parts = if (date.year == today.year) skeleton else skeleton + "yyyy"
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, parts), locale).format(date)
 }
+
+/** "Tuesday 27 December". */
+internal fun dayTitle(date: LocalDate, locale: Locale, today: LocalDate): String =
+    dateText("EEEEdMMMM", date, locale, today).replaceFirstChar { it.titlecase(locale) }
 
 /** A day in a feed of workouts: a date header and read-only rows. A tap anywhere opens the day. */
 internal fun LazyListScope.workoutDay(day: WorkoutDay, locale: Locale, onDay: (LocalDate) -> Unit) {

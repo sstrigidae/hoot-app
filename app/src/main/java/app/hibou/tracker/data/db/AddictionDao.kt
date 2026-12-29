@@ -9,6 +9,8 @@ import app.hibou.tracker.data.transfer.AddictionCsvRow
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.TriggerNameError
+import app.hibou.tracker.domain.addiction.UrgeOutcome
+import app.hibou.tracker.domain.addiction.isUrgeOpen
 import app.hibou.tracker.domain.addiction.presetNamed
 import app.hibou.tracker.domain.addiction.triggerNameError
 import java.time.Instant
@@ -54,6 +56,17 @@ interface AddictionDao {
     /** Returns -1 if the addiction already has a relapse at that time. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertRelapse(relapse: RelapseEntity): Long
+
+    /** A relapse after the open urge answers it. Returns -1 like [insertRelapse]. */
+    @Transaction
+    suspend fun insertRelapseAndAnswer(relapse: RelapseEntity, now: Instant): Long {
+        val id = insertRelapse(relapse)
+        val urge = findLatestUrge(relapse.addictionId)
+        if (id != -1L && urge != null && relapse.at >= urge.at && isUrgeOpen(urge.at, urge.outcome, now)) {
+            setUrgeOutcome(urge.id, UrgeOutcome.RELAPSED)
+        }
+        return id
+    }
 
     @Query("UPDATE relapse SET at = :at, note = :note WHERE id = :id")
     suspend fun updateRelapse(id: Long, at: Instant, note: String?)
@@ -105,6 +118,16 @@ interface AddictionDao {
     @Query("SELECT * FROM urge WHERE addiction_id = :addictionId ORDER BY at DESC, id DESC LIMIT 1")
     fun latestUrge(addictionId: Long): Flow<UrgeWithTriggers?>
 
+    @Query("SELECT * FROM urge WHERE addiction_id = :addictionId ORDER BY at DESC, id DESC LIMIT 1")
+    suspend fun findLatestUrge(addictionId: Long): UrgeEntity?
+
+    @Query("UPDATE urge SET outcome = :outcome WHERE id = :id")
+    suspend fun setUrgeOutcome(id: Long, outcome: UrgeOutcome)
+
+    /** Does nothing if there is an answer already. */
+    @Query("UPDATE urge SET outcome = 'RESISTED' WHERE id = :id AND outcome IS NULL")
+    suspend fun setUrgePassed(id: Long)
+
     @Transaction
     @Query("SELECT * FROM urge WHERE id = :id")
     suspend fun findUrge(id: Long): UrgeWithTriggers?
@@ -122,16 +145,16 @@ interface AddictionDao {
     }
 
     /** Returns how many rows were changed. */
-    @Query("UPDATE urge SET at = :at WHERE id = :id")
-    suspend fun updateUrge(id: Long, at: Instant): Int
+    @Query("UPDATE urge SET at = :at, outcome = :outcome WHERE id = :id")
+    suspend fun updateUrge(id: Long, at: Instant, outcome: UrgeOutcome?): Int
 
     @Query("DELETE FROM urge_trigger WHERE urge_id = :urgeId")
     suspend fun deleteUrgeTriggers(urgeId: Long)
 
     /** Does nothing if the urge is gone. */
     @Transaction
-    suspend fun updateUrgeWithTriggers(id: Long, at: Instant, triggerIds: Set<Long>) {
-        if (updateUrge(id, at) == 0) return
+    suspend fun updateUrgeWithTriggers(id: Long, at: Instant, outcome: UrgeOutcome?, triggerIds: Set<Long>) {
+        if (updateUrge(id, at, outcome) == 0) return
         deleteUrgeTriggers(id)
         insertUrgeTriggers(triggerIds.map { UrgeTriggerEntity(id, it) })
     }
@@ -145,14 +168,17 @@ interface AddictionDao {
     suspend fun takeUrge(id: Long): UrgeWithTriggers? = findUrge(id)?.also { deleteUrge(id) }
 
     /**
-     * Saves the relapse with the triggers of the urge. Returns -1 and changes nothing if the urge is gone, or
+     * Saves the relapse with the triggers of the urge, which it answers. Returns -1 and changes nothing if the urge is gone, or
      * there is already a relapse at that time.
      */
     @Transaction
     suspend fun insertRelapseOfUrge(urgeId: Long, at: Instant): Long {
         val (urge, triggerIds) = findUrge(urgeId) ?: return -1
-        val id = insertRelapse(RelapseEntity(0, urge.addictionId, at, null))
-        if (id != -1L) insertRelapseTriggers(triggerIds.map { RelapseTriggerEntity(id, it) })
+        val id = insertRelapseAndAnswer(RelapseEntity(0, urge.addictionId, at, null), now = at)
+        if (id != -1L) {
+            insertRelapseTriggers(triggerIds.map { RelapseTriggerEntity(id, it) })
+            setUrgeOutcome(urgeId, UrgeOutcome.RELAPSED)
+        }
         return id
     }
 
@@ -236,6 +262,7 @@ interface AddictionDao {
         rows: List<AddictionCsvRow>,
         zone: ZoneId,
         builtinNames: Map<BuiltinTrigger, List<String>>,
+        now: Instant,
     ): ImportCount {
         var added = 0
         for ((name, ofAddiction) in rows.groupBy { it.addiction }) {
@@ -247,7 +274,7 @@ interface AddictionDao {
             val times = relapseTimeList(addictionId).mapTo(mutableSetOf()) { it.atZone(zone).toLocalDateTime() }
             for (row in ofAddiction) {
                 if (!times.add(row.end.atZone(zone).toLocalDateTime())) continue
-                val id = insertRelapse(RelapseEntity(0, addictionId, row.end, row.note))
+                val id = insertRelapseAndAnswer(RelapseEntity(0, addictionId, row.end, row.note), now)
                 val triggerIds = row.triggers.map { triggerIdByName(addictionId, it, builtinNames) }.distinct()
                 insertRelapseTriggers(triggerIds.map { RelapseTriggerEntity(id, it) })
                 added++

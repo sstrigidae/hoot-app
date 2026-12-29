@@ -15,10 +15,9 @@ import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.domain.addiction.RelapseTimeError
 import app.hibou.tracker.domain.addiction.Stats
 import app.hibou.tracker.domain.addiction.Urge
-import app.hibou.tracker.domain.addiction.asksAboutUrge
+import app.hibou.tracker.domain.addiction.isUrgeOpen
 import app.hibou.tracker.domain.addiction.relapseTimeError
 import app.hibou.tracker.domain.addiction.stats
-import app.hibou.tracker.domain.addiction.untilUrgeQuestionChanges
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,7 +37,7 @@ import kotlinx.coroutines.launch
 /** [current] is null when there are no addictions. */
 data class Home(val addictions: List<Addiction>, val current: Current?)
 
-/** [urge] is the latest one while the screen asks whether a relapse followed it. */
+/** [urge] is the open one, which the screen asks about. */
 data class Current(val addiction: Addiction, val stats: Stats, val urge: Urge?)
 
 data class RecordedRelapse(val addictionId: Long, val relapseId: Long)
@@ -70,10 +69,9 @@ class HomeViewModel(
                         while (true) {
                             val time = now()
                             val stats = stats(selected.startAt, times, time)
-                            val asked = urge?.takeIf { asksAboutUrge(it.at, times, time) }
-                            emit(Home(all, Current(selected, stats, asked)))
-                            val minute = untilNextMinute(stats.currentStreak)
-                            delay(minOf(minute, urge?.let { untilUrgeQuestionChanges(it.at, time) } ?: minute))
+                            val open = urge?.takeIf { isUrgeOpen(it.at, it.outcome, time) }
+                            emit(Home(all, Current(selected, stats, open)))
+                            delay(untilNextMinute(stats.currentStreak))
                         }
                     }
             }
@@ -98,7 +96,7 @@ class HomeViewModel(
     private var undoTimeout: Job? = null
 
     /**
-     * Saves the urge at once, or opens the one whose timer is still going. Does nothing until the screen is
+     * Saves the urge at once, or opens the one without an answer. Does nothing until the screen is
      * back, so a double tap saves one.
      */
     fun startUrge() {
@@ -165,8 +163,21 @@ class HomeViewModel(
     var error by mutableStateOf<RelapseTimeError?>(null)
         private set
 
-    fun askRelapse() {
+    /** The urge that the relapse will answer with its triggers, null for the plain button. */
+    private var askingUrge: Urge? = null
+
+    /** The row of an urge can still be tapped while it fades out, even over another addiction. */
+    private fun isAsked(urge: Urge) = urge.id == home.value?.current?.urge?.id
+
+    fun askRelapse(urge: Urge? = null) {
+        if (urge != null && !isAsked(urge)) return
         asking = home.value?.current?.addiction
+        askingUrge = urge
+    }
+
+    fun urgePassed(urge: Urge) {
+        if (!isAsked(urge)) return
+        viewModelScope.launch { repository.setUrgePassed(urge.id) }
     }
 
     fun cancelRelapse() {
@@ -176,41 +187,19 @@ class HomeViewModel(
     /** Does nothing without a question, so a double tap saves one relapse. */
     fun confirmRelapse() {
         val addiction = asking ?: return
+        val urge = askingUrge
         asking = null
         val at = now()
         viewModelScope.launch {
             val times = repository.relapses(addiction.id).first().map { it.at }
             error = relapseTimeError(at, addiction.startAt, times, at)
             if (error == null) {
-                repository.addRelapse(addiction.id, at)?.let { recorded = RecordedRelapse(addiction.id, it) }
-            }
-        }
-    }
-
-    /** The urge the question "When?" is about, null while there is no question. */
-    var askingWhen by mutableStateOf<Urge?>(null)
-        private set
-
-    fun askWhen() {
-        askingWhen = home.value?.current?.urge
-    }
-
-    fun cancelWhen() {
-        askingWhen = null
-    }
-
-    /** A null [time] means now. Does nothing without a question, so a double tap saves one relapse. */
-    fun recordRelapseOfUrge(time: Instant?) {
-        val urge = askingWhen ?: return
-        askingWhen = null
-        val present = now()
-        val at = time ?: present
-        viewModelScope.launch {
-            val addiction = repository.addictions.first().find { it.id == urge.addictionId } ?: return@launch
-            val times = repository.relapses(addiction.id).first().map { it.at }
-            error = relapseTimeError(at, addiction.startAt, times, present)
-            if (error == null) {
-                repository.addRelapseOfUrge(urge.id, at)?.let { recorded = RecordedRelapse(addiction.id, it) }
+                val id = if (urge == null) {
+                    repository.addRelapse(addiction.id, at)
+                } else {
+                    repository.addRelapseOfUrge(urge.id, at)
+                }
+                id?.let { recorded = RecordedRelapse(addiction.id, it) }
             }
         }
     }

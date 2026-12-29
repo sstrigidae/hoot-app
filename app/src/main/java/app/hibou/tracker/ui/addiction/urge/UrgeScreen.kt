@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.ui.addiction.TriggerChip
 import app.hibou.tracker.ui.addiction.relapse.RelapseQuestion
 import app.hibou.tracker.ui.addiction.relapse.RelapseRefused
@@ -48,12 +49,12 @@ fun UrgeScreen(
 ) {
     val form by viewModel.form.collectAsStateWithLifecycle()
     val urge = form?.urge
-    val gone = form != null && urge == null
-    LaunchedEffect(gone, viewModel.relapseId) {
+    val over = form != null && (urge == null || urge.outcome == UrgeOutcome.RESISTED)
+    LaunchedEffect(over, viewModel.relapseId) {
         val relapseId = viewModel.relapseId
         if (relapseId != null) {
             urge?.let { onRelapse(it.addictionId, relapseId) }
-        } else if (gone) {
+        } else if (over) {
             onClose()
         }
     }
@@ -120,8 +121,17 @@ fun UrgeScreen(
             PrimaryButton(onClick = onAddSet, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.add_set), textAlign = TextAlign.Center)
             }
-            PrimaryButton(onClick = viewModel::askRelapse, modifier = Modifier.fillMaxWidth(), secondary = true) {
-                Text(stringResource(R.string.had_relapse), textAlign = TextAlign.Center)
+            // With a large font they go one under the other.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PrimaryButton(onClick = viewModel::passed, modifier = Modifier.weight(1f), secondary = true) {
+                    Text(stringResource(R.string.urge_passed), textAlign = TextAlign.Center)
+                }
+                PrimaryButton(onClick = viewModel::askRelapse, modifier = Modifier.weight(1f), secondary = true) {
+                    Text(stringResource(R.string.urge_relapsed), textAlign = TextAlign.Center)
+                }
             }
         }
     }

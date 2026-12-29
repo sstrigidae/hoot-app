@@ -2,6 +2,7 @@ package app.hibou.tracker.data.transfer
 
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
@@ -27,7 +28,7 @@ class BackupJsonTest {
             BackupTrigger(2, null, "Sample trigger", hidden = false),
         ),
         relapses = listOf(BackupRelapse(1, at, "text", listOf(1, 2))),
-        urges = listOf(BackupUrge(1, at, listOf(1, 2))),
+        urges = listOf(BackupUrge(1, at, listOf(1, 2), UrgeOutcome.RESISTED), BackupUrge(2, at, emptyList())),
     )
     private val other = BackupAddiction(
         id = 2,
@@ -39,7 +40,7 @@ class BackupJsonTest {
         urges = emptyList(),
     )
     private val backup = Backup(
-        formatVersion = 5,
+        formatVersion = 6,
         exportedAt = now,
         settings = BackupSettings(weeklyGoalDays = 4, lastAddictionId = 2),
         customExercises = listOf(exercise, BackupExercise("custom:b", "No zones", ExerciseType.HOLD, emptyMap())),
@@ -65,14 +66,14 @@ class BackupJsonTest {
     @Test
     fun aBackupIsReadBackTheSame() {
         assertEquals(BackupJson.Valid(backup), parse(backupJson(backup)))
-        assertEquals(4 + 2 + 2 + 1 + 1, backup.recordCount)
+        assertEquals(4 + 2 + 2 + 1 + 2, backup.recordCount)
     }
 
     @Test
     fun timesAreIsoInUtcAndWholeSeconds() {
         val text = backupJson(backup.copy(exportedAt = now.plusMillis(123)))
 
-        assertTrue(text, text.startsWith("""{"formatVersion":5,"exportedAt":"2020-01-10T12:00:00Z","""))
+        assertTrue(text, text.startsWith("""{"formatVersion":6,"exportedAt":"2020-01-10T12:00:00Z","""))
         assertTrue(text, """"at":"2020-01-02T08:00:00Z"""" in text)
     }
 
@@ -80,20 +81,20 @@ class BackupJsonTest {
     fun aForeignOrDamagedFileIsRefused() {
         val text = backupJson(backup)
         val files = listOf(
-            "", "text", "[]", "{}", "null", """{"formatVersion":{}}""", """{"formatVersion":5}""",
+            "", "text", "[]", "{}", "null", """{"formatVersion":{}}""", """{"formatVersion":6}""",
             text.dropLast(1),
             text.replace("\"urges\"", "\"other\""),
             text.replace("2020-01-02T08:00:00Z", "soon"),
             text.replace("HOLD", "OTHER"),
             text.replace("62.5", "1e999"),
-            text.replace("\"formatVersion\":5", "\"formatVersion\":0"),
+            text.replace("\"formatVersion\":6", "\"formatVersion\":0"),
         )
         for (file in files) assertEquals(file, BackupError.NOT_A_BACKUP, error(file))
     }
 
     @Test
     fun aNewerVersionIsNamedEvenIfItsPartsAreUnknown() {
-        assertEquals(BackupError.NEWER_VERSION, error("""{"formatVersion":6,"everything":[]}"""))
+        assertEquals(BackupError.NEWER_VERSION, error("""{"formatVersion":7,"everything":[]}"""))
     }
 
     /** As the first version of the app wrote it. */
@@ -172,7 +173,7 @@ class BackupJsonTest {
     @Test
     fun wrongAddictionsAndSettingsAreRefused() {
         val relapse = addiction.relapses.single()
-        val urge = addiction.urges.single()
+        val urge = addiction.urges.first()
         val wrong = listOf(
             with(addiction.copy(id = 2)),
             with(addiction.copy(name = "Another example")),

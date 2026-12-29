@@ -36,7 +36,7 @@ class InsightsTest {
         return distributions(History(start, entries.sortedByDescending { it.at }, triggers), present, zone)
     }
 
-    private fun urge(time: Instant, stored: UrgeOutcome? = null) = Urge(time.epochSecond, 1, time, emptySet(), stored)
+    private fun urge(time: Instant, outcome: UrgeOutcome?) = Urge(time.epochSecond, 1, time, emptySet(), outcome)
 
     @Test
     fun hoursAndWeekdaysAreLocalWithTheDayFromMidnight() {
@@ -68,19 +68,17 @@ class InsightsTest {
     }
 
     @Test
-    fun urgeOutcomesAreComputedAndTheUnknownOnesLeftOut() {
+    fun urgeOutcomesAreTheAnswersAndThoseWithoutOneAreLeftOut() {
         val relapse = at(10, 12)
-        val present = at(30, 0)
         val data = distributions(
             listOf(relapse),
             urges = listOf(
-                urge(relapse - Duration.ofHours(1), stored = UrgeOutcome.RESISTED),
-                urge(at(20, 0), stored = UrgeOutcome.RELAPSED),
-                urge(at(25, 0)),
-                // Less than three hours ago.
-                urge(present - Duration.ofHours(1)),
+                // The relapses around do not matter.
+                urge(relapse - Duration.ofHours(1), UrgeOutcome.RESISTED),
+                urge(at(20, 0), UrgeOutcome.RELAPSED),
+                urge(at(22, 0), UrgeOutcome.RESISTED),
+                urge(relapse - Duration.ofMinutes(1), null),
             ),
-            present = present,
         )
 
         assertEquals(4, data.urges)

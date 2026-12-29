@@ -15,7 +15,8 @@ import app.hibou.tracker.domain.addiction.Relapse
 import app.hibou.tracker.domain.addiction.Trigger
 import app.hibou.tracker.domain.addiction.TriggerNameError
 import app.hibou.tracker.domain.addiction.Urge
-import app.hibou.tracker.domain.addiction.isUrgeGoing
+import app.hibou.tracker.domain.addiction.UrgeOutcome
+import app.hibou.tracker.domain.addiction.isUrgeOpen
 import app.hibou.tracker.domain.addiction.periods
 import app.hibou.tracker.domain.addiction.presetNamed
 import java.time.Instant
@@ -69,9 +70,9 @@ class AddictionRepository(private val dao: AddictionDao) {
     /** The id of the addiction that a file calls [name], in either language if it is a preset. */
     suspend fun findAddiction(name: String): Long? = dao.findAddiction(name)?.id
 
-    /** Returns null and changes nothing if there is already a relapse at that second. */
+    /** For a relapse happening now: it answers the open urge. Returns null and changes nothing if there is already a relapse at that second. */
     suspend fun addRelapse(addictionId: Long, at: Instant): Long? =
-        dao.insertRelapse(RelapseEntity(0, addictionId, at, null)).takeIf { it != -1L }
+        dao.insertRelapseAndAnswer(RelapseEntity(0, addictionId, at, null), now = at).takeIf { it != -1L }
 
     /** Sets the time, the text and the triggers. The time must already be checked. */
     suspend fun updateRelapse(id: Long, at: Instant, note: String?, triggerIds: Set<Long>) =
@@ -79,21 +80,23 @@ class AddictionRepository(private val dao: AddictionDao) {
 
     fun relapseTriggers(relapseId: Long): Flow<Set<Long>> = dao.relapseTriggers(relapseId).map { it.toSet() }
 
-    /** The periods on both sides of it become one. */
+    /** The periods on both sides of it become one. The answer of an urge stays as it was marked. */
     suspend fun deleteRelapse(id: Long) = dao.deleteRelapse(id)
 
-    /** Sets the time and the triggers. The time must already be checked. */
-    suspend fun updateUrge(id: Long, at: Instant, triggerIds: Set<Long>) =
-        dao.updateUrgeWithTriggers(id, at, triggerIds)
+    /** Sets the time, the answer and the triggers. The time must already be checked. */
+    suspend fun updateUrge(id: Long, at: Instant, outcome: UrgeOutcome?, triggerIds: Set<Long>) =
+        dao.updateUrgeWithTriggers(id, at, outcome, triggerIds)
+
+    /** The answer "It passed". An answer given before stays: the button can be tapped while its screen leaves. */
+    suspend fun setUrgePassed(id: Long) = dao.setUrgePassed(id)
 
     /** The relapse it led to stays. */
     suspend fun deleteUrge(id: Long) = dao.deleteUrge(id)
 
-    /** Saves an urge, or returns the one whose timer is still going. One at a time, so two taps save one. */
+    /** Saves an urge, or returns the open one. One at a time, so two taps save one. */
     suspend fun startUrge(addictionId: Long, at: Instant): Long = startingUrge.withLock {
-        val times = relapses(addictionId).first().map { it.at }
-        val going = latestUrge(addictionId).first()?.takeIf { isUrgeGoing(it.at, times, at) }
-        going?.id ?: addUrge(addictionId, at)
+        val open = latestUrge(addictionId).first()?.takeIf { isUrgeOpen(it.at, it.outcome, at) }
+        open?.id ?: addUrge(addictionId, at)
     }
 
     suspend fun addUrge(addictionId: Long, at: Instant): Long =
@@ -104,16 +107,17 @@ class AddictionRepository(private val dao: AddictionDao) {
     /** Adds the trigger to the urge or takes it back. */
     suspend fun toggleUrgeTrigger(urgeId: Long, triggerId: Long) = dao.toggleUrgeTrigger(urgeId, triggerId)
 
+    /** Only this one can be open. */
     fun latestUrge(addictionId: Long): Flow<Urge?> = dao.latestUrge(addictionId).map { it?.toUrge() }
 
-    /** Returns null and changes nothing if the urge is gone, or there is a relapse at that second. */
+    /** Answers the urge too. Returns null and changes nothing if the urge is gone, or there is a relapse at that second. */
     suspend fun addRelapseOfUrge(urgeId: Long, at: Instant): Long? =
         dao.insertRelapseOfUrge(urgeId, at).takeIf { it != -1L }
 
     /** For an urge recorded by mistake. Returns what was deleted. */
     suspend fun discardUrge(id: Long): Urge? = dao.takeUrge(id)?.toUrge()
 
-    /** With its old id, time and triggers, so it is the same urge again. */
+    /** With its old id, time, answer and triggers, so it is the same urge again. */
     suspend fun restoreUrge(urge: Urge) =
         dao.insertUrgeWithTriggers(UrgeEntity(urge.id, urge.addictionId, urge.at, urge.outcome), urge.triggerIds)
 
@@ -143,7 +147,8 @@ class AddictionRepository(private val dao: AddictionDao) {
         rows: List<AddictionCsvRow>,
         zone: ZoneId,
         builtinNames: Map<BuiltinTrigger, List<String>>,
-    ): ImportCount = dao.importRelapses(rows, zone, builtinNames)
+        now: Instant = Instant.now(),
+    ): ImportCount = dao.importRelapses(rows, zone, builtinNames, now)
 
     private fun UrgeWithTriggers.toUrge() =
         Urge(urge.id, urge.addictionId, urge.at, triggerIds.toSet(), urge.outcome)

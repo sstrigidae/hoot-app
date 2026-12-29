@@ -71,6 +71,7 @@ data class Distributions(
     val triggers: List<TriggerCount>,
     /** Relapses by the full days that the period they ended has lasted, in growing order of days. */
     val byStreakDay: Map<Long, Int>,
+    /** With those without an answer. */
     val urges: Int,
     val urgesResisted: Int,
     val urgesRelapsed: Int,
@@ -87,7 +88,7 @@ fun distributions(history: History, now: Instant, zone: ZoneId): Distributions {
     val local = times.map { it.atZone(zone) }
     val hours = local.groupingBy { it.hour }.eachCount()
     val weekdays = local.groupingBy { it.dayOfWeek.value }.eachCount()
-    val outcomes = urges.map { urgeOutcome(it.at, times, now) }
+    val outcomes = urges.map { it.urge.outcome }
     return Distributions(
         periods = periods,
         relapseDays = local.mapTo(mutableSetOf()) { it.toLocalDate() },

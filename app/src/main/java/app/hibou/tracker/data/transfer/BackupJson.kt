@@ -3,6 +3,7 @@ package app.hibou.tracker.data.transfer
 import app.hibou.tracker.data.settings.WEEKLY_GOAL_RANGE
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.triggerNameError
 import app.hibou.tracker.domain.sport.CUSTOM_PREFIX
 import app.hibou.tracker.domain.sport.ExerciseType
@@ -28,9 +29,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonTransformingSerializer
 
 /** Grows only with a change that older versions of the app cannot read. */
-const val BACKUP_VERSION = 5
+const val BACKUP_VERSION = 6
 
-/** Everything the app keeps. Only "preset" has a default, so a file with another part missing is refused. */
+/** Everything the app keeps. Only "preset" and "outcome" have a default, so a file with another part missing is refused. */
 @Serializable
 data class Backup(
     val formatVersion: Int,
@@ -90,12 +91,13 @@ data class BackupRelapse(
     val triggerIds: List<Long>,
 )
 
-/** Without the outcome, which is computed from the relapses. */
+/** The [outcome] is left out without an answer, and came in version 6. */
 @Serializable
 data class BackupUrge(
     val id: Long,
     @Serializable(InstantSerializer::class) val at: Instant,
     val triggerIds: List<Long>,
+    val outcome: UrgeOutcome? = null,
 )
 
 /** In version 1 an urge had one trigger or null, in "triggerId". */

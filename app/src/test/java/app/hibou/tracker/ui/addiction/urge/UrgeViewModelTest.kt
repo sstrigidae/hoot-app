@@ -5,6 +5,7 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.db.AppDatabase
+import app.hibou.tracker.domain.addiction.UrgeOutcome
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -101,7 +102,18 @@ class UrgeViewModelTest {
         await { viewModel.relapseId != null }
 
         assertEquals(listOf(now), relapses().map { it.at })
+        assertEquals(UrgeOutcome.RELAPSED, saved().outcome)
         assertEquals(chosen, runBlocking { repository.relapseTriggers(viewModel.relapseId!!).first() })
+    }
+
+    @Test
+    fun anUrgeThatPassedIsAnswered() {
+        load()
+
+        viewModel.passed()
+        await { viewModel.form.value?.urge?.outcome == UrgeOutcome.RESISTED }
+
+        assertTrue(relapses().isEmpty())
     }
 
     @Test
