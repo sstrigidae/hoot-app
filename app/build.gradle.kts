@@ -21,7 +21,7 @@ android {
         applicationId = "app.hibou.tracker"
         minSdk = 31
         targetSdk = 37
-        versionCode = 7
+        versionCode = 8
         versionName = "1.0"
     }
 

@@ -17,7 +17,6 @@ data class CatalogExercise(
     val type: ExerciseType,
     val name: CatalogName,
     val zones: Map<MuscleZone, Involvement>,
-    val family: String? = null,
     val level: Int? = null,
 ) {
     fun toExercise() = Exercise(id, name.uk, name.en, type, zones, level)

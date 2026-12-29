@@ -4,7 +4,7 @@ import androidx.compose.ui.geometry.Rect
 import app.hibou.tracker.domain.sport.MuscleZone
 
 /**
- * SVG outlines of the body, drawn for this project; ported from docs/mockups/body-map.json.
+ * SVG outlines of the body, drawn for this project.
  * Only the right half is described, the left one is its mirror around [MIRROR_AXIS_X].
  */
 internal object BodyMapPaths {

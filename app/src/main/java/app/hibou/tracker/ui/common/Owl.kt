@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -229,8 +230,8 @@ internal val OWL_HEIGHT = 26.dp
 internal fun OwlTitle(@DrawableRes owl: Int, text: @Composable () -> Unit) {
     // TopAppBar insets a title by 16 dp; the text edge of the screens is 20 dp.
     Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        // Taller than the picture, to be easier to hit.
-        Owl(owl, Modifier.heightIn(min = 48.dp), height = OWL_HEIGHT)
+        // Larger than the picture, to be easier to hit.
+        Owl(owl, Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp), height = OWL_HEIGHT)
         text()
     }
 }

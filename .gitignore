@@ -5,6 +5,9 @@ local.properties
 .gradle/
 build/
 /*.csv
+/*.json
+*.aab
+*.p12
 
 # Локальні робочі файли, не для GitHub
 docs/

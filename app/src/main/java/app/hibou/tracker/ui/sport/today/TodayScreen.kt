@@ -86,8 +86,10 @@ import app.hibou.tracker.ui.sport.addset.EditSetViewModel
 import app.hibou.tracker.ui.sport.addset.ForgetUndoOnLeave
 import app.hibou.tracker.ui.sport.addset.RemoveExerciseSheet
 import app.hibou.tracker.ui.sport.addset.UndoDelete
+import app.hibou.tracker.ui.sport.calendar.offersUndo
 import app.hibou.tracker.ui.sport.setValue
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -162,7 +164,12 @@ fun TodayScreen(
                     .height(bottomBar + 24.dp)
                     .background(Brush.verticalGradient(0f to background.copy(alpha = 0f), 0.65f to background)),
             )
-            UndoDelete(editViewModel, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBar))
+            UndoDelete(
+                editViewModel,
+                Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBar),
+                // Not for a day opened from here: its undo would flash on the way back.
+                offered = offersUndo(editViewModel.deleted, setOfNotNull(data?.past?.date), ZoneId.systemDefault()),
+            )
         }
     }
 

@@ -4,7 +4,7 @@ import java.io.InputStream
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-// The classes of assets/closeups.json, the grips and stances designed in docs/mockups/grip. Do not edit that file by hand.
+// The classes of assets/closeups.json, the grips and stances. Do not edit that file by hand.
 
 @Serializable
 data class CloseUps(
