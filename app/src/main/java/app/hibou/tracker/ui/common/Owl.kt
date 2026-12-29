@@ -1,12 +1,16 @@
 package app.hibou.tracker.ui.common
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -14,6 +18,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -67,6 +72,17 @@ internal fun Owl(modifier: Modifier = Modifier) {
             drawEyes(eyes)
         },
     )
+}
+
+/** The title of a tab with the owl before it. The text needs a start padding of 8 dp. */
+@Composable
+internal fun OwlTitle(text: @Composable () -> Unit) {
+    // TopAppBar insets a title by 16 dp; the text edge of the screens is 20 dp.
+    Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // A pixel of the picture is 2 dp here.
+        Owl(Modifier.size(28.dp, 26.dp))
+        text()
+    }
 }
 
 /** In the pixels of the picture, which is 14 by 13 of them. */

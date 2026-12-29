@@ -27,7 +27,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonTransformingSerializer
 
 /** Grows only with a change that older versions of the app cannot read. */
-const val BACKUP_VERSION = 3
+const val BACKUP_VERSION = 4
 
 /** Everything the app keeps. No field has a default, so a file with a part missing is refused. */
 @Serializable
@@ -44,8 +44,9 @@ data class Backup(
         get() = customExercises.size + sets.size + addictions.sumOf { 1 + it.relapses.size + it.urges.size }
 }
 
+/** Up to version 3 it also had "lockEnabled", which is ignored. */
 @Serializable
-data class BackupSettings(val lockEnabled: Boolean, val weeklyGoalDays: Int, val lastAddictionId: Long?)
+data class BackupSettings(val weeklyGoalDays: Int, val lastAddictionId: Long?)
 
 @Serializable
 data class BackupExercise(
@@ -126,7 +127,7 @@ sealed interface BackupJson {
     data class Invalid(val error: BackupError) : BackupJson
 }
 
-// A field added without a new version is not an error.
+// A field added without a new version is not an error, nor is one that is no longer used.
 private val json = Json { ignoreUnknownKeys = true }
 
 fun backupJson(backup: Backup): String = json.encodeToString(backup)

@@ -7,7 +7,6 @@ import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,15 +29,6 @@ class SettingsStoreTest {
 
         // The backup rules include only this folder of the files.
         assertTrue(File(context.filesDir, "datastore/settings.preferences_pb").exists())
-    }
-
-    @Test
-    fun theLockIsOnUntilItIsTurnedOff(): Unit = runBlocking {
-        val settings = AppContainer(context).settings
-        assertTrue(settings.lockEnabled.first())
-
-        settings.setLockEnabled(false)
-        assertFalse(settings.lockEnabled.first())
     }
 
     @Test

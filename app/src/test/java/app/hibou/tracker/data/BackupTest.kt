@@ -81,7 +81,7 @@ class BackupTest {
         val urge = addictions.addUrge(id, at.plusSeconds(50))
         triggers.take(2).forEach { addictions.toggleUrgeTrigger(urge, it.id) }
         addictions.addUrge(id, at.plusSeconds(90))
-        settings.replace(lockEnabled = false, weeklyGoal = 5, lastAddictionId = id)
+        settings.replace(weeklyGoal = 5, lastAddictionId = id)
         return id
     }
 
@@ -89,7 +89,7 @@ class BackupTest {
         sport.sets.first().forEach { sport.deleteSets(listOf(it)) }
         sport.customExercises.first().forEach { sport.deleteCustomExercise(it.id) }
         addictions.addictions.first().forEach { addictions.deleteAddiction(it.id) }
-        settings.replace(lockEnabled = true, weeklyGoal = 2, lastAddictionId = null)
+        settings.replace(weeklyGoal = 2, lastAddictionId = null)
     }
 
     private suspend fun restore(text: String) {
@@ -115,7 +115,6 @@ class BackupTest {
         assertEquals(before.recordCount, backups.recordCount.first())
         assertEquals(id, settings.lastAddictionId.first())
         assertEquals(5, settings.weeklyGoal.first())
-        assertFalse(settings.lockEnabled.first())
         assertEquals(listOf(2, 0), before.addictions.single().urges.map { it.triggerIds.size })
         assertEquals(listOf(62.35, null, 10.0), before.sets.map { it.weightKg })
     }

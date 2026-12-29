@@ -88,7 +88,7 @@ import app.hibou.tracker.ui.addiction.relapse.RelapseQuestion
 import app.hibou.tracker.ui.addiction.relapse.RelapseRefused
 import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.MomentPicker
-import app.hibou.tracker.ui.common.Owl
+import app.hibou.tracker.ui.common.OwlTitle
 import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.SnackbarMotion
 import app.hibou.tracker.ui.common.UndoSnackbar
@@ -152,11 +152,12 @@ fun HomeScreen(
     ) {
         TopAppBar(
             title = {
-                if (current == null) {
-                    // TopAppBar insets a title by 16 dp; the text edge is 20 dp.
-                    Text(stringResource(R.string.tab_addiction), Modifier.padding(start = 4.dp))
-                } else {
-                    AddictionMenu(home!!, viewModel::select, onAdd)
+                OwlTitle {
+                    if (current == null) {
+                        Text(stringResource(R.string.tab_addiction), Modifier.padding(start = 8.dp))
+                    } else {
+                        AddictionMenu(home!!, viewModel::select, onAdd)
+                    }
                 }
             },
             actions = {
@@ -257,7 +258,7 @@ private fun AddictionMenu(home: Home, onSelect: (Long) -> Unit, onAdd: () -> Uni
                 .clip(RoundedCornerShape(24.dp))
                 .clickable(role = Role.DropdownList) { open = true }
                 .heightIn(min = 48.dp)
-                .padding(start = 4.dp, end = 4.dp),
+                .padding(start = 8.dp, end = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -306,17 +307,11 @@ private fun NoAddictions(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Owl()
-                Text(
-                    stringResource(R.string.no_addictions),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            Text(
+                stringResource(R.string.no_addictions),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
         message()
         AppTextButton(

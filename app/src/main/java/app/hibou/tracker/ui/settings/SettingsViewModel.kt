@@ -13,14 +13,7 @@ import kotlinx.coroutines.launch
 
 class SettingsViewModel(private val settings: SettingsStore) : ViewModel() {
     /** Null while loading. */
-    val lockEnabled = settings.lockEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    /** Null while loading. */
     val weeklyGoal = settings.weeklyGoal.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    fun setLockEnabled(enabled: Boolean) {
-        viewModelScope.launch { settings.setLockEnabled(enabled) }
-    }
 
     fun changeWeeklyGoal(days: Int) {
         viewModelScope.launch { settings.changeWeeklyGoal(days) }

@@ -1,31 +1,22 @@
-package app.hibou.tracker.ui.lock
+package app.hibou.tracker.ui
 
-import android.app.Activity
-import android.app.KeyguardManager
-import android.content.Intent
-import android.net.Uri
-import android.os.Bundle
+import android.app.LocaleManager
 import android.os.Looper
-import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.inspector.WindowInspector
 import androidx.compose.ui.node.RootForTest
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.core.view.children
-import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.App
 import app.hibou.tracker.MainActivity
 import app.hibou.tracker.domain.sport.WorkoutSet
-import java.io.ByteArrayOutputStream
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -38,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
@@ -45,13 +37,12 @@ import org.robolectric.shadows.ShadowChoreographer
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w600dp-h900dp")
-class MainActivityLockTest {
+class MainActivityTest {
     private lateinit var running: ActivityController<MainActivity>
     private val app = ApplicationProvider.getApplicationContext<App>()
 
     @Before
     fun prepare() {
-        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
         // Frames come only as the time moves, otherwise an endless animation never lets the looper go idle.
         ShadowChoreographer.setPaused(true)
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
@@ -110,71 +101,52 @@ class MainActivityLockTest {
         assertTrue(click.action!!())
     }
 
-    private fun MainActivity.unlock() = ViewModelProvider(this)[LockViewModel::class.java].onUnlocked()
+    private fun start(): ActivityController<MainActivity> =
+        Robolectric.buildActivity(MainActivity::class.java).setup().also { running = it }
 
-    private fun MainActivity.assertOnlyTheLockIsShown() {
-        waitFor("Unlock")
-        assertEquals(listOf("Unlock"), texts())
-        assertFalse(onBackPressedDispatcher.hasEnabledCallbacks())
-    }
-
-    private fun start(state: Bundle? = null): ActivityController<MainActivity> =
-        Robolectric.buildActivity(MainActivity::class.java).run {
-            if (state == null) setup() else setup(state)
-        }.also { running = it }
-
-    private fun ActivityController<MainActivity>.leaveFor(seconds: Long) {
-        pause().stop()
-        SystemClock.setCurrentTimeMillis(SystemClock.uptimeMillis() + seconds * 1_000)
-        restart().resume()
+    /** What the system does after the choice: the activity is made anew. */
+    private fun changeLanguage(tag: String) {
+        RuntimeEnvironment.setQualifiers("+$tag")
+        running.configurationChange(app.resources.configuration).visible()
     }
 
     @Test
-    fun theLockReplacesTheContentAndUnlockingReturnsToTheSameScreen() {
-        val controller = start()
-        val activity = controller.get()
-        assertEquals(0, activity.window.attributes.flags and FLAG_SECURE)
-        activity.assertOnlyTheLockIsShown()
+    fun screenshotsAreAllowed() {
+        assertEquals(0, start().get().window.attributes.flags and FLAG_SECURE)
+    }
 
-        activity.unlock()
-        waitFor("Settings")
+    @Test
+    fun theLanguageInUseIsSelectedAndAnotherCanBeChosen() {
+        val locales = app.getSystemService(LocaleManager::class.java)
+        start()
+        click("Settings")
+        waitFor("English")
+        assertTrue(isSelected("English"))
+        assertFalse(isSelected("Українська"))
+        assertTrue(locales.applicationLocales.isEmpty)
+
+        click("Українська")
+        assertEquals("uk", locales.applicationLocales.toLanguageTags())
+        changeLanguage("uk")
+
+        waitFor("Днів на тиждень для серії")
+        assertTrue(isSelected("Українська"))
+        assertFalse(isSelected("English"))
+    }
+
+    @Test
+    @Config(sdk = [32])
+    fun withoutTheLanguageOfAnAppThereIsNoChoice() {
+        start()
         click("Settings")
         waitFor("Days per week for the streak")
-
-        controller.leaveFor(31)
-        activity.assertOnlyTheLockIsShown()
-        activity.unlock()
-        waitFor("Days per week for the streak")
+        assertFalse("English" in texts())
     }
 
     @Test
-    fun theScreenSurvivesTwoRestartsWithoutUnlockingBetweenThem() {
-        val first = start()
-        waitFor("Unlock")
-        first.get().unlock()
-        waitFor("Settings")
-        click("Settings")
-        waitFor("Days per week for the streak")
-        val saved = Bundle()
-        first.pause().stop().saveInstanceState(saved).destroy()
-
-        val second = start(saved)
-        second.get().assertOnlyTheLockIsShown()
-        second.pause().stop().saveInstanceState(saved).destroy()
-
-        val third = start(saved)
-        third.get().assertOnlyTheLockIsShown()
-        third.get().unlock()
-        waitFor("Days per week for the streak")
-    }
-
-    @Test
-    fun anOpenPanelDisappearsWithTheLockAndComesBackWithWhatWasTyped() {
+    fun anOpenPanelAndWhatWasTypedOutliveAChangeOfTheLanguage() {
         addPullUps()
-        val controller = start()
-        val activity = controller.get()
-        waitFor("Unlock")
-        activity.unlock()
+        start()
         click("Add set")
         click("Pull-up")
         waitFor("Progress and records")
@@ -184,48 +156,16 @@ class MainActivityLockTest {
         assertTrue(field.config[SemanticsActions.SetText].action!!(AnnotatedString("123")))
         waitFor("123")
 
-        controller.leaveFor(31)
-        activity.assertOnlyTheLockIsShown()
-        activity.unlock()
-        waitFor("Delete")
+        changeLanguage("uk")
+
+        waitFor("Видалити")
         waitFor("123")
-    }
-
-    @Test
-    fun aFileChosenForLongerThanThirtySecondsIsStillWritten() {
-        addPullUps()
-        val file = Uri.parse("content://test/sport.csv")
-        val written = ByteArrayOutputStream()
-        shadowOf(app.contentResolver).registerOutputStream(file, written)
-        val controller = start()
-        val activity = controller.get()
-        waitFor("Unlock")
-        activity.unlock()
-        click("Settings")
-        click("Data")
-        waitFor("Export sport (CSV)")
-        repeat(20) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
-        }
-        click("Export sport (CSV)")
-        val request = shadowOf(activity).nextStartedActivityForResult
-
-        controller.leaveFor(31)
-        // The hardest order: the screen that asked for the file is already gone.
-        activity.assertOnlyTheLockIsShown()
-        shadowOf(activity).receiveResult(request.intent, Activity.RESULT_OK, Intent().setData(file))
-        activity.assertOnlyTheLockIsShown()
-        assertEquals(0, written.size())
-
-        activity.unlock()
-        waitFor("Saved")
-        assertTrue(written.toString("UTF-8").contains("Pull-up"))
+        waitFor("Підтягування")
+        assertFalse("Pull-up" in texts())
     }
 
     @Test
     fun backBeforeTheSlideHasMovedReturnsToSport() {
-        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(false)
         val activity = start().get()
         // The home screen is loaded, so the label of the button changes with the tab.
         click("Addiction")
@@ -249,7 +189,6 @@ class MainActivityLockTest {
 
     @Test
     fun theBarFollowsTheTabAndBackReturnsToSport() {
-        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(false)
         val activity = start().get()
         waitFor("Today")
         click("Addiction")
@@ -266,16 +205,5 @@ class MainActivityLockTest {
         assertFalse(activity.isFinishing)
         // On the first tab "Back" leaves the app again.
         assertFalse(activity.onBackPressedDispatcher.hasEnabledCallbacks())
-    }
-
-    @Test
-    fun withoutAScreenLockTheAppOpensAndTheSwitchIsOffAndExplained() {
-        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(false)
-        start()
-        click("Settings")
-        waitFor("First turn on the phone's screen lock")
-        val switch = nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Switch }
-        assertEquals(ToggleableState.Off, switch.config[SemanticsProperties.ToggleableState])
-        assertTrue(SemanticsProperties.Disabled in switch.config)
     }
 }

@@ -1,6 +1,5 @@
 package app.hibou.tracker.ui
 
-import android.app.KeyguardManager
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -30,7 +29,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowChoreographer
 
-/** The tabs as a whole, in a running app without a lock. */
+/** The tabs as a whole, in a running app. */
 @RunWith(RobolectricTestRunner::class)
 // Native graphics, so that texts are as wide as on a phone.
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -41,7 +40,6 @@ class TabsScreenTest {
 
     @Before
     fun prepare() {
-        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(false)
         // Frames come only as the time moves, so a slide can be stopped halfway.
         ShadowChoreographer.setPaused(true)
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))

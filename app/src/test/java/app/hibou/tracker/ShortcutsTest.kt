@@ -1,12 +1,10 @@
 package app.hibou.tracker
 
-import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.ShortcutManager
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.os.Bundle
 import android.os.Looper
-import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
@@ -16,10 +14,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.core.view.children
-import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.domain.addiction.HistoryEntry
-import app.hibou.tracker.ui.lock.LockViewModel
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.flow.first
@@ -34,6 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
@@ -54,7 +51,6 @@ class ShortcutsTest {
 
     @Before
     fun prepare() {
-        setDeviceSecure(false)
         ShadowChoreographer.setPaused(true)
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
     }
@@ -65,9 +61,6 @@ class ShortcutsTest {
         running.pause().stop().destroy()
         idle()
     }
-
-    private fun setDeviceSecure(secure: Boolean) =
-        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(secure)
 
     private fun idle() = repeat(60) {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
@@ -111,8 +104,6 @@ class ShortcutsTest {
         running.get().onBackPressedDispatcher.onBackPressed()
         idle()
     }
-
-    private fun lock() = ViewModelProvider(running.get())[LockViewModel::class.java]
 
     private fun start(intent: Intent, state: Bundle? = null) {
         running = Robolectric.buildActivity(MainActivity::class.java, intent)
@@ -166,88 +157,28 @@ class ShortcutsTest {
     }
 
     @Test
-    fun anUrgeWaitsBehindTheLock() {
-        setDeviceSecure(true)
+    fun aShortcutThatDidNotOpenBeforeLeavingIsForgotten() {
         val id = addAddiction()
-        start(app.shortcutIntent(Shortcut.URGE))
-        waitFor("Unlock")
+        // Left before the first frame.
+        running = Robolectric.buildActivity(MainActivity::class.java, app.shortcutIntent(Shortcut.URGE))
+        running.create().start().stop().restart().resume().visible()
+        waitFor("Today")
         idle()
-        assertEquals(listOf("Unlock"), texts())
-        assertTrue(urges(id).isEmpty())
 
-        lock().onUnlocked()
-        waitFor(TIMER)
-        assertEquals(1, urges(id).size)
+        assertTrue(urges(id).isEmpty())
+        assertFalse(TIMER in texts())
     }
 
     @Test
-    fun aRunningAppLocksBeforeItOpensTheShortcut() {
-        setDeviceSecure(true)
+    fun theLabelsFollowTheLanguage() {
+        addAddiction()
         startNormally()
-        waitFor("Unlock")
-        lock().onUnlocked()
-        click("Settings")
-        waitFor("Days per week for the streak")
+        await("shortcuts") { published().map { it.shortLabel } == listOf("Add set", "Urge") }
 
-        running.pause().stop()
-        SystemClock.setCurrentTimeMillis(SystemClock.uptimeMillis() + 31_000)
-        running.restart().newIntent(app.shortcutIntent(Shortcut.ADD_SET)).resume()
-        waitFor("Unlock")
-        idle()
-        assertEquals(listOf("Unlock"), texts())
+        RuntimeEnvironment.setQualifiers("+uk")
+        running.configurationChange(app.resources.configuration)
 
-        lock().onUnlocked()
-        waitFor(PICKER)
-    }
-
-    @Test
-    fun aShortcutLeftAtTheLockIsForgottenButThePinScreenKeepsIt() {
-        setDeviceSecure(true)
-        val id = addAddiction()
-        start(app.shortcutIntent(Shortcut.URGE))
-        waitFor("Unlock")
-        assertTrue(lock().prompting)
-        running.pause().stop().restart().resume()
-        assertEquals(Shortcut.URGE, lock().shortcut)
-
-        lock().onPromptFailed(deviceSecure = true)
-        running.pause().stop().restart().resume()
-        lock().onUnlocked()
-        waitFor("Today")
-        idle()
-
-        assertTrue(urges(id).isEmpty())
-        assertFalse(TIMER in texts())
-    }
-
-    @Test
-    fun aShortcutIsForgottenWhenThePromptFailsAfterLeaving() {
-        setDeviceSecure(true)
-        val id = addAddiction()
-        start(app.shortcutIntent(Shortcut.URGE))
-        waitFor("Unlock")
-
-        running.pause().stop()
-        lock().onPromptFailed(deviceSecure = true)
-        running.restart().resume()
-        lock().onUnlocked()
-        waitFor("Today")
-        idle()
-
-        assertTrue(urges(id).isEmpty())
-        assertFalse(TIMER in texts())
-    }
-
-    @Test
-    fun aShortcutSurvivesAPromptCancelledInTheApp() {
-        setDeviceSecure(true)
-        start(app.shortcutIntent(Shortcut.ADD_SET))
-        waitFor("Unlock")
-
-        lock().onPromptFailed(deviceSecure = true)
-        lock().onUnlocked()
-
-        waitFor(PICKER)
+        await("shortcuts") { published().map { it.shortLabel } == listOf("Додати підхід", "Тягне") }
     }
 
     @Test

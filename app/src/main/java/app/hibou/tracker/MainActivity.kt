@@ -6,26 +6,31 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
 import app.hibou.tracker.ui.AppNav
-import app.hibou.tracker.ui.lock.LockScreen
-import app.hibou.tracker.ui.lock.LockViewModel
-import app.hibou.tracker.ui.lock.isDeviceSecure
 import app.hibou.tracker.ui.theme.AppTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+/** Outlives a rotation but not the process, so an old shortcut is never opened later. */
+class PendingShortcut : ViewModel() {
+    var shortcut by mutableStateOf<Shortcut?>(null)
+}
+
 class MainActivity : ComponentActivity() {
-    private val lock: LockViewModel by viewModels { LockViewModel.Factory }
+    private val pending: PendingShortcut by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // A recreated activity gets the same intent again.
-        if (savedInstanceState == null) lock.shortcut = intent.shortcut()
+        if (savedInstanceState == null) pending.shortcut = intent.shortcut()
         lifecycleScope.launch {
             (application as App).container.addictionRepository.addictions
                 .map { it.isNotEmpty() }
@@ -34,34 +39,23 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             AppTheme {
-                // Outside the condition, so the screens and what is typed there outlive the lock.
-                val navController = rememberNavController()
-                val content = rememberSaveableStateHolder()
-                when (lock.locked) {
-                    null -> {}
-                    true -> LockScreen(lock)
-                    false -> content.SaveableStateProvider("content") {
-                        AppNav(navController, lock.shortcut, onShortcutOpened = { lock.shortcut = null })
-                    }
-                }
+                AppNav(
+                    rememberNavController(),
+                    pending.shortcut,
+                    onShortcutOpened = { pending.shortcut = null },
+                )
             }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        lock.shortcut = intent.shortcut()
-    }
-
-    override fun onStart() {
-        lock.onStart(isDeviceSecure())
-        super.onStart()
+        pending.shortcut = intent.shortcut()
     }
 
     override fun onStop() {
-        lock.onStop()
-        // A shortcut left at the lock must not record an urge later. The PIN screen is not leaving.
-        if (!isChangingConfigurations && !lock.prompting) lock.shortcut = null
+        // A shortcut that did not open before the app was left must not record an urge later.
+        if (!isChangingConfigurations) pending.shortcut = null
         super.onStop()
     }
 }

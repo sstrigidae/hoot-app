@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -31,7 +30,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -71,7 +73,7 @@ import app.hibou.tracker.domain.sport.DEFAULT_PERIOD
 import app.hibou.tracker.domain.sport.MuscleZone
 import app.hibou.tracker.domain.sport.PERIODS
 import app.hibou.tracker.domain.sport.WorkoutSet
-import app.hibou.tracker.ui.common.Owl
+import app.hibou.tracker.ui.common.OwlTitle
 import app.hibou.tracker.ui.common.groupShape
 import app.hibou.tracker.ui.common.rememberPress
 import app.hibou.tracker.ui.common.squish
@@ -108,15 +110,23 @@ fun TodayScreen(
         val minutes = data?.takeIf { it.workouts.isNotEmpty() }?.minutes
         TopAppBar(
             title = {
-                Text(
-                    if (minutes == null) {
-                        stringResource(R.string.today)
-                    } else {
-                        stringResource(R.string.today_minutes, minutes)
-                    },
-                    // TopAppBar insets a title by 16 dp; the text edge is 20 dp.
-                    Modifier.padding(start = 4.dp),
-                )
+                OwlTitle {
+                    Text(
+                        if (minutes == null) {
+                            stringResource(R.string.today)
+                        } else {
+                            stringResource(R.string.today_minutes, minutes)
+                        },
+                        Modifier.padding(start = 8.dp),
+                        // With a large font the row has no room for it in full size.
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 10.sp,
+                            maxFontSize = LocalTextStyle.current.fontSize,
+                        ),
+                        softWrap = false,
+                        maxLines = 1,
+                    )
+                }
             },
             actions = { actions() },
         )
@@ -198,20 +208,12 @@ private fun TodayList(
         if (today == null) return@LazyColumn
         if (!today.hasAnySets) {
             item {
-                // Beside the text, where the owl adds no height to the list.
-                Row(
+                Text(
+                    stringResource(R.string.add_first_set),
                     Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Owl(Modifier.size(42.dp, 39.dp))
-                    Text(
-                        stringResource(R.string.add_first_set),
-                        Modifier.weight(1f, fill = false),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
         workoutList(today.workouts, locale, onExercise, onSet, onRemove)

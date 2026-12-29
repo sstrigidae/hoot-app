@@ -1,5 +1,9 @@
 package app.hibou.tracker.ui.settings
 
+import android.app.LocaleManager
+import android.os.Build
+import android.os.LocaleList
+import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,23 +21,24 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -43,14 +48,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.data.settings.WEEKLY_GOAL_RANGE
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.groupShape
-import app.hibou.tracker.ui.lock.isDeviceSecure
 
 @Composable
 fun SettingsScreen(
@@ -60,7 +64,6 @@ fun SettingsScreen(
     onData: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
-    val lockEnabled by viewModel.lockEnabled.collectAsStateWithLifecycle()
     val weeklyGoal by viewModel.weeklyGoal.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize()) {
@@ -74,8 +77,12 @@ fun SettingsScreen(
                 .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            lockEnabled?.let { LockCard(it, viewModel::setLockEnabled) }
-            weeklyGoal?.let { WeeklyGoalCard(it, viewModel::changeWeeklyGoal) }
+            // Older versions of Android have no language of a single app.
+            val hasLanguage = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+            if (hasLanguage) LanguageCard()
+            weeklyGoal?.let {
+                WeeklyGoalCard(it, groupShape(first = !hasLanguage, last = false), viewModel::changeWeeklyGoal)
+            }
             val middle = groupShape(first = false, last = false)
             RowCard(R.string.custom_exercises, shape = middle, onClick = onCustomExercises)
             RowCard(R.string.addictions, shape = middle, onClick = onAddictions)
@@ -83,6 +90,9 @@ fun SettingsScreen(
         }
     }
 }
+
+/** By tag; each is named in itself, whatever the language on the screen. */
+private val LANGUAGES = listOf("uk" to "Українська", "en" to "English")
 
 /** A full width row of a group that is one button. */
 @Composable
@@ -124,49 +134,49 @@ internal fun RowCard(
     }
 }
 
-/** Without a screen lock on the phone there is nothing to unlock with, so the switch is off and explains why. */
+/** Shows the language in use, also when it is the one of the system. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
-private fun LockCard(enabled: Boolean, onChange: (Boolean) -> Unit) {
-    val context = LocalContext.current
-    var deviceSecure by remember { mutableStateOf(context.isDeviceSecure()) }
-    LifecycleResumeEffect(context) {
-        deviceSecure = context.isDeviceSecure()
-        onPauseOrDispose {}
-    }
-    val checked = enabled && deviceSecure
+private fun LanguageCard() {
+    val locales = LocalContext.current.getSystemService(LocaleManager::class.java)
+    val current = if (LocalConfiguration.current.locales[0].language == "uk") "uk" else "en"
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = groupShape(first = true, last = false),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Row(
-            Modifier
-                .toggleable(checked, enabled = deviceSecure, role = Role.Switch, onValueChange = onChange)
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.lock))
-                if (!deviceSecure) {
-                    Text(
-                        stringResource(R.string.lock_needs_screen_lock),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.language))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                LANGUAGES.forEachIndexed { index, (tag, name) ->
+                    SegmentedButton(
+                        selected = tag == current,
+                        // The system keeps the choice and recreates the activity.
+                        onClick = { locales.applicationLocales = LocaleList.forLanguageTags(tag) },
+                        shape = SegmentedButtonDefaults.itemShape(index, LANGUAGES.size),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            name,
+                            autoSize = TextAutoSize.StepBased(
+                                minFontSize = 10.sp,
+                                maxFontSize = LocalTextStyle.current.fontSize,
+                            ),
+                            softWrap = false,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
-            Switch(checked, onCheckedChange = null, enabled = deviceSecure)
         }
     }
 }
 
 @Composable
-private fun WeeklyGoalCard(days: Int, onChange: (Int) -> Unit) {
+private fun WeeklyGoalCard(days: Int, shape: Shape, onChange: (Int) -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = groupShape(first = false, last = false),
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -55,7 +55,6 @@ class BackupRepository(
             formatVersion = BACKUP_VERSION,
             exportedAt = now,
             settings = BackupSettings(
-                lockEnabled = settings.lockEnabled.first(),
                 weeklyGoalDays = settings.weeklyGoal.first(),
                 // It may be deleted by now.
                 lastAddictionId = lastId.takeIf { rows.addictions.any { it.id == lastId } },
@@ -88,7 +87,7 @@ class BackupRepository(
 
     /** Only after [replaceRecords]: they name one of its addictions. */
     suspend fun replaceSettings(backup: Backup) = with(backup.settings) {
-        settings.replace(lockEnabled, weeklyGoalDays, lastAddictionId)
+        settings.replace(weeklyGoalDays, lastAddictionId)
     }
 
     /** What the update of the database adds too. They come last, so their new ids are free. */
