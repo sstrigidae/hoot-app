@@ -21,8 +21,8 @@ android {
         applicationId = "app.hibou.tracker"
         minSdk = 31
         targetSdk = 37
-        versionCode = 9
-        versionName = "1.0"
+        versionCode = 10
+        versionName = "1.0.1"
     }
 
     // Without these entries (as in CI) the standard debug key is used.
