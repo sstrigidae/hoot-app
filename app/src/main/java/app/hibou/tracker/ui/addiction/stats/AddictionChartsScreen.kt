@@ -44,12 +44,15 @@ import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.Distributions
 import app.hibou.tracker.domain.addiction.HOUR_BLOCK
 import app.hibou.tracker.domain.addiction.insights
+import app.hibou.tracker.domain.smoothedTrend
+import app.hibou.tracker.domain.straightTrend
 import app.hibou.tracker.ui.addiction.home.decimalDays
 import app.hibou.tracker.ui.addiction.triggerLabel
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.BarChart
 import app.hibou.tracker.ui.common.ChartBar
 import app.hibou.tracker.ui.common.MonthCalendar
+import app.hibou.tracker.ui.common.TrendCaption
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.text.NumberFormat
 import java.time.DayOfWeek
@@ -203,7 +206,12 @@ private fun Periods(data: Distributions, locale: Locale) {
         )
     }
     val longest = bars.maxBy { it.value }
-    Card(title, stringResource(R.string.chart_most, longest.label, longest.text)) { BarChart(bars) }
+    val days = bars.map { it.value.toDouble() }
+    val straight = straightTrend(days, bars.last().outlined)
+    Card(title, stringResource(R.string.chart_most, longest.label, longest.text)) {
+        BarChart(bars, straight = straight, smoothed = smoothedTrend(days, bars.last().outlined))
+        TrendCaption(straight, R.string.trend_periods_up, R.string.trend_periods_down)
+    }
 }
 
 /** All 24 hours side by side, so that the whole day is seen at once. */

@@ -30,9 +30,9 @@ import app.hibou.tracker.ui.theme.LocalExtraColors
 /** [text] is [value] as written above the point, [label] is written below it. */
 data class ChartPoint(val value: Float, val text: String, val label: String)
 
-/** A line through labelled points. A long one scrolls sideways and starts at its newest end. */
+/** A line through labelled points with a trend over it. A long one scrolls sideways and starts at its newest end. */
 @Composable
-fun LineChart(points: List<ChartPoint>, modifier: Modifier = Modifier) {
+fun LineChart(points: List<ChartPoint>, modifier: Modifier = Modifier, straight: List<Double>? = null) {
     val colors = MaterialTheme.colorScheme
     val line = LocalExtraColors.current.progress
     val labelStyle = MaterialTheme.typography.bodySmall
@@ -49,7 +49,7 @@ fun LineChart(points: List<ChartPoint>, modifier: Modifier = Modifier) {
     val lowest = points.minOf { it.value }
     val range = points.maxOf { it.value } - lowest
     // Equal values lie in the middle.
-    fun height(index: Int) = if (range == 0f) 0.5f else (points[index].value - lowest) / range
+    fun height(value: Float) = if (range == 0f) 0.5f else (value - lowest) / range
 
     LazyRow(
         modifier = modifier.fillMaxWidth(),
@@ -69,16 +69,22 @@ fun LineChart(points: List<ChartPoint>, modifier: Modifier = Modifier) {
                     val dot = 5.dp.toPx()
                     val gap = 4.dp.toPx()
                     val top = text.size.height + gap + dot
-                    fun y(of: Int) = top + (1 - height(of)) * (size.height - top - dot)
-                    val center = Offset(size.width / 2, y(index))
+                    fun y(value: Float) = top + (1 - height(value)) * (size.height - top - dot)
+                    val center = Offset(size.width / 2, y(point.value))
                     // Half of the way to each neighbour; the neighbour draws the other half.
                     listOf(index - 1 to 0f, index + 1 to size.width).forEach { (other, edge) ->
                         if (other in points.indices) {
-                            val middle = Offset(edge, (center.y + y(other)) / 2)
+                            val middle = Offset(edge, (center.y + y(points[other].value)) / 2)
                             drawLine(line, center, middle, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
                         }
                     }
                     drawCircle(line, dot, center)
+                    straight?.let {
+                        val floor = if (range == 0f) size.height else y(0f)
+                        drawTrend(it, colors.onSurface, dashed = true, floor) { of, value ->
+                            Offset((of - index + 0.5f) * size.width, y(value))
+                        }
+                    }
                     val textAt = Offset(center.x - text.size.width / 2, center.y - top)
                     // A steep line would cross the value without a background of the card's colour.
                     drawRect(colors.surfaceContainer, textAt, text.size.toSize())

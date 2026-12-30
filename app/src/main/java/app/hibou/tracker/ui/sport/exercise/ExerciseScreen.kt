@@ -32,9 +32,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.SetField
 import app.hibou.tracker.domain.sport.fields
+import app.hibou.tracker.domain.straightTrend
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.ChartPoint
 import app.hibou.tracker.ui.common.LineChart
+import app.hibou.tracker.ui.common.TrendCaption
 import app.hibou.tracker.ui.sport.weightText
 import java.math.BigDecimal
 import java.time.format.DateTimeFormatter
@@ -96,7 +98,9 @@ private fun ProgressCard(data: ExerciseData, locale: Locale) {
                 Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp).semantics { heading() },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            LineChart(points)
+            val straight = straightTrend(data.progress.map { it.value.toDouble() }, lastUnfinished = false)
+            LineChart(points, straight = straight)
+            TrendCaption(straight)
         }
     }
 }

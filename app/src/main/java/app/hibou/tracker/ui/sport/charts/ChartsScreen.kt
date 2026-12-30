@@ -39,10 +39,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.domain.smoothedTrend
 import app.hibou.tracker.domain.sport.MuscleZone
+import app.hibou.tracker.domain.straightTrend
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.BarChart
 import app.hibou.tracker.ui.common.ChartBar
+import app.hibou.tracker.ui.common.TrendCaption
 import app.hibou.tracker.ui.sport.weightText
 import app.hibou.tracker.ui.sport.zoneName
 import java.time.format.DateTimeFormatter
@@ -149,7 +152,11 @@ private fun WeeksCard(data: ChartsData, locale: Locale) {
                     ChartBar(it.load.toFloat(), weightText(it.load, locale), dates.format(it.monday), it.isCurrent)
                 }
                 // Another zone has other weeks, so it starts at its newest end again.
-                key(data.zone) { BarChart(bars) }
+                val loads = data.weeks.map { it.load }
+                val straight = straightTrend(loads, data.weeks.last().isCurrent)
+                val smoothed = smoothedTrend(loads, data.weeks.last().isCurrent)
+                key(data.zone) { BarChart(bars, straight = straight, smoothed = smoothed) }
+                TrendCaption(straight)
             }
         }
     }

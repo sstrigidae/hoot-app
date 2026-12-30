@@ -84,6 +84,7 @@ import app.hibou.tracker.domain.addiction.Compared
 import app.hibou.tracker.domain.addiction.RECENT_PERIODS
 import app.hibou.tracker.domain.addiction.Stats
 import app.hibou.tracker.domain.addiction.Urge
+import app.hibou.tracker.domain.smoothedTrend
 import app.hibou.tracker.ui.addiction.addictionName
 import app.hibou.tracker.ui.addiction.addictionOwl
 import app.hibou.tracker.ui.addiction.relapse.RelapseQuestion
@@ -94,6 +95,7 @@ import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.SnackbarMotion
 import app.hibou.tracker.ui.common.UndoSnackbar
 import app.hibou.tracker.ui.common.bottomFade
+import app.hibou.tracker.ui.common.drawTrend
 import app.hibou.tracker.ui.common.timeText
 import app.hibou.tracker.ui.settings.DataErrorDialog
 import app.hibou.tracker.ui.settings.DataSnackbar
@@ -458,7 +460,7 @@ private fun StreakNumbers(stats: Stats, modifier: Modifier = Modifier) {
 
 /**
  * The lengths of the last periods as bars, the one going on at the right in the strong colour, a dot
- * over the longest of them. Places for periods that are not there yet hold a short stub.
+ * over the longest of them and a smoothed trend. Places for periods that are not there yet hold a short stub.
  */
 @Composable
 private fun RecentPeriods(periods: List<Duration>, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -467,6 +469,7 @@ private fun RecentPeriods(periods: List<Duration>, onClick: () -> Unit, modifier
     val values = periods.map { stringResource(R.string.days_short, it.toDays().toString()) }
     val longest = periods.indices.maxBy { periods[it] }
     val description = stringResource(R.string.recent_periods_description, values.joinToString(), values[longest])
+    val trend = smoothedTrend(periods.map { it.toMillis().toDouble() }, lastUnfinished = true)
     val label = stringResource(R.string.charts)
     Column(
         modifier
@@ -499,6 +502,11 @@ private fun RecentPeriods(periods: List<Duration>, onClick: () -> Unit, modifier
                 )
                 if (index == longest) {
                     drawCircle(colors.onSurface, dot, Offset(left + width / 2, size.height - height - dot - 4.dp.toPx()))
+                }
+            }
+            trend?.let {
+                drawTrend(it, colors.onSurface, dashed = false) { index, value ->
+                    Offset((first + index + 0.5f) * slot, size.height - room * value / highest)
                 }
             }
         }

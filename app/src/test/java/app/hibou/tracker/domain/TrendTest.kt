@@ -1,0 +1,77 @@
+package app.hibou.tracker.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TrendTest {
+    private fun assertLine(expected: List<Double>, actual: List<Double>?) {
+        assertNotNull(actual)
+        assertEquals(expected.size, actual!!.size)
+        expected.zip(actual).forEach { (e, a) -> assertEquals(e, a, 1e-9) }
+    }
+
+    @Test
+    fun `lines start at five values`() {
+        val four = listOf(1.0, 2.0, 3.0, 4.0)
+        assertNull(straightTrend(four, false))
+        assertNull(smoothedTrend(four, false))
+        assertLine(four + 5.0, straightTrend(four + 5.0, false))
+        assertLine(listOf(2.0, 2.5, 3.0, 3.5, 4.0), smoothedTrend(four + 5.0, false))
+    }
+
+    @Test
+    fun `straight line fits scattered values`() {
+        assertLine(listOf(1.8, 2.4, 3.0, 3.6, 4.2), straightTrend(listOf(1.0, 3.0, 4.0, 3.0, 4.0), false))
+    }
+
+    @Test
+    fun `a low unfinished value changes no line`() {
+        val finished = listOf(5.0, 6.0, 5.0, 7.0, 8.0)
+        assertLine(straightTrend(finished, false)!!, straightTrend(finished + 0.1, true))
+        assertLine(smoothedTrend(finished, false)!!, smoothedTrend(finished + 0.1, true))
+    }
+
+    @Test
+    fun `a record unfinished value raises both lines`() {
+        val finished = listOf(5.0, 6.0, 5.0, 7.0, 8.0)
+        val straight = straightTrend(finished + 20.0, true)!!
+        val smoothed = smoothedTrend(finished + 20.0, true)!!
+        assertEquals(6, straight.size)
+        assertEquals(6, smoothed.size)
+        assertTrue(straight.last() > straightTrend(finished, false)!!.last())
+        assertTrue(smoothed.last() > smoothedTrend(finished, false)!!.last())
+    }
+
+    @Test
+    fun `an unfinished value never lowers the smoothed end`() {
+        // 5 is above the end, 4, but the 10 would leave the average.
+        val finished = listOf(3.0, 3.0, 10.0, 1.0, 1.0)
+        assertLine(smoothedTrend(finished, false)!!, smoothedTrend(finished + 5.0, true))
+    }
+
+    @Test
+    fun `an unfinished value is the fifth only when it counts`() {
+        val four = listOf(5.0, 5.0, 5.0, 5.0)
+        assertNull(straightTrend(four + 1.0, true))
+        assertNull(smoothedTrend(four + 1.0, true))
+        assertEquals(5, straightTrend(four + 9.0, true)?.size)
+        assertEquals(5, smoothedTrend(four + 9.0, true)?.size)
+        assertNull(straightTrend(listOf(3.0), true))
+        assertNull(smoothedTrend(listOf(3.0), true))
+    }
+
+    @Test
+    fun `direction ignores a change under a tenth of the average`() {
+        fun direction(from: Double, to: Double) = trendDirection(List(5) { from + (to - from) * it / 4 })
+        assertEquals(TrendDirection.UP, direction(94.5, 105.5))
+        assertEquals(TrendDirection.DOWN, direction(105.5, 94.5))
+        assertEquals(TrendDirection.FLAT, direction(95.5, 104.5))
+        assertEquals(TrendDirection.FLAT, direction(104.5, 95.5))
+        assertEquals(TrendDirection.FLAT, direction(0.0, 0.0))
+        assertEquals(TrendDirection.DOWN, direction(9.0, -1.0))
+        assertEquals(TrendDirection.FLAT, trendDirection(straightTrend(List(7) { 0.1 }, false)!!))
+    }
+}

@@ -27,14 +27,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.toSize
 import app.hibou.tracker.ui.theme.LocalExtraColors
 
 /** [text] is [value] as written above the bar, [label] is written below it. An [outlined] bar is only tinted. */
 data class ChartBar(val value: Float, val text: String, val label: String, val outlined: Boolean)
 
-/** Labelled bars from zero, the newest at the right edge. A long row scrolls sideways. */
+/** Labelled bars from zero with trends over them, the newest at the right edge. A long row scrolls sideways. */
 @Composable
-fun BarChart(bars: List<ChartBar>, modifier: Modifier = Modifier) {
+fun BarChart(
+    bars: List<ChartBar>,
+    modifier: Modifier = Modifier,
+    straight: List<Double>? = null,
+    smoothed: List<Double>? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val fill = LocalExtraColors.current.progress
     val labelStyle = MaterialTheme.typography.bodySmall
@@ -68,7 +74,8 @@ fun BarChart(bars: List<ChartBar>, modifier: Modifier = Modifier) {
                     val text = measurer.measure(bar.text, valueStyle)
                     val gap = 4.dp.toPx()
                     val room = size.height - text.size.height - gap * 2
-                    val height = if (highest == 0f) 0f else bar.value / highest * room
+                    fun heightOf(value: Float) = if (highest == 0f) 0f else value / highest * room
+                    val height = heightOf(bar.value)
                     val top = size.height - gap - height
                     if (height > 0f) {
                         val width = 28.dp.toPx()
@@ -81,7 +88,14 @@ fun BarChart(bars: List<ChartBar>, modifier: Modifier = Modifier) {
                         drawRoundRect(fill, topLeft, barSize, corner, alpha = if (bar.outlined) 0.25f else 1f)
                         if (bar.outlined) drawRoundRect(fill, topLeft, barSize, corner, style = Stroke(stroke))
                     }
-                    drawText(text, topLeft = Offset((size.width - text.size.width) / 2, top - gap - text.size.height))
+                    val floor = size.height - gap
+                    val at = { of: Int, value: Float -> Offset((of - index + 0.5f) * size.width, floor - heightOf(value)) }
+                    straight?.let { drawTrend(it, colors.onSurface, dashed = true, floor, at) }
+                    smoothed?.let { drawTrend(it, colors.onSurface, dashed = false, floor, at) }
+                    val textAt = Offset((size.width - text.size.width) / 2, top - gap - text.size.height)
+                    // A trend would cross the value without a background of the card's colour.
+                    drawRect(colors.surfaceContainer, textAt, text.size.toSize())
+                    drawText(text, topLeft = textAt)
                 }
                 Text(bar.label, color = colors.onSurfaceVariant, style = labelStyle)
             }
