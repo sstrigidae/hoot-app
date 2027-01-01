@@ -92,6 +92,22 @@ class WeeklyLoadTest {
     }
 
     @Test
+    fun dailyLoadHasOnlyTheDaysWithSetsForTheZone() {
+        val sets = listOf(
+            set("curl", "2020-01-07T10:00:00"),
+            set("pull", "2020-01-08T03:59:59"),
+            set("pull", "2020-01-09T10:00:00"),
+        )
+        fun daily(muscle: MuscleZone) = dailyLoad(muscle, listOf(pull, curl), sets, ZoneOffset.UTC)
+
+        assertEquals(
+            mapOf(LocalDate.parse("2020-01-07") to 1.5, LocalDate.parse("2020-01-09") to 0.5),
+            daily(MuscleZone.BICEPS),
+        )
+        assertEquals(emptyMap<LocalDate, Double>(), daily(MuscleZone.QUADS))
+    }
+
+    @Test
     fun theTypicalZoneIsTheMostLoadedOfSevenDaysOrTheChest() {
         fun typical(vararg sets: WorkoutSet) =
             typicalZone(listOf(pull, curl), sets.toList(), Instant.parse("2020-01-10T12:00:00Z"), ZoneOffset.UTC)

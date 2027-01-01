@@ -8,18 +8,33 @@ private const val FLAT_SHARE = 0.1
 
 enum class TrendDirection { UP, DOWN, FLAT }
 
+/** [line] has one point for each value, null before the first value and after the last counted one. */
+data class StraightTrend(val line: List<Double?>, val direction: TrendDirection)
+
 /**
- * The least squares line, one point for each value, or null with too few values. An unfinished last value
- * counts only when it lies above the line continued from the values before it.
+ * The least squares line over the places that have a value, or null with too few values. An unfinished last
+ * value counts only when it lies above the line continued from the values before it.
  */
-fun straightTrend(values: List<Double>, lastUnfinished: Boolean): List<Double>? {
-    if (lastUnfinished && values.size > 1) {
-        val finished = values.dropLast(1)
-        val line = fit(finished)
-        val continued = if (line.size < 2) line.last() else 2 * line.last() - line[line.lastIndex - 1]
-        if (values.last() <= continued) return straightTrend(finished, lastUnfinished = false)
+fun straightTrend(values: List<Double?>, lastUnfinished: Boolean): StraightTrend? {
+    var points = values.withIndex().mapNotNull { (place, value) -> value?.let { IndexedValue(place, it) } }
+    val unfinished = values.lastOrNull()
+    if (lastUnfinished && unfinished != null && points.size > 1) {
+        val finished = points.dropLast(1)
+        if (unfinished <= fit(finished)(values.lastIndex)) points = finished
     }
-    return if (values.size < MIN_TREND_VALUES) null else fit(values)
+    if (points.size < MIN_TREND_VALUES) return null
+    val at = fit(points)
+    val covered = points.first().index..points.last().index
+    return StraightTrend(
+        line = values.indices.map { if (it in covered) at(it) else null },
+        direction = direction(at(covered.last) - at(covered.first), points.map { it.value }.average()),
+    )
+}
+
+/** [straightTrend] of values without gaps, as the points of the line alone. */
+fun straightTrend(values: List<Double>, lastUnfinished: Boolean): List<Double>? {
+    val gapless: List<Double?> = values
+    return straightTrend(gapless, lastUnfinished)?.line?.filterNotNull()
 }
 
 /**
@@ -35,21 +50,21 @@ fun smoothedTrend(values: List<Double>, lastUnfinished: Boolean): List<Double>? 
 }
 
 /** Where a [straightTrend] goes. A change under a tenth of the average value is none. */
-fun trendDirection(line: List<Double>): TrendDirection {
-    val change = line.last() - line.first()
-    return when {
-        change == 0.0 || abs(change) < line.average() * FLAT_SHARE -> TrendDirection.FLAT
-        change > 0 -> TrendDirection.UP
-        else -> TrendDirection.DOWN
-    }
+fun trendDirection(line: List<Double>): TrendDirection = direction(line.last() - line.first(), line.average())
+
+private fun direction(change: Double, average: Double) = when {
+    change == 0.0 || abs(change) < average * FLAT_SHARE -> TrendDirection.FLAT
+    change > 0 -> TrendDirection.UP
+    else -> TrendDirection.DOWN
 }
 
-private fun fit(values: List<Double>): List<Double> {
-    val mean = values.average()
-    val middle = values.lastIndex / 2.0
-    val spread = values.indices.sumOf { (it - middle) * (it - middle) }
-    val slope = if (spread == 0.0) 0.0 else values.indices.sumOf { (it - middle) * (values[it] - mean) } / spread
-    return values.indices.map { mean + slope * (it - middle) }
+/** The line through [points] as a function of the place. */
+private fun fit(points: List<IndexedValue<Double>>): (Int) -> Double {
+    val mean = points.map { it.value }.average()
+    val middle = points.map { it.index }.average()
+    val spread = points.sumOf { (it.index - middle) * (it.index - middle) }
+    val slope = if (spread == 0.0) 0.0 else points.sumOf { (it.index - middle) * (it.value - mean) } / spread
+    return { mean + slope * (it - middle) }
 }
 
 private fun smooth(values: List<Double>): List<Double> = values.indices.map {
