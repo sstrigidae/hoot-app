@@ -27,9 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +51,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.data.settings.WEEKLY_GOAL_RANGE
 import app.hibou.tracker.ui.common.BackBar
+import app.hibou.tracker.ui.common.Segments
 import app.hibou.tracker.ui.common.groupShape
+import app.hibou.tracker.ui.common.shelf
 
 @Composable
 fun SettingsScreen(
@@ -113,7 +112,7 @@ internal fun RowCard(
     onClick: () -> Unit,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().shelf(shape, 2.dp),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
@@ -141,32 +140,24 @@ private fun LanguageCard() {
     val locales = LocalContext.current.getSystemService(LocaleManager::class.java)
     val current = if (LocalConfiguration.current.locales[0].language == "uk") "uk" else "en"
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().shelf(groupShape(first = true, last = false), 2.dp),
         shape = groupShape(first = true, last = false),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.language))
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                LANGUAGES.forEachIndexed { index, (tag, name) ->
-                    SegmentedButton(
-                        selected = tag == current,
-                        // The system keeps the choice and recreates the activity.
-                        onClick = { locales.applicationLocales = LocaleList.forLanguageTags(tag) },
-                        shape = SegmentedButtonDefaults.itemShape(index, LANGUAGES.size),
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(
-                            name,
-                            autoSize = TextAutoSize.StepBased(
-                                minFontSize = 10.sp,
-                                maxFontSize = LocalTextStyle.current.fontSize,
-                            ),
-                            softWrap = false,
-                            maxLines = 1,
-                        )
-                    }
-                }
+            Segments(
+                LANGUAGES,
+                selected = LANGUAGES.first { it.first == current },
+                // The system keeps the choice and recreates the activity.
+                onSelect = { (tag) -> locales.applicationLocales = LocaleList.forLanguageTags(tag) },
+            ) { (_, name) ->
+                Text(
+                    name,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = LocalTextStyle.current.fontSize),
+                    softWrap = false,
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -175,7 +166,7 @@ private fun LanguageCard() {
 @Composable
 private fun WeeklyGoalCard(days: Int, shape: Shape, onChange: (Int) -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().shelf(shape, 2.dp),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {

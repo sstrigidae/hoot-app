@@ -1,17 +1,14 @@
 package app.hibou.tracker.ui.sport.today
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,10 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
@@ -42,12 +36,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -59,7 +51,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -77,9 +68,9 @@ import app.hibou.tracker.domain.sport.WorkoutSet
 import app.hibou.tracker.ui.common.NameWithSubtitle
 import app.hibou.tracker.ui.common.OwlTitle
 import app.hibou.tracker.ui.common.PrimaryButton
+import app.hibou.tracker.ui.common.Segments
 import app.hibou.tracker.ui.common.groupShape
-import app.hibou.tracker.ui.common.rememberPress
-import app.hibou.tracker.ui.common.squish
+import app.hibou.tracker.ui.common.shelf
 import app.hibou.tracker.ui.sport.BodyMap
 import app.hibou.tracker.ui.sport.addset.EditSetSheet
 import app.hibou.tracker.ui.sport.addset.EditSetViewModel
@@ -88,6 +79,7 @@ import app.hibou.tracker.ui.sport.addset.RemoveExerciseSheet
 import app.hibou.tracker.ui.sport.addset.UndoDelete
 import app.hibou.tracker.ui.sport.calendar.offersUndo
 import app.hibou.tracker.ui.sport.setValue
+import app.hibou.tracker.ui.theme.LargeCardShape
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
@@ -257,7 +249,6 @@ private fun TodayList(
                     onClick = onAllWorkouts,
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                     secondary = true,
-                    minHeight = 48.dp,
                 ) {
                     Text(stringResource(R.string.all_workouts), textAlign = TextAlign.Center)
                 }
@@ -311,8 +302,8 @@ fun LazyListScope.workoutList(
 @Composable
 private fun BodyMapCard(intensity: Map<MuscleZone, Float>, period: Int, onPeriod: (Int) -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).shelf(LargeCardShape),
+        shape = LargeCardShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column {
@@ -324,44 +315,15 @@ private fun BodyMapCard(intensity: Map<MuscleZone, Float>, period: Int, onPeriod
 
 @Composable
 private fun Periods(selected: Int, onSelect: (Int) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 14.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        PERIODS.forEach { days ->
-            val on = days == selected
-            val start = if (on || days == PERIODS.first()) 24.dp else 12.dp
-            val end = if (on || days == PERIODS.last()) 24.dp else 12.dp
-            val description = pluralStringResource(R.plurals.days_value, days, days)
-            val source = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .squish(rememberPress(source), x = 0.94f, y = 0.92f)
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(topStart = start, topEnd = end, bottomEnd = end, bottomStart = start))
-                    .background(if (on) colors.primary else colors.background)
-                    .selectable(
-                        selected = on,
-                        interactionSource = source,
-                        indication = LocalIndication.current,
-                        role = Role.RadioButton,
-                    ) { onSelect(days) }
-                    .semantics { contentDescription = description },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    days.toString(),
-                    color = if (on) colors.onPrimary else colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
+    Segments(PERIODS, selected, onSelect, Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 14.dp)) {
+        val description = pluralStringResource(R.plurals.days_value, it, it)
+        Text(
+            it.toString(),
+            Modifier.semantics { contentDescription = description },
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = LocalTextStyle.current.fontSize),
+            softWrap = false,
+            maxLines = 1,
+        )
     }
 }
 
@@ -439,6 +401,7 @@ private fun ExerciseRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = if (last) 0.dp else 3.dp)
+            .shelf(groupShape(first, last), 2.dp)
             .animateContentSize()
             // The free parts of the card; the name and the values have their own long press.
             .pointerInput(group.exercise.id) { detectTapGestures(onLongPress = { remove() }) },

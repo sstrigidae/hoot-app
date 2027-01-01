@@ -42,6 +42,8 @@ import app.hibou.tracker.R
 import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.ui.common.NameWithSubtitle
+import app.hibou.tracker.ui.common.groupShape
+import app.hibou.tracker.ui.common.shelf
 import app.hibou.tracker.ui.theme.LocalExtraColors
 
 private val markSize = 46.dp
@@ -71,9 +73,7 @@ internal fun <T> LazyListScope.group(
     }
     // The same exercise can be in two groups, so the group is part of the key.
     itemsIndexed(items, key = { _, item -> "$key:${id(item)}" }) { index, item ->
-        val top = if (index == 0) 24.dp else 8.dp
-        val bottom = if (index == items.lastIndex) 24.dp else 8.dp
-        row(item, RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
+        row(item, groupShape(first = index == 0, last = index == items.lastIndex))
     }
 }
 
@@ -90,7 +90,7 @@ internal fun ExerciseRow(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().shelf(shape, 2.dp),
         shape = shape,
         color = colors.surfaceContainer,
         contentColor = colors.onSurface,

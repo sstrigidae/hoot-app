@@ -49,6 +49,7 @@ import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.SnackbarMotion
 import app.hibou.tracker.ui.common.UndoSnackbar
 import app.hibou.tracker.ui.common.groupShape
+import app.hibou.tracker.ui.common.shelf
 import app.hibou.tracker.ui.common.shortMomentText
 import java.time.Duration
 import java.time.Instant
@@ -214,7 +215,7 @@ private fun EntryRow(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().shelf(shape, 2.dp),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {

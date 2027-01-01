@@ -45,6 +45,8 @@ import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.groupShape
+import app.hibou.tracker.ui.common.shelf
+import app.hibou.tracker.ui.theme.LargeCardShape
 
 @Composable
 fun AddictionsScreen(
@@ -75,9 +77,10 @@ fun AddictionsScreen(
                 )
             }
             loaded.forEachIndexed { index, addiction ->
+                val shape = groupShape(first = index == 0, last = index == loaded.lastIndex)
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = groupShape(first = index == 0, last = index == loaded.lastIndex),
+                    modifier = Modifier.fillMaxWidth().shelf(shape, 2.dp),
+                    shape = shape,
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     Text(
@@ -161,6 +164,7 @@ fun AddictionScreen(
 
         if (asking) {
             AlertDialog(
+                shape = LargeCardShape,
                 onDismissRequest = { asking = false },
                 title = { Text(stringResource(R.string.delete_addiction_question, shownName)) },
                 text = {

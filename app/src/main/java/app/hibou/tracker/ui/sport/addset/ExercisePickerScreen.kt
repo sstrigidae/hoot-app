@@ -69,6 +69,7 @@ import app.hibou.tracker.domain.sport.mainZones
 import app.hibou.tracker.domain.sport.search
 import app.hibou.tracker.domain.sport.searchWords
 import app.hibou.tracker.ui.common.AppTextButton
+import app.hibou.tracker.ui.common.shelf
 import app.hibou.tracker.ui.sport.MuscleMark
 import app.hibou.tracker.ui.sport.setValue
 import kotlin.math.min
@@ -344,8 +345,8 @@ private fun CategoryRow(selected: Category?, onClick: (Category) -> Unit) {
                 Surface(
                     selected = isSelected,
                     onClick = { onClick(category) },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.weight(1f).shelf(MaterialTheme.shapes.medium),
+                    shape = MaterialTheme.shapes.medium,
                     color = if (isSelected) colors.primary else colors.surfaceContainer,
                     contentColor = if (isSelected) colors.onPrimary else colors.onSurface,
                 ) {

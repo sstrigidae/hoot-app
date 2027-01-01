@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -42,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -285,6 +287,10 @@ internal fun indicatorEdges(position: Float, tabs: List<Pair<Float, Float>>): Pa
 
 private const val STRETCH = 1.5f
 
+/** The mark of the chosen tab, behind its icon. */
+private val MARK_WIDTH = 52.dp
+private val MARK_HEIGHT = 28.dp
+
 @Composable
 private fun TabBar(selected: Tab, position: () -> Float, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
@@ -294,34 +300,42 @@ private fun TabBar(selected: Tab, position: () -> Float, onSelect: (Tab) -> Unit
         color = colors.surfaceContainer,
         shadowElevation = 6.dp,
     ) {
+        var markTop by remember { mutableFloatStateOf(0f) }
         val indicator = colors.secondaryContainer
         /** The left and right edges of each tab. */
         val bounds = remember { mutableStateListOf(*Array(Tab.entries.size) { 0f to 0f }) }
         Row(
             modifier = Modifier
-                .padding(6.dp)
+                .padding(4.dp)
                 .height(IntrinsicSize.Min)
                 .selectableGroup()
                 // Read while drawing, so following the finger recomposes nothing.
                 .drawBehind {
                     val at = position().coerceIn(0f, Tab.entries.lastIndex.toFloat())
-                    val (left, right) = indicatorEdges(at, bounds)
+                    val half = MARK_WIDTH.toPx() / 2
+                    val marks = bounds.map { (left, right) -> (left + right) / 2 }.map { it - half to it + half }
+                    val (left, right) = indicatorEdges(at, marks)
                     // A little flatter halfway between two tabs.
                     val part = at - at.toInt()
-                    val squash = size.height * 0.06f * 4 * part * (1 - part)
+                    val height = MARK_HEIGHT.toPx()
+                    val squash = height * 0.06f * 4 * part * (1 - part)
                     drawRoundRect(
                         indicator,
-                        topLeft = Offset(left, squash / 2),
-                        size = Size(right - left, size.height - squash),
-                        cornerRadius = CornerRadius(26.dp.toPx()),
+                        topLeft = Offset(left, markTop + squash / 2),
+                        size = Size(right - left, height - squash),
+                        cornerRadius = CornerRadius(14.dp.toPx()),
                     )
                 },
         ) {
             Tab.entries.forEach { tab ->
                 val isSelected = tab == selected
-                val content by animateColorAsState(
+                val iconColor by animateColorAsState(
                     if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant,
-                    label = "tab",
+                    label = "tab icon",
+                )
+                val textColor by animateColorAsState(
+                    if (isSelected) colors.onSurface else colors.onSurfaceVariant,
+                    label = "tab text",
                 )
                 Column(
                     modifier = Modifier
@@ -330,15 +344,20 @@ private fun TabBar(selected: Tab, position: () -> Float, onSelect: (Tab) -> Unit
                             bounds[tab.ordinal] = left to left + it.size.width
                         }
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(26.dp))
+                        .clip(RoundedCornerShape(28.dp))
                         .selectable(isSelected, role = Role.Tab) { onSelect(tab) }
                         .widthIn(min = 84.dp)
-                        .heightIn(min = 52.dp)
+                        .heightIn(min = 56.dp)
                         .padding(horizontal = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(painterResource(tab.icon), contentDescription = null, tint = content)
+                    Box(
+                        Modifier.onPlaced { markTop = it.positionInParent().y }.size(MARK_WIDTH, MARK_HEIGHT),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(painterResource(tab.icon), contentDescription = null, tint = iconColor)
+                    }
                     val label = stringResource(tab.label)
                     val style = MaterialTheme.typography.labelMedium
                     Box(contentAlignment = Alignment.Center) {
@@ -351,7 +370,7 @@ private fun TabBar(selected: Tab, position: () -> Float, onSelect: (Tab) -> Unit
                         )
                         Text(
                             label,
-                            color = content,
+                            color = textColor,
                             style = style,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                         )

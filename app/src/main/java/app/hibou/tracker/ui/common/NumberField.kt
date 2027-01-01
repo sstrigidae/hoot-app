@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.hibou.tracker.ui.theme.LargeCardShape
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.coroutines.delay
@@ -167,8 +168,8 @@ fun NumberField(
     val fineDown = fineLess?.sliding(up = false)
     val fineUp = fineMore?.sliding(up = true)
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.fillMaxWidth().shelf(LargeCardShape),
+        shape = LargeCardShape,
         color = colors.surfaceContainer,
         contentColor = colors.onSurface,
     ) {
@@ -409,8 +410,8 @@ private fun SmallStepButton(step: Step) {
         source,
         rememberPress(source),
         0.94f to 0.92f,
-        Modifier.width(72.dp).heightIn(min = 48.dp),
-        RoundedCornerShape(24.dp),
+        Modifier.width(72.dp).heightIn(min = 52.dp),
+        RoundedCornerShape(26.dp),
         colors.background,
         colors.onSurface,
         BorderStroke(1.5.dp, colors.secondaryContainer),

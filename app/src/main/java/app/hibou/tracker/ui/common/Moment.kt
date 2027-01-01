@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.theme.LargeCardShape
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -82,9 +83,10 @@ internal fun changedMoment(picked: Instant, chosen: Instant?, original: Instant)
 /** A card with a moment that is changed by a tap. */
 @Composable
 fun MomentRow(label: String, value: String, onClick: () -> Unit) {
+    val shape = groupShape(first = true, last = true)
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().shelf(shape, 2.dp),
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
@@ -133,6 +135,7 @@ fun MomentPicker(initial: Instant, onPick: (Instant) -> Unit, onDismiss: () -> U
 
     if (!dateChosen) {
         DatePickerDialog(
+            shape = LargeCardShape,
             onDismissRequest = onDismiss,
             confirmButton = {
                 AppTextButton(onClick = { dateChosen = true }, enabled = date.selectedDateMillis != null) {
@@ -145,6 +148,7 @@ fun MomentPicker(initial: Instant, onPick: (Instant) -> Unit, onDismiss: () -> U
         }
     } else {
         AlertDialog(
+            shape = LargeCardShape,
             onDismissRequest = onDismiss,
             confirmButton = {
                 AppTextButton(

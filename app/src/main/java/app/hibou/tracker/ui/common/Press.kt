@@ -39,6 +39,9 @@ private suspend fun Animatable<Float, AnimationVector1D>.follow(interaction: Pre
     }
 }
 
+/** The corner of a squished button on the way from [corner] to [pressedCorner]. */
+internal fun squishCorner(corner: Dp, pressedCorner: Dp, press: Float): Dp = lerp(corner, pressedCorner, press.coerceIn(0f, 1f))
+
 /**
  * Squeezed to [x] and [y] of the size while pressed. With a [corner], the corners also tighten to
  * [pressedCorner]; what is inside must then be drawn with [pressedCorner], and its [shadow] comes
@@ -55,7 +58,7 @@ internal fun Modifier.squish(
     scaleX = 1 - (1 - x) * press.value
     scaleY = 1 - (1 - y) * press.value
     if (corner != Dp.Unspecified) {
-        shape = RoundedCornerShape(lerp(corner, pressedCorner, press.value.coerceIn(0f, 1f)))
+        shape = RoundedCornerShape(squishCorner(corner, pressedCorner, press.value))
         clip = true
         shadowElevation = shadow.toPx()
     }

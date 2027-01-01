@@ -54,6 +54,7 @@ import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.bottomFade
 import app.hibou.tracker.ui.common.groupShape
 import app.hibou.tracker.ui.common.rememberSheetClose
+import app.hibou.tracker.ui.common.shelf
 import app.hibou.tracker.ui.theme.LocalExtraColors
 
 /** Stands for a new trigger; the ids in the database start at 1. */
@@ -140,7 +141,7 @@ private fun TriggerRow(
     onHidden: (Boolean) -> Unit,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 3.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 3.dp).shelf(groupShape(first, last), 2.dp),
         shape = groupShape(first, last),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {

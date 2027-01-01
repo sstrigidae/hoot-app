@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -22,7 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.hibou.tracker.R
 
-internal val SnackbarShape = RoundedCornerShape(16.dp)
+internal val SnackbarShape = RoundedCornerShape(20.dp)
 
 /** A snackbar rises into place and leaves the same way. */
 @Composable
@@ -46,7 +47,10 @@ fun UndoSnackbar(@StringRes message: Int, onUndo: () -> Unit, modifier: Modifier
 fun UndoSnackbar(message: String, onUndo: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Snackbar(
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = modifier
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .heightIn(min = 52.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
         action = {
             TextButton(
                 onClick = onUndo,

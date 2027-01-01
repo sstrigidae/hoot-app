@@ -53,6 +53,8 @@ import app.hibou.tracker.ui.common.BarChart
 import app.hibou.tracker.ui.common.ChartBar
 import app.hibou.tracker.ui.common.MonthCalendar
 import app.hibou.tracker.ui.common.TrendCaption
+import app.hibou.tracker.ui.common.shelf
+import app.hibou.tracker.ui.theme.LargeCardShape
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.text.NumberFormat
 import java.time.DayOfWeek
@@ -82,7 +84,7 @@ fun AddictionChartsScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Conclusions(loaded)
             RelapseCalendar(loaded, locale)
@@ -299,8 +301,8 @@ private fun Rows(title: String, rows: List<ChartRow>, empty: String?) {
 @Composable
 private fun Card(title: String, description: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.fillMaxWidth().shelf(LargeCardShape),
+        shape = LargeCardShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.padding(vertical = 16.dp)) {

@@ -12,9 +12,9 @@ import androidx.compose.ui.unit.dp
 
 /** The shape of a row in a group: round at the ends of the group, nearly square between rows. */
 internal fun groupShape(first: Boolean, last: Boolean): RoundedCornerShape {
-    val top = if (first) 24.dp else 8.dp
-    val bottom = if (last) 24.dp else 8.dp
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+    val top = if (first) 26.dp else 10.dp
+    val bottom = if (last) 26.dp else 10.dp
+    return RoundedCornerShape(topStart = top, topEnd = 10.dp, bottomEnd = bottom, bottomStart = 10.dp)
 }
 
 /**

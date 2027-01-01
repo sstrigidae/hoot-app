@@ -42,6 +42,7 @@ import app.hibou.tracker.ui.common.bottomFade
 import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.momentText
 import app.hibou.tracker.ui.common.shortMomentText
+import app.hibou.tracker.ui.theme.LargeCardShape
 import java.time.Instant
 
 @Composable
@@ -55,6 +56,7 @@ internal fun relapseTimeErrorText(error: RelapseTimeError): String = when (error
 @Composable
 internal fun RelapseQuestion(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
+        shape = LargeCardShape,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.record_relapse_question)) },
         confirmButton = { AppTextButton(onClick = onConfirm) { Text(stringResource(R.string.record_relapse)) } },
@@ -65,6 +67,7 @@ internal fun RelapseQuestion(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 @Composable
 internal fun RelapseRefused(error: RelapseTimeError, onDismiss: () -> Unit) {
     AlertDialog(
+        shape = LargeCardShape,
         onDismissRequest = onDismiss,
         text = { Text(relapseTimeErrorText(error)) },
         confirmButton = { AppTextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) } },

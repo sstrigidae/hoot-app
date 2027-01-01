@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -96,11 +95,14 @@ import app.hibou.tracker.ui.common.SnackbarMotion
 import app.hibou.tracker.ui.common.UndoSnackbar
 import app.hibou.tracker.ui.common.bottomFade
 import app.hibou.tracker.ui.common.drawTrend
+import app.hibou.tracker.ui.common.seam
+import app.hibou.tracker.ui.common.shelf
 import app.hibou.tracker.ui.common.timeText
 import app.hibou.tracker.ui.settings.DataErrorDialog
 import app.hibou.tracker.ui.settings.DataSnackbar
 import app.hibou.tracker.ui.settings.DataViewModel
 import app.hibou.tracker.ui.settings.rememberAddictionImport
+import app.hibou.tracker.ui.theme.LargeCardShape
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.time.Duration
 import java.time.Instant
@@ -314,7 +316,7 @@ private fun Counter(
                     .bottomFade()
                     .verticalScroll(rememberScrollState())
                     .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 StreakCard(stats, onCharts)
                 fun count(value: Compared<Int>) =
@@ -362,7 +364,6 @@ private fun Counter(
             onClick = { onRelapse(null) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             secondary = true,
-            minHeight = 48.dp,
         ) {
             Text(stringResource(R.string.relapse), textAlign = TextAlign.Center)
         }
@@ -394,11 +395,11 @@ private fun StreakCard(stats: Stats, onCharts: () -> Unit) {
     // With a large font the chart goes under the numbers, which need the whole width then.
     val below = LocalDensity.current.fontScale > 1.3f
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.fillMaxWidth().shelf(LargeCardShape),
+        shape = LargeCardShape,
         color = colors.surfaceContainer,
     ) {
-        Box(Modifier.padding(16.dp)) {
+        Box(Modifier.seam().padding(16.dp)) {
             // The flask is as tall as the texts next to it.
             Box(Modifier.matchParentSize()) {
                 Flask(flaskLevel(stats.currentStreak, stats.bestStreak))
@@ -579,8 +580,8 @@ private fun StatGrid(stats: List<StatValue>) {
 private fun StatTile(stat: StatValue, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.large,
+        modifier = modifier.semantics(mergeDescendants = true) {}.shelf(MaterialTheme.shapes.medium),
+        shape = MaterialTheme.shapes.medium,
         color = colors.surfaceContainer,
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -609,8 +610,9 @@ private fun TrendBadge(before: String, trend: Trend?) {
     Row(
         modifier = Modifier
             .padding(top = 4.dp)
-            .background(background, CircleShape)
-            .padding(horizontal = 10.dp, vertical = 2.dp)
+            .heightIn(min = 26.dp)
+            .background(background, RoundedCornerShape(13.dp))
+            .padding(horizontal = 10.dp)
             .clearAndSetSemantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -623,6 +625,6 @@ private fun TrendBadge(before: String, trend: Trend?) {
                 tint = ink,
             )
         }
-        Text(before, color = ink, style = MaterialTheme.typography.bodyMedium)
+        Text(before, color = ink, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.sp))
     }
 }

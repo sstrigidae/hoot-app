@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,7 +36,10 @@ import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.ChartPoint
 import app.hibou.tracker.ui.common.LineChart
 import app.hibou.tracker.ui.common.TrendCaption
+import app.hibou.tracker.ui.common.groupShape
+import app.hibou.tracker.ui.common.shelf
 import app.hibou.tracker.ui.sport.weightText
+import app.hibou.tracker.ui.theme.LargeCardShape
 import java.math.BigDecimal
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -88,8 +90,8 @@ private fun ProgressCard(data: ExerciseData, locale: Locale) {
         ChartPoint(it.value.toFloat(), valueText(field, it.value, locale), dates.format(it.day))
     }
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.fillMaxWidth().shelf(LargeCardShape),
+        shape = LargeCardShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.padding(vertical = 16.dp)) {
@@ -116,11 +118,10 @@ private fun Records(data: ExerciseData, locale: Locale) {
     val records = data.records.entries.toList()
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         records.forEachIndexed { index, (field, value) ->
-            val top = if (index == 0) 24.dp else 8.dp
-            val bottom = if (index == records.lastIndex) 24.dp else 8.dp
+            val shape = groupShape(first = index == 0, last = index == records.lastIndex)
             Surface(
-                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-                shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom),
+                modifier = Modifier.fillMaxWidth().shelf(shape, 2.dp).semantics(mergeDescendants = true) {},
+                shape = shape,
                 color = colors.surfaceContainer,
                 contentColor = colors.onSurface,
             ) {

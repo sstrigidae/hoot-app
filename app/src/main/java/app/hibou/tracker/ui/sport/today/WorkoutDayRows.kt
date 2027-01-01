@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import app.hibou.tracker.R
 import app.hibou.tracker.ui.common.NameWithSubtitle
 import app.hibou.tracker.ui.common.groupShape
+import app.hibou.tracker.ui.common.shelf
 import app.hibou.tracker.ui.sport.setValue
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -79,6 +80,7 @@ private fun PastExerciseRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = if (last) 0.dp else 3.dp)
+            .shelf(groupShape(first, last), 2.dp)
             .semantics { role = Role.Button },
         shape = groupShape(first, last),
         color = MaterialTheme.colorScheme.surfaceContainer,

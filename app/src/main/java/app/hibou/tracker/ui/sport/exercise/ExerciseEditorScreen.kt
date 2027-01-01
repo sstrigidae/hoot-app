@@ -26,9 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,10 +57,13 @@ import app.hibou.tracker.ui.addiction.TriggerChip
 import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.PrimaryButton
+import app.hibou.tracker.ui.common.Segments
 import app.hibou.tracker.ui.common.bottomFade
+import app.hibou.tracker.ui.common.shelf
 import app.hibou.tracker.ui.sport.BodyFigures
 import app.hibou.tracker.ui.sport.addset.levelColor
 import app.hibou.tracker.ui.sport.names
+import app.hibou.tracker.ui.theme.LargeCardShape
 import app.hibou.tracker.ui.theme.LocalExtraColors
 
 @Composable
@@ -98,7 +98,7 @@ fun ExerciseEditorScreen(
                 .bottomFade()
                 .verticalScroll(rememberScrollState())
                 .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             OutlinedTextField(
                 value = name,
@@ -140,6 +140,7 @@ fun ExerciseEditorScreen(
 
     if (askDiscard) {
         AlertDialog(
+            shape = LargeCardShape,
             onDismissRequest = { askDiscard = false },
             title = { Text(stringResource(R.string.discard_changes)) },
             confirmButton = {
@@ -180,19 +181,8 @@ private fun TypeChoice(selected: ExerciseType, enabled: Boolean, onSelect: (Exer
         }
         return
     }
-    // The row grows with its tallest label, so a large font is not clipped.
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        ExerciseType.entries.forEachIndexed { index, type ->
-            SegmentedButton(
-                selected = type == selected,
-                onClick = { onSelect(type) },
-                shape = SegmentedButtonDefaults.itemShape(index, ExerciseType.entries.size),
-                modifier = Modifier.fillMaxHeight().heightIn(min = 48.dp),
-                enabled = enabled,
-            ) {
-                Text(stringResource(type.choiceLabel), textAlign = TextAlign.Center)
-            }
-        }
+    Segments(ExerciseType.entries, selected, onSelect, enabled = enabled) {
+        Text(stringResource(it.choiceLabel), textAlign = TextAlign.Center)
     }
 }
 
@@ -204,8 +194,8 @@ private fun largeFont() = LocalDensity.current.fontScale > 1.3f
 private fun ZoneMap(zones: Map<MuscleZone, Involvement>) {
     val colors = LocalExtraColors.current
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.fillMaxWidth().shelf(LargeCardShape),
+        shape = LargeCardShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         BodyFigures(Modifier.fillMaxWidth().height(220.dp).padding(vertical = 12.dp)) { zone ->

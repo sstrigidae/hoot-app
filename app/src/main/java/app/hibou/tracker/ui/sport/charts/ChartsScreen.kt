@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -46,8 +45,11 @@ import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.BarChart
 import app.hibou.tracker.ui.common.ChartBar
 import app.hibou.tracker.ui.common.TrendCaption
+import app.hibou.tracker.ui.common.shelf
 import app.hibou.tracker.ui.sport.weightText
 import app.hibou.tracker.ui.sport.zoneName
+import app.hibou.tracker.ui.theme.LargeCardShape
+import app.hibou.tracker.ui.theme.LinkRowShape
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -75,8 +77,12 @@ fun ChartsScreen(
             WeeksCard(loaded, locale)
             Surface(
                 onClick = onExerciseProgress,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).semantics { role = Role.Button },
-                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp)
+                    .shelf(LinkRowShape)
+                    .semantics { role = Role.Button },
+                shape = LinkRowShape,
                 color = MaterialTheme.colorScheme.surfaceContainer,
             ) {
                 Box(
@@ -97,7 +103,7 @@ private fun ZoneMenu(selected: MuscleZone, locale: Locale, onSelect: (MuscleZone
     @Composable
     fun title(zone: MuscleZone) = stringResource(zoneName(zone)).replaceFirstChar { it.titlecase(locale) }
 
-    Box(Modifier.padding(bottom = 12.dp)) {
+    Box(Modifier.padding(bottom = 10.dp)) {
         Surface(
             onClick = { open = true },
             modifier = Modifier.semantics { role = Role.DropdownList },
@@ -130,8 +136,8 @@ private fun ZoneMenu(selected: MuscleZone, locale: Locale, onSelect: (MuscleZone
 private fun WeeksCard(data: ChartsData, locale: Locale) {
     val dates = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale)
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.fillMaxWidth().shelf(LargeCardShape),
+        shape = LargeCardShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.padding(vertical = 16.dp)) {

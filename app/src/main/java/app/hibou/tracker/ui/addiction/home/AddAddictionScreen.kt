@@ -54,6 +54,7 @@ import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.bottomFade
 import app.hibou.tracker.ui.common.groupShape
 import app.hibou.tracker.ui.common.momentText
+import app.hibou.tracker.ui.common.shelf
 import java.time.Instant
 
 @Composable
@@ -80,7 +81,7 @@ fun AddAddictionScreen(
                 .bottomFade()
                 .verticalScroll(rememberScrollState())
                 .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             OutlinedTextField(
                 value = name,
@@ -166,9 +167,10 @@ private fun PresetList(presets: List<AddictionPreset>, chosen: AddictionPreset?,
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         presets.forEachIndexed { index, preset ->
             val on = preset == chosen
+            val shape = groupShape(first = index == 0, last = index == presets.lastIndex)
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = groupShape(first = index == 0, last = index == presets.lastIndex),
+                modifier = Modifier.fillMaxWidth().shelf(shape, 2.dp),
+                shape = shape,
                 color = if (on) colors.secondaryContainer else colors.surfaceContainer,
                 contentColor = if (on) colors.onSecondaryContainer else colors.onSurface,
             ) {

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -44,7 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -81,7 +80,9 @@ import app.hibou.tracker.ui.common.NumberField
 import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.Step
 import app.hibou.tracker.ui.common.bottomFade
+import app.hibou.tracker.ui.common.groupShape
 import app.hibou.tracker.ui.common.perform
+import app.hibou.tracker.ui.common.shelf
 import app.hibou.tracker.ui.common.stepHaptic
 import app.hibou.tracker.ui.sport.BodyFigures
 import app.hibou.tracker.ui.sport.setValue
@@ -217,7 +218,7 @@ private fun MuscleFlash(visible: Boolean, zones: Map<MuscleZone, Involvement>, m
         BodyFigures(
             Modifier
                 .size(width = 132.dp, height = 140.dp)
-                .shadow(6.dp, MaterialTheme.shapes.large)
+                .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .padding(8.dp),
         ) { zone -> zones[zone]?.let { levelColor(it, colors.heatLow, colors.heatHigh) } ?: colors.zoneIdle }
@@ -275,11 +276,10 @@ private fun TodaySets(
     // Makes room for a new set and closes up after a deleted one instead of jumping.
     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         sets.forEachIndexed { index, set ->
-            val top = if (index == 0) 24.dp else 8.dp
-            val bottom = if (index == sets.lastIndex) 24.dp else 8.dp
+            val shape = groupShape(first = index == 0, last = index == sets.lastIndex)
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom),
+                modifier = Modifier.fillMaxWidth().shelf(shape, 2.dp),
+                shape = shape,
                 color = colors.surfaceContainer,
                 contentColor = colors.onSurface,
             ) {

@@ -49,6 +49,7 @@ import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.NameWithSubtitle
 import app.hibou.tracker.ui.common.SnackbarShape
 import app.hibou.tracker.ui.common.groupShape
+import app.hibou.tracker.ui.common.shelf
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -89,6 +90,7 @@ fun CustomExercisesScreen(
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                     .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .heightIn(min = 52.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite },
                 shape = SnackbarShape,
                 containerColor = MaterialTheme.colorScheme.onSurface,
@@ -131,9 +133,10 @@ private fun ExerciseList(
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bottom + 12.dp),
         ) {
             itemsIndexed(sorted, key = { _, exercise -> exercise.id }) { index, exercise ->
+                val shape = groupShape(first = index == 0, last = index == sorted.lastIndex)
                 Surface(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 3.dp),
-                    shape = groupShape(first = index == 0, last = index == sorted.lastIndex),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 3.dp).shelf(shape, 2.dp),
+                    shape = shape,
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     NameWithSubtitle(

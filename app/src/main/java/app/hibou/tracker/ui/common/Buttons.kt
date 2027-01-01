@@ -4,6 +4,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -13,6 +14,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,21 +29,30 @@ internal fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     secondary: Boolean = false,
-    minHeight: Dp = 64.dp,
+    minHeight: Dp = if (secondary) 52.dp else 64.dp,
     shadow: Dp = 0.dp,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val source = remember { MutableInteractionSource() }
     val press = rememberPress(source)
+    val corner = if (secondary) 26.dp else 32.dp
+    val pressedCorner = corner - 6.dp
+    // Read while drawing, so the strip follows the corners that the squish cuts.
+    val cut = object : CornerSize {
+        override fun toPx(shapeSize: Size, density: Density) =
+            with(density) { squishCorner(corner, pressedCorner, press.value).toPx() }
+    }
+    val inner = if (secondary) Modifier else Modifier.shelf(RoundedCornerShape(cut), color = Color(0x22000000))
     Button(
         onClick = onClick,
         modifier = modifier
             .heightIn(min = minHeight)
-            .squish(press, x = 0.975f, y = 0.945f, corner = 28.dp, pressedCorner = 22.dp, shadow = shadow),
+            .squish(press, x = 0.975f, y = 0.945f, corner = corner, pressedCorner = pressedCorner, shadow = shadow)
+            .then(inner),
         enabled = enabled,
         // The corners at rest are cut by the squish above.
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(pressedCorner),
         colors = if (secondary) {
             ButtonDefaults.buttonColors(
                 containerColor = colors.secondaryContainer,

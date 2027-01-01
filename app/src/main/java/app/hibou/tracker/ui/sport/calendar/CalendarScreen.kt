@@ -1,5 +1,6 @@
 package app.hibou.tracker.ui.sport.calendar
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,9 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,7 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -37,8 +42,11 @@ import app.hibou.tracker.domain.sport.MILESTONES
 import app.hibou.tracker.domain.sport.nextMilestone
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.MonthCalendar
+import app.hibou.tracker.ui.common.shelf
 import app.hibou.tracker.ui.sport.addset.EditSetViewModel
 import app.hibou.tracker.ui.sport.addset.UndoDelete
+import app.hibou.tracker.ui.theme.LargeCardShape
+import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -68,12 +76,12 @@ fun CalendarScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (loaded.days.isNotEmpty()) Achievements(loaded.series, loaded.days.size)
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.extraLarge,
+                    modifier = Modifier.fillMaxWidth().shelf(LargeCardShape),
+                    shape = LargeCardShape,
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     MonthCalendar(
@@ -108,15 +116,16 @@ fun CalendarScreen(
     }
 }
 
-/** The week series and the milestones of training days: reached filled, the next one with its count. */
+/** The week series and the milestones of training days: reached filled, the next one outlined with its count. */
 @Composable
 private fun Achievements(series: Int, days: Int) {
     val colors = MaterialTheme.colorScheme
     val next = nextMilestone(days)
+    val extra = LocalExtraColors.current
     val reached = stringResource(R.string.milestone_reached)
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.fillMaxWidth().shelf(LargeCardShape),
+        shape = LargeCardShape,
         color = colors.surfaceContainer,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -136,23 +145,36 @@ private fun Achievements(series: Int, days: Int) {
                         },
                         shape = RoundedCornerShape(24.dp),
                         color = when {
-                            done -> colors.primary
-                            milestone == next -> colors.secondaryContainer
-                            else -> colors.background
+                            done -> colors.secondaryContainer
+                            milestone == next -> Color.Transparent
+                            else -> extra.surface2
                         },
                         contentColor = when {
-                            done -> colors.onPrimary
-                            milestone == next -> colors.onSecondaryContainer
+                            done -> colors.onSecondaryContainer
+                            milestone == next -> colors.onSurface
                             else -> colors.onSurfaceVariant
                         },
+                        border = BorderStroke(2.dp, extra.fill).takeIf { milestone == next },
                     ) {
                         Box(Modifier.heightIn(min = 48.dp).padding(4.dp), contentAlignment = Alignment.Center) {
-                            Text(
-                                if (milestone == next) "$days / $milestone" else "$milestone",
-                                if (milestone == next) Modifier else Modifier.clearAndSetSemantics {},
-                                fontWeight = FontWeight.SemiBold,
-                                textAlign = TextAlign.Center,
-                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (done) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_check),
+                                        contentDescription = null,
+                                        Modifier.size(14.dp),
+                                    )
+                                }
+                                Text(
+                                    if (milestone == next) "$days / $milestone" else "$milestone",
+                                    if (milestone == next) Modifier else Modifier.clearAndSetSemantics {},
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
                         }
                     }
                 }

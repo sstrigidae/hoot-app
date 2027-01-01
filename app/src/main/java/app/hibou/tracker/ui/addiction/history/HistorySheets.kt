@@ -43,6 +43,7 @@ import app.hibou.tracker.ui.common.PrimaryButton
 import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.momentText
 import app.hibou.tracker.ui.common.rememberSheetClose
+import app.hibou.tracker.ui.theme.LargeCardShape
 import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.time.Instant
 
@@ -140,6 +141,7 @@ internal fun RelapseSheet(
     }
     if (asking) {
         AlertDialog(
+            shape = LargeCardShape,
             onDismissRequest = { asking = false },
             title = { Text(stringResource(R.string.delete_relapse_question)) },
             confirmButton = {

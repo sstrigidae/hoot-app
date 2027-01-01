@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -48,6 +49,7 @@ import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.SnackbarShape
 import app.hibou.tracker.ui.common.groupShape
+import app.hibou.tracker.ui.theme.LargeCardShape
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -154,6 +156,7 @@ fun DataScreen(
     }
     if (warning) {
         AlertDialog(
+            shape = LargeCardShape,
             onDismissRequest = { warning = false },
             text = { Text(stringResource(R.string.backup_warning)) },
             confirmButton = {
@@ -171,6 +174,7 @@ fun DataScreen(
     }
     viewModel.toRestore?.let { question ->
         AlertDialog(
+            shape = LargeCardShape,
             onDismissRequest = viewModel::cancelRestore,
             title = { Text(stringResource(R.string.replace_all_question)) },
             text = { Text(stringResource(R.string.replace_all_counts, question.backup.recordCount, question.inApp)) },
@@ -218,6 +222,7 @@ internal fun DataSnackbar(viewModel: DataViewModel, modifier: Modifier = Modifie
     Snackbar(
         modifier
             .padding(horizontal = 12.dp, vertical = 8.dp)
+            .heightIn(min = 52.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         shape = SnackbarShape,
         containerColor = MaterialTheme.colorScheme.onSurface,
@@ -245,6 +250,7 @@ internal fun DataErrorDialog(viewModel: DataViewModel) {
         else -> return
     }
     AlertDialog(
+        shape = LargeCardShape,
         onDismissRequest = viewModel::resultShown,
         text = { Text(text) },
         confirmButton = {
