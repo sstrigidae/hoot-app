@@ -74,7 +74,9 @@ class RepeatTapDialogTest {
     }
 
     private fun waitFor(text: String) {
-        repeat(300) {
+        // Real time, which the database and a busy machine take.
+        val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()
+        while (System.nanoTime() < deadline) {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
             if (text in texts()) return
             Thread.sleep(10)
@@ -150,6 +152,9 @@ class RepeatTapDialogTest {
         running = Robolectric.buildActivity(MainActivity::class.java).setup()
         click("Addiction")
         click("I feel an urge")
+        // The urge row of the home screen has the same button.
+        waitFor("Do a set and put the phone down")
+        idle(60)
         click("I relapsed")
         waitFor("2nd time today")
         click("Cancel")

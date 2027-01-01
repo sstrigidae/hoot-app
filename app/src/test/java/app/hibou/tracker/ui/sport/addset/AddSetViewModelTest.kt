@@ -90,7 +90,9 @@ class AddSetViewModelTest {
         passMillis(899)
         assertTrue(viewModel.flash)
         // The next set is not held back by the flash.
+        viewModel.hapticDone()
         viewModel.add(exercise, texts)
+        await { viewModel.haptic }
         assertEquals(2, saved(2).size)
         passMillis(900)
         assertFalse(viewModel.flash)

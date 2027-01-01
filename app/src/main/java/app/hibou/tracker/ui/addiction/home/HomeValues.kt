@@ -27,10 +27,6 @@ internal fun repeatTapText(pattern: String, number: Int, language: String): Stri
     return MessageFormat(pattern, locale).format(arrayOf<Any>(number))
 }
 
-/** How full the flask is, from 0 to 1. A current streak that is the best one fills it. */
-internal fun flaskLevel(current: Duration, best: Duration): Float =
-    if (current >= best) 1f else current.toMillis().toFloat() / best.toMillis()
-
 /** How a value moved against the earlier one, and whether that is for the better. */
 internal data class Trend(val up: Boolean, val good: Boolean)
 

@@ -155,6 +155,12 @@
     <string name="days_unit">d</string>
     <string name="days_short">%1$sd</string>
     <string name="best_streak">Best</string>
+    <string name="best_streak_new">%1$s, new</string>
+    <string name="without_relapse">without relapse</string>
+    <string name="journey_days">%1$d d</string>
+    <string name="journey_record">record</string>
+    <string name="journey_new_record">new record</string>
+    <string name="streak_description">%1$s without a relapse, record %2$s</string>
     <string name="total_clean">Clean days</string>
     <string name="relapses_7_days">Relapses · 7d</string>
     <string name="relapses_30_days">Relapses · 30d</string>
