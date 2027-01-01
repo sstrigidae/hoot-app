@@ -420,7 +420,7 @@ private fun StreakCard(stats: Stats, @DrawableRes owl: Int, onCharts: () -> Unit
                 journey(streakDays, stats.record),
                 stats.currentStreak.toDays(),
                 owl,
-                Modifier.align(Alignment.BottomStart),
+                Modifier.matchParentSize(),
             )
             // At least 290 dp together with the padding.
             Column(
@@ -548,14 +548,22 @@ private fun RecentPeriods(periods: List<Duration>, onClick: () -> Unit, modifier
                 }
             }
         }
-        // Spoken as a part of the description.
-        Text(
-            stringResource(R.string.recent_periods),
+        // Spoken as a part of the description. A text for each word, which shrinks rather than breaks.
+        FlowRow(
             Modifier.padding(top = 4.dp).clearAndSetSemantics {},
-            color = colors.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp),
-            textAlign = TextAlign.End,
-        )
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+        ) {
+            val style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, color = colors.onSurfaceVariant)
+            stringResource(R.string.recent_periods).split(' ').forEach {
+                Text(
+                    it,
+                    style = style,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp),
+                    softWrap = false,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 

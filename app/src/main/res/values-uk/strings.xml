@@ -169,6 +169,7 @@
     <string name="journey_days">%1$d д</string>
     <string name="journey_record">рекорд</string>
     <string name="journey_new_record">новий рекорд</string>
+    <string name="journey_record_above">↑ рекорд %1$d д</string>
     <string name="streak_description">%1$s без зриву, рекорд %2$s</string>
     <string name="total_clean">Чисті дні</string>
     <string name="relapses_7_days">Зриви · 7д</string>

@@ -160,6 +160,7 @@
     <string name="journey_days">%1$d d</string>
     <string name="journey_record">record</string>
     <string name="journey_new_record">new record</string>
+    <string name="journey_record_above">↑ record %1$d d</string>
     <string name="streak_description">%1$s without a relapse, record %2$s</string>
     <string name="total_clean">Clean days</string>
     <string name="relapses_7_days">Relapses · 7d</string>

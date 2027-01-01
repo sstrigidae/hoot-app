@@ -3,8 +3,11 @@ package app.hibou.tracker.ui.addiction.journey
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import app.hibou.tracker.domain.addiction.Journey
+import app.hibou.tracker.domain.addiction.Planet
 import app.hibou.tracker.domain.addiction.Scene
+import app.hibou.tracker.domain.addiction.cloudShape
 import app.hibou.tracker.domain.addiction.journeyMarks
+import kotlin.math.abs
 
 // Where everything of the owl's journey is (design A8), in dp from the top left of the path.
 
@@ -20,12 +23,46 @@ internal fun topPad(journey: Journey): Float = if (journey.recordAbove != null) 
 /** The height of a [level] from 0, the base of the scene, to 1, its top. */
 internal fun levelY(level: Double, pad: Float): Float = pad + ((1 - level) * (PATH_HEIGHT - pad - 30)).toFloat()
 
+/** The tag of the streak grows to the left for long numbers, its right end staying at the edge of the path. */
+internal fun tagWidth(textWidth: Float): Float = maxOf(40f, textWidth + 12)
+
 /** The middle of the tag of the streak: at the [level], or 4 below the [label] of the top if it would cover it. */
-internal fun tagY(level: Float, label: Rect): Float {
-    // The tag is 24 high, from the end of its stem at 122 to 170, and keeps 4 from the side of the label.
-    val covers = Rect(118f, level - 12, 170f, level + 12).overlaps(label)
+internal fun tagY(level: Float, label: Rect, width: Float): Float {
+    // It is 24 high, has a stem of 8 at its left and keeps 4 from the side of the label.
+    val covers = Rect(PATH_WIDTH - width - 12, level - 12, PATH_WIDTH, level + 12).overlaps(label)
     return if (covers) label.bottom + 4 + 12 else level
 }
+
+/**
+ * Where the number of a mark with its [baseline] starts: at [x], right of its platform, which reaches [half]
+ * to both sides of [centre]. If the tag at [tagY] is at its height, it ends 4 before the stem, which starts at
+ * [stem] and has a round end of 1. If that puts it on the platform, it goes to the other side, where there is
+ * room.
+ */
+internal fun markX(
+    x: Float,
+    width: Float,
+    baseline: Float,
+    tagY: Float,
+    stem: Float,
+    centre: Float,
+    half: Float,
+): Float {
+    // The middle of the digits is about 5 above the baseline.
+    if (abs(tagY - (baseline - 5)) >= 20) return x
+    val shifted = minOf(x, stem - 5 - width)
+    val otherSide = centre - half - 4 - width
+    return if (shifted < centre + half + 1 && otherSide >= 0) otherSide else shifted
+}
+
+/** How far a planet of radius [r] reaches to both sides of its middle, with its ring. */
+internal fun planetHalf(kind: Planet, r: Float): Float = if (kind == Planet.RINGED) r * 1.7f else r
+
+/** The middle of the cloud of a mark. */
+internal fun cloudX(days: Long): Float = floatArrayOf(60f, 46f, 70f)[cloudShape(days)]
+
+/** The middle of the planet of a mark, round the list of all marks like the clouds. */
+internal fun planetX(days: Long): Float = floatArrayOf(66f, 50f, 76f, 58f)[journeyMarks(days - 1).size % 4]
 
 /** The left edge of the owl's body and the bottom of its feet on platform [i] of the tree, [top] being the crown. */
 internal fun treeSeat(i: Int, top: Int, pad: Float): Offset = when (i) {
@@ -35,24 +72,19 @@ internal fun treeSeat(i: Int, top: Int, pad: Float): Offset = when (i) {
 }
 
 /** The owl sits on the platform of the last mark reached. */
-internal fun owlSeat(tree: Journey): Offset =
-    treeSeat(tree.marks.indexOfLast { it <= (tree.reached ?: 0) }, tree.marks.lastIndex, topPad(tree))
-
-/** Until sky and space are drawn, they show the whole tree with the owl on its crown. */
-internal fun asTree(journey: Journey): Journey =
-    if (journey.scene == Scene.TREE) {
-        journey
-    } else {
-        journey.copy(
-            scene = Scene.TREE,
-            marks = listOf(0L) + journeyMarks(30),
-            level = 1.0,
-            top = 30,
-            topIsRecord = false,
-            newRecord = false,
-            recordAbove = null,
-        )
+internal fun owlSeat(journey: Journey): Offset {
+    val marks = journey.marks
+    val i = marks.indexOfLast { it <= (journey.reached ?: 0) }
+    val pad = topPad(journey)
+    val y = levelY(i.toDouble() / marks.lastIndex, pad)
+    return when {
+        journey.scene == Scene.TREE -> treeSeat(i, marks.lastIndex, pad)
+        // The low cloud of both scenes, or the edge of the planet that is the base of space.
+        i == 0 -> Offset(38f, if (marks[0] <= 180) 264f else 262f)
+        journey.scene == Scene.SKY -> Offset(cloudX(marks[i]) - 14, y - 2)
+        else -> Offset(planetX(marks[i]) - 14, y + 2)
     }
+}
 
 /** A circle of leaves, from the tip of its branch. */
 internal class Tuft(val dx: Float, val dy: Float, val r: Float, val dark: Boolean = false)
