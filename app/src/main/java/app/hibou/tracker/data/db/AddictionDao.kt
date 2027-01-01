@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import app.hibou.tracker.data.transfer.AddictionCsvRow
+import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.COMMON_TRIGGERS
@@ -17,6 +18,7 @@ import app.hibou.tracker.domain.addiction.ownTriggers
 import app.hibou.tracker.domain.addiction.presetNamed
 import app.hibou.tracker.domain.addiction.sameTrigger
 import app.hibou.tracker.domain.addiction.triggerNameError
+import app.hibou.tracker.domain.addiction.triggerNames
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
@@ -196,6 +198,9 @@ interface AddictionDao {
     @Query("UPDATE addiction SET name = :name, preset = :preset WHERE id = :id")
     suspend fun setAddictionName(id: Long, name: String, preset: AddictionPreset?)
 
+    @Query("UPDATE addiction SET owl_color = :color WHERE id = :id")
+    suspend fun setOwlColor(id: Long, color: PaletteColor?)
+
     /**
      * The new name decides whether it is a preset. Becoming one adds its missing triggers and hides the one that
      * says the same. Returns false and changes nothing if another addiction has the name.
@@ -216,7 +221,7 @@ interface AddictionDao {
     @Transaction
     suspend fun addTriggersOfPreset(addictionId: Long, preset: AddictionPreset) {
         val triggers = triggerList(addictionId)
-        val names = triggers.flatMap { listOfNotNull(it.name, it.builtin?.nameUk, it.builtin?.nameEn) }
+        val names = triggers.flatMap { triggerNames(it.builtin, it.name) }
         insertTriggers(newTriggers(preset, names).map { TriggerEntity(0, addictionId, it, null, hidden = false) })
         triggers.filter { it.name == null && it.builtin == sameTrigger(preset) }
             .forEach { setTriggerHidden(it.id, true) }

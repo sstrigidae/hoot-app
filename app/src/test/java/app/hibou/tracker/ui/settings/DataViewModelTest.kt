@@ -386,8 +386,8 @@ class DataViewModelTest {
     fun aPresetBesideACustomAddictionOfItsNameIsReadBackIntoItself() = runBlocking {
         // Both are there only after an update that found two of the same name.
         database.openHelper.writableDatabase.run {
-            execSQL("INSERT INTO addiction VALUES (1, 'Алкоголь', 0, 'ALCOHOL')")
-            execSQL("INSERT INTO addiction VALUES (2, 'Alcohol', 0, NULL)")
+            execSQL("INSERT INTO addiction VALUES (1, 'Алкоголь', 0, 'ALCOHOL', NULL)")
+            execSQL("INSERT INTO addiction VALUES (2, 'Alcohol', 0, NULL, NULL)")
         }
         for (id in 1L..2L) {
             addictions.addRelapse(id, Instant.parse("2020-01-0${id}T08:00:00Z"))

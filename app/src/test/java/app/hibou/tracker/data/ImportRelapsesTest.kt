@@ -185,12 +185,12 @@ class ImportRelapsesTest {
         // An update leaves it custom beside the preset, which can be deleted later.
         val custom = 8L
         database.openHelper.writableDatabase
-            .execSQL("INSERT INTO addiction VALUES ($custom, 'Porn', ${day(1).epochSecond}, NULL)")
+            .execSQL("INSERT INTO addiction VALUES ($custom, 'Porn', ${day(1).epochSecond}, NULL, NULL)")
         assertEquals(ImportCount(1, 0), import(named("Порно", 2)))
         assertEquals(Addiction(custom, "Porn", day(1)), repository.addictions.first().single())
 
         database.openHelper.writableDatabase
-            .execSQL("INSERT INTO addiction VALUES (9, 'порно', ${day(1).epochSecond}, 'PORN')")
+            .execSQL("INSERT INTO addiction VALUES (9, 'порно', ${day(1).epochSecond}, 'PORN', NULL)")
         assertEquals(ImportCount(0, 1), import(named("Porn", 2)))
         assertEquals(ImportCount(1, 0), import(named("Порнографія", 2)))
         assertEquals(1, repository.relapses(custom).first().size)

@@ -9,8 +9,12 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.newTriggers
 import app.hibou.tracker.domain.addiction.presetsOf
+import app.hibou.tracker.domain.addiction.sameTrigger
+import app.hibou.tracker.domain.addiction.triggerNames
 
 @Database(
     entities = [
@@ -24,7 +28,7 @@ import app.hibou.tracker.domain.addiction.presetsOf
         UrgeEntity::class,
         UrgeTriggerEntity::class,
     ],
-    version = 7,
+    version = 8,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @TypeConverters(Converters::class)
@@ -39,7 +43,9 @@ abstract class AppDatabase : RoomDatabase() {
         // TRUNCATE instead of WAL: auto backup copies a single database file.
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "app.db")
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(
+                    MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+                )
                 .setJournalMode(JournalMode.TRUNCATE)
                 .build()
     }
@@ -132,4 +138,37 @@ internal val MIGRATION_5_6 = object : Migration(5, 6) {
 internal val MIGRATION_6_7 = object : Migration(6, 7) {
     override fun migrate(connection: SQLiteConnection) =
         connection.execSQL("UPDATE `trigger` SET builtin_key = '${BuiltinTrigger.REST}' WHERE builtin_key LIKE 'REST_%'")
+}
+
+/**
+ * A custom addiction can get a colour. One from the list gets its own triggers, and the one that says the same
+ * as the addiction is hidden, unless the user has renamed it.
+ */
+internal val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `addiction` ADD COLUMN `owl_color` TEXT")
+        val presets = mutableMapOf<Long, AddictionPreset>()
+        connection.prepare("SELECT id, preset FROM addiction WHERE preset IS NOT NULL ORDER BY id").use { row ->
+            while (row.step()) presets[row.getLong(0)] = AddictionPreset.valueOf(row.getText(1))
+        }
+        presets.forEach { (id, preset) ->
+            sameTrigger(preset)?.let {
+                connection.execSQL(
+                    "UPDATE `trigger` SET hidden = 1 WHERE addiction_id = $id AND builtin_key = '$it' AND name IS NULL",
+                )
+            }
+            val names = mutableListOf<String>()
+            connection.prepare("SELECT builtin_key, name FROM `trigger` WHERE addiction_id = $id").use { row ->
+                while (row.step()) {
+                    val builtin = if (row.isNull(0)) null else BuiltinTrigger.valueOf(row.getText(0))
+                    names += triggerNames(builtin, if (row.isNull(1)) null else row.getText(1))
+                }
+            }
+            newTriggers(preset, names).forEach {
+                connection.execSQL(
+                    "INSERT INTO `trigger` (addiction_id, builtin_key, name, hidden) VALUES ($id, '$it', NULL, 0)",
+                )
+            }
+        }
+    }
 }

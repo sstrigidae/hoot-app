@@ -7,6 +7,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.UrgeOutcome
@@ -18,6 +19,8 @@ data class AddictionEntity(
     val name: String,
     @ColumnInfo(name = "start_at") val startAt: Instant,
     val preset: AddictionPreset?,
+    /** Only a custom addiction shows it. Null is the brown owl. */
+    @ColumnInfo(name = "owl_color") val owlColor: PaletteColor? = null,
 )
 
 @Entity(

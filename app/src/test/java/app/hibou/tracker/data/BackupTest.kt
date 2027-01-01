@@ -11,9 +11,11 @@ import app.hibou.tracker.data.transfer.Backup
 import app.hibou.tracker.data.transfer.BackupAddiction
 import app.hibou.tracker.data.transfer.BackupJson
 import app.hibou.tracker.data.transfer.backupJson
+import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.UrgeOutcome
+import app.hibou.tracker.domain.addiction.ownTriggers
 import app.hibou.tracker.domain.sport.ExerciseType
 import app.hibou.tracker.domain.sport.Involvement
 import app.hibou.tracker.domain.sport.MuscleZone
@@ -125,6 +127,20 @@ class BackupTest {
         assertEquals(listOf(2, 0, 0), urges.map { it.triggerIds.size })
         assertEquals(listOf(null, UrgeOutcome.RESISTED, null), urges.map { it.outcome })
         assertEquals(listOf(62.35, null, 10.0), before.sets.map { it.weightKg })
+    }
+
+    @Test
+    fun theOwlColourIsRestored() = runBlocking {
+        val id = fill("Example")
+        database.addictionDao().setOwlColor(id, PaletteColor.TEAL)
+        val before = export()
+        val text = backupJson(before)
+        clear()
+
+        restore(text)
+
+        assertEquals(PaletteColor.TEAL, before.addictions.single().owlColor)
+        assertEquals(before, export())
     }
 
     @Test
@@ -244,13 +260,44 @@ class BackupTest {
         addictions.addAddiction("Alcohol", at)
         // An update can leave such a name custom.
         database.openHelper.writableDatabase
-            .execSQL("INSERT INTO addiction VALUES (9, 'Porn', ${at.epochSecond}, NULL)")
+            .execSQL("INSERT INTO addiction VALUES (9, 'Porn', ${at.epochSecond}, NULL, NULL)")
         val before = export()
 
         restore(backupJson(before))
 
         assertEquals(before, export())
         assertEquals(listOf(AddictionPreset.ALCOHOL, null), addictions.addictions.first().map { it.preset })
+    }
+
+    @Test
+    fun anOlderFileGetsTheStepsOfThePresetFoundByItsName() = runBlocking {
+        fill("Example")
+        val new = export()
+        val example = new.addictions.single()
+
+        restore(backupJson(new.copy(formatVersion = 4, addictions = listOf(example.copy(name = "Алкоголь")))))
+
+        val restored = export().addictions.single()
+        assertEquals(AddictionPreset.ALCOHOL, restored.preset)
+        val added = restored.triggers.drop(example.triggers.size)
+        assertEquals(ownTriggers(AddictionPreset.ALCOHOL), added.map { it.builtin })
+        assertFalse(added.any { it.hidden })
+        assertEquals(
+            example.triggers.map { if (it.builtin == BuiltinTrigger.ALCOHOL) it.copy(hidden = true) else it },
+            restored.triggers.take(example.triggers.size),
+        )
+    }
+
+    @Test
+    fun aTriggerShownAgainStaysShownAfterTheRestore() = runBlocking {
+        val id = addictions.addAddiction("Alcohol", at)!!
+        val dao = database.addictionDao()
+        dao.setTriggerHidden(dao.triggerList(id).single { it.builtin == BuiltinTrigger.ALCOHOL }.id, false)
+        val before = export()
+
+        restore(backupJson(before))
+
+        assertEquals(before, export())
     }
 
     @Test

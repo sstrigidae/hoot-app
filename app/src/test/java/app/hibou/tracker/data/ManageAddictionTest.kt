@@ -191,7 +191,7 @@ class ManageAddictionTest {
     fun aCustomAddictionNamedLikeATakenPresetStaysAsItIs() = runBlocking {
         // Both are there only after an update that found two of the same name.
         database.openHelper.writableDatabase
-            .execSQL("INSERT INTO addiction VALUES (9, 'алкоголь', ${start.epochSecond}, NULL)")
+            .execSQL("INSERT INTO addiction VALUES (9, 'алкоголь', ${start.epochSecond}, NULL, NULL)")
         assertTrue(repository.renameAddiction(id, "Beer"))
         assertNull(addAlcohol())
         database.openHelper.writableDatabase.execSQL("UPDATE addiction SET preset = 'ALCOHOL' WHERE id = $id")

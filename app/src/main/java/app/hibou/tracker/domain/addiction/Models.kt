@@ -79,6 +79,10 @@ fun ownTriggers(preset: AddictionPreset?): List<BuiltinTrigger> = when (preset) 
     null -> emptyList()
 }
 
+/** All that a trigger is called: its own name and both names of the starting one it is, renamed or not. */
+fun triggerNames(builtin: BuiltinTrigger?, name: String?): List<String> =
+    listOfNotNull(name, builtin?.nameUk, builtin?.nameEn)
+
 /** The own triggers of [preset] that an addiction with triggers of these [names] does not have yet. */
 fun newTriggers(preset: AddictionPreset?, names: List<String>): List<BuiltinTrigger> =
     ownTriggers(preset).filterNot { names.any(it::isNamed) }

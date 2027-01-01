@@ -1,6 +1,7 @@
 package app.hibou.tracker.data.transfer
 
 import app.hibou.tracker.data.settings.WEEKLY_GOAL_RANGE
+import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.UrgeOutcome
@@ -30,7 +31,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonTransformingSerializer
 
 /** Grows only with a change that older versions of the app cannot read. */
-const val BACKUP_VERSION = 7
+const val BACKUP_VERSION = 8
 
 /** Everything the app keeps. Only "preset" and "outcome" have a default, so a file with another part missing is refused. */
 @Serializable
@@ -69,7 +70,7 @@ data class BackupSet(
     val seconds: Int?,
 )
 
-/** The [preset] is left out for a custom addiction, and came in version 5. */
+/** The [preset] is left out for a custom addiction, and came in version 5. [owlColor] came in version 8. */
 @Serializable
 data class BackupAddiction(
     val id: Long,
@@ -79,6 +80,7 @@ data class BackupAddiction(
     val triggers: List<@Serializable(TriggerSerializer::class) BackupTrigger>,
     val relapses: List<BackupRelapse>,
     val urges: List<@Serializable(UrgeSerializer::class) BackupUrge>,
+    val owlColor: PaletteColor? = null,
 )
 
 @Serializable

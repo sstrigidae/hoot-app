@@ -1,5 +1,6 @@
 package app.hibou.tracker.data.transfer
 
+import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.UrgeOutcome
@@ -34,13 +35,14 @@ class BackupJsonTest {
         id = 2,
         name = "Another example",
         preset = AddictionPreset.GAMES,
+        owlColor = PaletteColor.TEAL,
         startAt = at,
         triggers = listOf(BackupTrigger(3, BuiltinTrigger.STRESS, null, hidden = false)),
         relapses = emptyList(),
         urges = emptyList(),
     )
     private val backup = Backup(
-        formatVersion = 7,
+        formatVersion = 8,
         exportedAt = now,
         settings = BackupSettings(weeklyGoalDays = 4, lastAddictionId = 2),
         customExercises = listOf(exercise, BackupExercise("custom:b", "No zones", ExerciseType.HOLD, emptyMap())),
@@ -73,7 +75,7 @@ class BackupJsonTest {
     fun timesAreIsoInUtcAndWholeSeconds() {
         val text = backupJson(backup.copy(exportedAt = now.plusMillis(123)))
 
-        assertTrue(text, text.startsWith("""{"formatVersion":7,"exportedAt":"2020-01-10T12:00:00Z","""))
+        assertTrue(text, text.startsWith("""{"formatVersion":8,"exportedAt":"2020-01-10T12:00:00Z","""))
         assertTrue(text, """"at":"2020-01-02T08:00:00Z"""" in text)
     }
 
@@ -86,15 +88,16 @@ class BackupJsonTest {
             text.replace("\"urges\"", "\"other\""),
             text.replace("2020-01-02T08:00:00Z", "soon"),
             text.replace("HOLD", "OTHER"),
+            text.replace("TEAL", "OTHER"),
             text.replace("62.5", "1e999"),
-            text.replace("\"formatVersion\":7", "\"formatVersion\":0"),
+            text.replace("\"formatVersion\":8", "\"formatVersion\":0"),
         )
         for (file in files) assertEquals(file, BackupError.NOT_A_BACKUP, error(file))
     }
 
     @Test
     fun aNewerVersionIsNamedEvenIfItsPartsAreUnknown() {
-        assertEquals(BackupError.NEWER_VERSION, error("""{"formatVersion":8,"everything":[]}"""))
+        assertEquals(BackupError.NEWER_VERSION, error("""{"formatVersion":9,"everything":[]}"""))
     }
 
     /** As the first version of the app wrote it. */
