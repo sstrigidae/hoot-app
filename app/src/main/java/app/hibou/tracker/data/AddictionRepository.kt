@@ -7,6 +7,7 @@ import app.hibou.tracker.data.db.RelapseEntity
 import app.hibou.tracker.data.db.UrgeEntity
 import app.hibou.tracker.data.db.UrgeWithTriggers
 import app.hibou.tracker.data.transfer.AddictionCsvRow
+import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.History
@@ -32,7 +33,7 @@ class AddictionRepository(private val dao: AddictionDao) {
     private val startingUrge = Mutex()
 
     val addictions: Flow<List<Addiction>> = dao.addictions().map { rows ->
-        rows.map { Addiction(it.id, it.name, it.startAt, it.preset) }
+        rows.map { Addiction(it.id, it.name, it.startAt, it.preset, it.owlColor) }
     }
 
     fun triggers(addictionId: Long): Flow<List<Trigger>> = dao.triggers(addictionId).map { rows ->
@@ -64,8 +65,11 @@ class AddictionRepository(private val dao: AddictionDao) {
     }
 
     /** Adds the starting triggers too. With the name of a preset it is that preset. Returns null and changes nothing if the name is taken. */
-    suspend fun addAddiction(name: String, startAt: Instant): Long? =
-        dao.insertAddictionWithTriggers(AddictionEntity(0, name, startAt, presetNamed(name))).takeIf { it != -1L }
+    suspend fun addAddiction(name: String, startAt: Instant, owlColor: PaletteColor? = null): Long? =
+        dao.insertAddictionWithTriggers(AddictionEntity(0, name, startAt, presetNamed(name), owlColor))
+            .takeIf { it != -1L }
+
+    suspend fun setOwlColor(id: Long, color: PaletteColor?) = dao.setOwlColor(id, color)
 
     /** The id of the addiction that a file calls [name], in either language if it is a preset. */
     suspend fun findAddiction(name: String): Long? = dao.findAddiction(name)?.id

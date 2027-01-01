@@ -1,5 +1,6 @@
 package app.hibou.tracker.domain.addiction
 
+import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.BuiltinTrigger.*
 import java.time.Duration
 import java.time.Instant
@@ -98,7 +99,13 @@ fun sameTrigger(preset: AddictionPreset?): BuiltinTrigger? = when (preset) {
 enum class UrgeOutcome { RESISTED, RELAPSED }
 
 /** With a [preset] the [name] is only what it was saved under; [shownName] is the one to show. */
-data class Addiction(val id: Long, val name: String, val startAt: Instant, val preset: AddictionPreset? = null) {
+data class Addiction(
+    val id: Long,
+    val name: String,
+    val startAt: Instant,
+    val preset: AddictionPreset? = null,
+    val owlColor: PaletteColor? = null,
+) {
     fun shownName(language: String) = preset?.name(language) ?: name
 }
 

@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.hibou.tracker.App
 import app.hibou.tracker.data.AddictionRepository
+import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.ui.addiction.relapse.ADDICTION_ID
 import kotlinx.coroutines.NonCancellable
@@ -63,6 +64,10 @@ class AddictionViewModel(
     fun rename(name: String) {
         if (name.isBlank()) return
         viewModelScope.launch { nameTaken = !repository.renameAddiction(addictionId, name) }
+    }
+
+    fun setOwlColor(color: PaletteColor?) {
+        viewModelScope.launch { withContext(NonCancellable) { repository.setOwlColor(addictionId, color) } }
     }
 
     fun delete() {

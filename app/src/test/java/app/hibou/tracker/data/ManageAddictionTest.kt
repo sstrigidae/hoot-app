@@ -3,6 +3,7 @@ package app.hibou.tracker.data
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.data.db.AppDatabase
+import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
 import app.hibou.tracker.domain.addiction.HistoryEntry
@@ -199,6 +200,27 @@ class ManageAddictionTest {
         for (name in listOf("алкоголь", "Alcohol")) assertFalse(repository.renameAddiction(9, name))
 
         assertNull(repository.addictions.first().last().preset)
+    }
+
+    @Test
+    fun theOwlKeepsItsColourThroughARenameToAPreset() = runBlocking {
+        val coffee = checkNotNull(repository.addAddiction("Tea", start, PaletteColor.TEAL))
+        suspend fun owl() = repository.addictions.first().single { it.id == coffee }
+
+        assertEquals(PaletteColor.TEAL, owl().owlColor)
+
+        repository.setOwlColor(coffee, PaletteColor.PINK)
+        assertEquals(PaletteColor.PINK, owl().owlColor)
+        assertNull(repository.addictions.first().first().owlColor)
+
+        repository.setOwlColor(coffee, null)
+        assertNull(owl().owlColor)
+        repository.setOwlColor(coffee, PaletteColor.PINK)
+
+        assertTrue(repository.renameAddiction(coffee, "Alcohol"))
+
+        assertEquals(AddictionPreset.ALCOHOL, owl().preset)
+        assertEquals(PaletteColor.PINK, owl().owlColor)
     }
 
     @Test

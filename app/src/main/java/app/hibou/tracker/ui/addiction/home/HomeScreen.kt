@@ -156,7 +156,7 @@ fun HomeScreen(
     ) {
         TopAppBar(
             title = {
-                OwlTitle(addictionOwl(current?.addiction?.preset)) {
+                OwlTitle(addictionOwl(current?.addiction?.preset, current?.addiction?.owlColor)) {
                     if (current == null) {
                         Text(stringResource(R.string.tab_addiction), Modifier.padding(start = 8.dp))
                     } else {

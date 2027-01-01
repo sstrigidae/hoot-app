@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.App
 import app.hibou.tracker.R
+import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.ui.addiction.addictionOwl
 import java.time.Duration
@@ -184,7 +185,7 @@ class OwlTest {
     @Test
     fun everyOwlHasTheEyesInTheSamePlace() {
         show()
-        for (owl in AddictionPreset.entries.map(::addictionOwl) + R.drawable.owl_sport) {
+        for (owl in AddictionPreset.entries.map { addictionOwl(it, null) } + R.drawable.owl_sport) {
             running.get().setContent { Owl(owl) }
             pass(100)
             // The last pixel can be the outline of what the owl has.
@@ -212,7 +213,8 @@ class OwlTest {
                 assertEquals(app.getDrawable(owl)!!.intrinsicWidth, app.getDrawable(frame)!!.intrinsicWidth)
             }
         }
-        for (owl in AddictionPreset.entries.map(::addictionOwl) + R.drawable.owl - moving.keys) {
+        for (owl in AddictionPreset.entries.map { addictionOwl(it, null) } + PaletteColor.entries.map { addictionOwl(null, it) } +
+            R.drawable.owl - moving.keys) {
             assertNull(nextPropMoves(owl, random))
         }
     }

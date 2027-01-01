@@ -43,7 +43,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.AddictionPreset
+import app.hibou.tracker.domain.addiction.presetNamed
+import app.hibou.tracker.ui.addiction.OwlColorRow
 import app.hibou.tracker.ui.addiction.addictionOwl
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.MomentPicker
@@ -65,6 +68,8 @@ fun AddAddictionScreen(
     var name by rememberSaveable { mutableStateOf("") }
     /** Chosen from the list, instead of a name. */
     var preset by rememberSaveable { mutableStateOf<AddictionPreset?>(null) }
+    var owlColor by rememberSaveable { mutableStateOf<PaletteColor?>(null) }
+    val custom = name.isNotBlank() && presetNamed(name) == null
     /** Null means now. */
     var start by rememberSaveable { mutableStateOf<Instant?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -104,6 +109,12 @@ fun AddAddictionScreen(
                     imeAction = ImeAction.Done,
                 ),
             )
+            if (custom) {
+                OwlColorRow(owlColor) {
+                    focusManager.clearFocus()
+                    owlColor = it
+                }
+            }
             MomentRow(
                 label = stringResource(R.string.start),
                 value = start?.let { momentText(context, it) } ?: stringResource(R.string.now),
@@ -131,7 +142,7 @@ fun AddAddictionScreen(
         PrimaryButton(
             onClick = {
                 focusManager.clearFocus()
-                viewModel.add(preset?.nameEn ?: name, start)
+                viewModel.add(preset?.nameEn ?: name, start, owlColor.takeIf { custom })
             },
             enabled = (preset != null || name.isNotBlank()) && !viewModel.nameTaken && !viewModel.startInFuture,
             modifier = Modifier
@@ -184,7 +195,7 @@ private fun PresetList(presets: List<AddictionPreset>, chosen: AddictionPreset?,
                 ) {
                     // As wide as the widest owl, so the names stand in line.
                     Box(Modifier.width(46.dp)) {
-                        OwlPicture(addictionOwl(preset), Modifier.height(OWL_HEIGHT))
+                        OwlPicture(addictionOwl(preset, null), Modifier.height(OWL_HEIGHT))
                     }
                     Text(preset.name(language), Modifier.weight(1f))
                     if (on) Icon(painterResource(R.drawable.ic_check), contentDescription = null)

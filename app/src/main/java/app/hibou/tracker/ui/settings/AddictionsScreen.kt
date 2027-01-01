@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.addiction.OwlColorRow
 import app.hibou.tracker.ui.addiction.addictionName
 import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.BackBar
@@ -96,7 +97,7 @@ fun AddictionsScreen(
     }
 }
 
-/** One addiction: its name, the way to its triggers and deleting it. */
+/** One addiction: its name, the colour of a custom one, the way to its triggers and deleting it. */
 @Composable
 fun AddictionScreen(
     onBack: () -> Unit,
@@ -152,6 +153,9 @@ fun AddictionScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.save), textAlign = TextAlign.Center)
+            }
+            if (loaded.addiction.preset == null) {
+                OwlColorRow(loaded.addiction.owlColor, viewModel::setOwlColor)
             }
             RowCard(R.string.triggers, onClick = onTriggers)
             AppTextButton(

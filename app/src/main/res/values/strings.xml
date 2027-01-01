@@ -266,4 +266,14 @@
     <string name="trend_up">Overall: rising</string>
     <string name="trend_down">Overall: falling</string>
     <string name="trend_flat">Overall: no change</string>
+    <string name="owl_color">Owl colour</string>
+    <string name="color_standard">Standard</string>
+    <string name="color_red">Red</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_pink">Pink</string>
 </resources>

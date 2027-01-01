@@ -283,4 +283,14 @@
     <string name="trend_up">Загалом: росте</string>
     <string name="trend_down">Загалом: падає</string>
     <string name="trend_flat">Загалом: без змін</string>
+    <string name="owl_color">Колір сови</string>
+    <string name="color_standard">Стандартна</string>
+    <string name="color_red">червоний</string>
+    <string name="color_orange">помаранчевий</string>
+    <string name="color_yellow">жовтий</string>
+    <string name="color_green">зелений</string>
+    <string name="color_teal">бірюзовий</string>
+    <string name="color_blue">синій</string>
+    <string name="color_purple">фіолетовий</string>
+    <string name="color_pink">рожевий</string>
 </resources>

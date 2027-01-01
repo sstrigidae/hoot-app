@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.hibou.tracker.App
 import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.settings.SettingsStore
+import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import java.time.Instant
 import kotlinx.coroutines.launch
@@ -49,13 +50,13 @@ class AddAddictionViewModel(
         startInFuture = start != null && start > now()
     }
 
-    fun add(name: String, start: Instant?) {
+    fun add(name: String, start: Instant?, owlColor: PaletteColor? = null) {
         startChanged(start)
         if (saving || name.isBlank() || startInFuture) return
         saving = true
         val startAt = start ?: now()
         viewModelScope.launch {
-            val id = repository.addAddiction(name.trim(), startAt)
+            val id = repository.addAddiction(name.trim(), startAt, owlColor)
             if (id == null) {
                 nameTaken = true
                 saving = false
