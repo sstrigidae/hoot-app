@@ -74,4 +74,33 @@ class TrendTest {
         assertEquals(TrendDirection.DOWN, direction(9.0, -1.0))
         assertEquals(TrendDirection.FLAT, trendDirection(straightTrend(List(7) { 0.1 }, false)!!))
     }
+
+    @Test
+    fun `gaps are skipped but keep their places`() {
+        val trend = straightTrend(listOf(null, 1.0, null, 3.0, 4.0, 5.0, null, 7.0, null), false)!!
+        assertNull(trend.line.first())
+        assertNull(trend.line.last())
+        assertLine(listOf(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0), trend.line.subList(1, 8).map { it!! })
+        assertEquals(TrendDirection.UP, trend.direction)
+    }
+
+    @Test
+    fun `only real values count towards five`() {
+        assertNull(straightTrend(listOf(1.0, null, 2.0, 3.0, null, 4.0), false))
+        assertNull(straightTrend(listOf(null, null, null, null, null, 4.0), true))
+    }
+
+    @Test
+    fun `an unfinished value is compared with the line at its own place`() {
+        val finished = listOf(1.0, 2.0, 3.0, 4.0, 5.0, null, null)
+        assertNull(straightTrend(finished + 8.0, true)!!.line.last())
+        assertNotNull(straightTrend(finished + 8.1, true)!!.line.last())
+    }
+
+    @Test
+    fun `direction with gaps uses the average of the values`() {
+        // The line rises by 20. A tenth of the values' average, 197.2, is less, of the line's 202 more.
+        val values = listOf(192.0, 193.0, 194.0, 195.0) + List<Double?>(16) { null } + 212.0
+        assertEquals(TrendDirection.UP, straightTrend(values, false)!!.direction)
+    }
 }
