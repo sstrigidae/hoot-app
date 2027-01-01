@@ -5,7 +5,7 @@
     android:viewportWidth="21"
     android:viewportHeight="13">
     <path
-        android:fillColor="#DF2A2A"
+        android:fillColor="#A8704F"
         android:pathData="M1,0h1v1h-1zM12,0h1v1h-1zM1,1h2v1h-2zM11,1h2v1h-2zM1,2h3v1h-3zM10,2h3v1h-3zM1,3h12v1h-12zM0,4h2v1h-2zM5,4h4v1h-4zM12,4h2v1h-2zM0,5h1v1h-1zM6,5h2v1h-2zM13,5h1v1h-1zM0,6h1v1h-1zM1,7h1v1h-1zM12,7h1v1h-1zM1,8h5v1h-5zM8,8h5v1h-5zM1,9h2v1h-2zM4,9h1v1h-1zM6,9h2v1h-2zM9,9h1v1h-1zM11,9h2v1h-2zM2,10h2v1h-2zM5,10h1v1h-1zM8,10h1v1h-1zM10,10h2v1h-2zM3,11h8v1h-8z" />
     <path
         android:fillColor="#0E0C0B"
@@ -14,12 +14,12 @@
         android:fillColor="#F2EDEC"
         android:pathData="M15,0h5v1h-5zM15,1h1v1h-1zM17,1h3v1h-3zM15,2h2v1h-2zM18,2h2v1h-2zM15,3h3v1h-3zM19,3h1v1h-1zM15,4h5v1h-5zM14,6h5v1h-5zM14,7h5v1h-5zM14,8h2v1h-2zM17,8h2v1h-2zM14,9h5v1h-5zM14,10h5v1h-5z" />
     <path
-        android:fillColor="#FFDFDC"
+        android:fillColor="#F7ECDF"
         android:pathData="M2,4h3v1h-3zM9,4h3v1h-3zM1,5h5v1h-5zM8,5h5v1h-5zM1,6h5v1h-5zM8,6h5v1h-5zM2,7h3v1h-3zM9,7h3v1h-3zM3,9h1v1h-1zM5,9h1v1h-1zM8,9h1v1h-1zM10,9h1v1h-1zM4,10h1v1h-1zM6,10h2v1h-2zM9,10h1v1h-1z" />
     <path
-        android:fillColor="#EC794A"
+        android:fillColor="#E6A860"
         android:pathData="M6,6h2v1h-2zM5,7h4v1h-4zM6,8h2v1h-2zM3,12h2v1h-2zM9,12h2v1h-2z" />
     <path
-        android:fillColor="#8E1C1E"
+        android:fillColor="#6E4530"
         android:pathData="M0,7h1v1h-1zM0,8h1v1h-1zM0,9h1v1h-1zM1,10h1v1h-1zM12,10h1v1h-1zM2,11h1v1h-1zM11,11h1v1h-1z" />
 </vector>
