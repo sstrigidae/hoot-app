@@ -15,6 +15,7 @@ import app.hibou.tracker.domain.addiction.stats
 import app.hibou.tracker.ui.addiction.allBuiltinTriggerNames
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -62,7 +63,7 @@ class ImportRelapsesTest {
     fun theStreakGoesFromTheLastEndAndGapsAreIgnored() = runBlocking {
         import(row(1, 2), row(4, 6))
 
-        val stats = stats(example().startAt, relapses().map { it.at }, day(9))
+        val stats = stats(example().startAt, relapses().map { it.at }, day(9), ZoneOffset.UTC)
 
         assertEquals(Duration.ofDays(3), stats.currentStreak)
         assertEquals(Duration.ofDays(4), stats.bestStreak)

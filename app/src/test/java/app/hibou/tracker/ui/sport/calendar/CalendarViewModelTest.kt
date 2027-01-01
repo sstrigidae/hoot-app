@@ -71,7 +71,7 @@ class CalendarViewModelTest {
     private suspend fun addAddiction(name: String) = addictions.addAddiction(name, at("2019-01-01T00:00:00"))!!
 
     @Test
-    fun relapsesOfAllAddictionsAreDottedFromMidnight() {
+    fun relapsesOfAllAddictionsAreDottedByTheDayFromFour() {
         runBlocking {
             addictions.addRelapse(addAddiction("first"), at("2019-12-10T00:30:00"))
             addictions.addRelapse(addAddiction("second"), at("2019-11-05T23:59:00"))
@@ -80,7 +80,7 @@ class CalendarViewModelTest {
 
         val data = waitFor { it.relapseDays.isNotEmpty() }
 
-        assertEquals(setOf(LocalDate.of(2019, 12, 10), LocalDate.of(2019, 11, 5)), data.relapseDays)
+        assertEquals(setOf(LocalDate.of(2019, 12, 9), LocalDate.of(2019, 11, 5)), data.relapseDays)
         assertEquals(emptySet<LocalDate>(), data.days)
     }
 
@@ -93,19 +93,15 @@ class CalendarViewModelTest {
     }
 
     @Test
-    fun aRelapseBeforeFourOnTheFirstOpensItsMonth() {
+    fun aRelapseBeforeFourOnTheFirstIsOfThePreviousMonth() {
         runBlocking { addictions.addRelapse(addAddiction("first"), at("2020-01-01T01:00:00")) }
         viewModel.data.launchIn(scope)
-        val first = waitFor { it.relapseDays.isNotEmpty() }
-        assertEquals(YearMonth.of(2019, 12), first.month)
-        assertTrue(first.canGoNext)
 
-        viewModel.shiftMonth(1)
-        viewModel.shiftMonth(1)
+        val data = waitFor { it.relapseDays.isNotEmpty() }
 
-        assertFalse(waitFor { it.month == YearMonth.of(2020, 1) }.canGoNext)
-        viewModel.shiftMonth(-1)
-        waitFor { it.month == YearMonth.of(2019, 12) }
+        assertEquals(setOf(LocalDate.of(2019, 12, 31)), data.relapseDays)
+        assertEquals(YearMonth.of(2019, 12), data.month)
+        assertFalse(data.canGoNext)
     }
 
     @Test

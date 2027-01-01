@@ -86,7 +86,8 @@ fun addictionCsv(name: String, history: History, builtinNames: Map<BuiltinTrigge
                 "Reset #${index + 1}",
                 CSV_TIME.format(startText),
                 CSV_TIME.format(end),
-                BigDecimal.valueOf(entry.period.seconds)
+                // Of the row itself, not of the clean period: every tap is a row.
+                BigDecimal.valueOf(Duration.between(start, at).coerceAtLeast(Duration.ZERO).seconds)
                     .divide(BigDecimal.valueOf(Duration.ofDays(1).seconds), 2, RoundingMode.HALF_UP)
                     .stripTrailingZeros().toPlainString(),
                 entry.relapse.note.orEmpty(),

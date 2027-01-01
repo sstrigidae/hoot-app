@@ -2,7 +2,6 @@ package app.hibou.tracker.domain.addiction
 
 import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.BuiltinTrigger.*
-import java.time.Duration
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -126,8 +125,16 @@ data class Urge(
 sealed interface HistoryEntry {
     val at: Instant
 
-    /** [period] is how long the one that this relapse ended has lasted. */
-    data class OfRelapse(val relapse: Relapse, val period: Duration, val triggerIds: Set<Long>) : HistoryEntry {
+    /**
+     * One tap. [period] is the clean one that its day ended, null unless it is the first tap of the day.
+     * [timesInDay] counts all the taps of that day.
+     */
+    data class OfRelapse(
+        val relapse: Relapse,
+        val period: Period?,
+        val triggerIds: Set<Long>,
+        val timesInDay: Int,
+    ) : HistoryEntry {
         override val at get() = relapse.at
     }
 

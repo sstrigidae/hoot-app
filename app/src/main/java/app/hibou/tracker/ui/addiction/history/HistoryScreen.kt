@@ -160,11 +160,11 @@ private fun RelapseRow(
     shape: RoundedCornerShape,
     onClick: () -> Unit,
 ) {
-    val period = stringResource(R.string.period_length, periodText(entry.period))
+    val period = entry.period?.let { stringResource(R.string.period_length, periodText(it.duration(entry.at))) }
     EntryRow(
         icon = R.drawable.ic_relapse,
         at = entry.at,
-        type = "${stringResource(R.string.relapse)} · $period",
+        type = listOfNotNull(stringResource(R.string.relapse), period).joinToString(" · "),
         triggers = triggers.filter { it.id in entry.triggerIds }.map { triggerLabel(it) },
         note = entry.relapse.note,
         shape = shape,

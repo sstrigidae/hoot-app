@@ -20,6 +20,7 @@ import app.hibou.tracker.domain.addiction.relapseTimeError
 import app.hibou.tracker.domain.addiction.stats
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -68,7 +69,7 @@ class HomeViewModel(
                         val times = relapses.map { it.at }
                         while (true) {
                             val time = now()
-                            val stats = stats(selected.startAt, times, time)
+                            val stats = stats(selected.startAt, times, time, ZoneId.systemDefault())
                             val open = urge?.takeIf { isUrgeOpen(it.at, it.outcome, time) }
                             emit(Home(all, Current(selected, stats, open)))
                             delay(untilNextMinute(stats.currentStreak))

@@ -30,9 +30,9 @@ data class CalendarData(
     val month: YearMonth,
     /** Every day with sets, of all months. */
     val days: Set<LocalDate>,
-    /** Every day with a relapse of any addiction; it starts at midnight, not at 4:00. */
+    /** Every day with a relapse of any addiction. */
     val relapseDays: Set<LocalDate>,
-    /** The current month, or a later one that already has a relapse (early on the 1st). */
+    /** The current month, or a later one that already has a relapse (the clock has been set back). */
     val lastMonth: YearMonth,
     /** Counted weeks in a row. */
     val series: Int,
@@ -65,7 +65,7 @@ class CalendarViewModel(
         val current = currentMonth()
         val month = chosen ?: current
         val days = sets.mapTo(mutableSetOf()) { dayOf(it.at, zone) }
-        val relapseDays = relapses.mapTo(mutableSetOf()) { it.atZone(zone).toLocalDate() }
+        val relapseDays = relapses.mapTo(mutableSetOf()) { dayOf(it, zone) }
         val lastMonth = relapseDays.maxOfOrNull { YearMonth.from(it) }?.coerceAtLeast(current) ?: current
         CalendarData(month, days, relapseDays, lastMonth, weekSeries(days, goal, dayOf(now(), zone)))
     }

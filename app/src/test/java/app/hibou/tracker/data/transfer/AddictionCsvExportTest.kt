@@ -108,6 +108,13 @@ class AddictionCsvExportTest {
     }
 
     @Test
+    fun severalTapsOfOneDaySurviveARoundTripAsSeparateRows() = assertRoundTrip { id ->
+        add(id, at("2020-10-03T23:00:00", 3), "first")
+        add(id, at("2020-10-04T01:00:00", 3), "second")
+        add(id, at("2020-10-04T02:00:00", 3))
+    }
+
+    @Test
     fun rowsAreNumberedFromTheOldestWithTheirDays() = runBlocking {
         val id = repository.addAddiction("Example", at("2020-01-01T08:00:00"))!!
         add(id, at("2020-01-03T20:00:00"), "text", "stress", "tiredness")

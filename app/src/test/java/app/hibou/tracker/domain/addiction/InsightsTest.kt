@@ -30,7 +30,7 @@ class InsightsTest {
         present: Instant = now,
     ): Distributions {
         val ofRelapses = relapses.mapIndexed { index, time ->
-            HistoryEntry.OfRelapse(Relapse(index.toLong(), time, null), Duration.ZERO, marked.getOrElse(index) { emptySet() })
+            HistoryEntry.OfRelapse(Relapse(index.toLong(), time, null), null, marked.getOrElse(index) { emptySet() }, 1)
         }
         val entries = ofRelapses + urges.map { HistoryEntry.OfUrge(it) }
         return distributions(History(start, entries.sortedByDescending { it.at }, triggers), present, zone)
@@ -39,13 +39,13 @@ class InsightsTest {
     private fun urge(time: Instant, outcome: UrgeOutcome?) = Urge(time.epochSecond, 1, time, emptySet(), outcome)
 
     @Test
-    fun hoursAndWeekdaysAreLocalWithTheDayFromMidnight() {
+    fun hoursAreLocalAndTheDayStartsAtFour() {
         // 23:00 UTC on Tuesday is 02:00 on Wednesday three hours to the east.
         val data = distributions(listOf(at(0, 23)), zone = ZoneOffset.ofHours(3))
 
         assertEquals(List(24) { if (it == 2) 1 else 0 }, data.byHour)
-        assertEquals(listOf(0, 0, 1, 0, 0, 0, 0), data.byWeekday)
-        assertEquals(setOf(LocalDate.of(2021, 6, 2)), data.relapseDays)
+        assertEquals(listOf(0, 1, 0, 0, 0, 0, 0), data.byWeekday)
+        assertEquals(mapOf(LocalDate.of(2021, 6, 1) to 1), data.relapseDays)
     }
 
     @Test
@@ -53,6 +53,26 @@ class InsightsTest {
         val data = distributions(listOf(at(1, 0), at(2, 0), at(3, 0)), listOf(setOf(3, 2), setOf(2), emptySet()))
 
         assertEquals(listOf(TriggerCount(triggers[1], 2), TriggerCount(triggers[2], 1)), data.triggers)
+    }
+
+    @Test
+    fun aDayIsOneRelapseWithTheHourOfItsFirstTapAndAllItsTriggers() {
+        // 23:00 on Wednesday, then 00:00 and 01:00 of the same night.
+        val data = distributions(listOf(at(1, 23), at(2, 0), at(2, 1)), listOf(setOf(1), setOf(1, 2), setOf(3)))
+
+        assertEquals(1, data.relapses)
+        assertEquals(List(24) { if (it == 23) 1 else 0 }, data.byHour)
+        assertEquals(listOf(0, 0, 1, 0, 0, 0, 0), data.byWeekday)
+        assertEquals(mapOf(LocalDate.of(2021, 6, 2) to 3), data.relapseDays)
+        assertEquals(triggers.map { TriggerCount(it, 1) }, data.triggers)
+        assertEquals(mapOf(1L to 1), data.byStreakDay)
+    }
+
+    @Test
+    fun theThresholdsCountDays() {
+        val sevenTapsInFourDays = (1..4).map { at(it, 12) } + (1..3).map { at(it, 13) }
+
+        assertNull(insights(distributions(sevenTapsInFourDays)))
     }
 
     @Test

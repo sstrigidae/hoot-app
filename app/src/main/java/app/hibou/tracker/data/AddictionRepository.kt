@@ -20,6 +20,7 @@ import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.isUrgeOpen
 import app.hibou.tracker.domain.addiction.periods
 import app.hibou.tracker.domain.addiction.presetNamed
+import app.hibou.tracker.domain.addiction.relapseDays
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
@@ -48,7 +49,7 @@ class AddictionRepository(private val dao: AddictionDao) {
     val relapseTimes: Flow<List<Instant>> = dao.relapseTimes()
 
     /** The relapses and urges of one addiction. */
-    fun history(addictionId: Long): Flow<History> = combine(
+    fun history(addictionId: Long, zone: ZoneId = ZoneId.systemDefault()): Flow<History> = combine(
         addictions,
         relapses(addictionId),
         dao.urges(addictionId),
@@ -57,8 +58,12 @@ class AddictionRepository(private val dao: AddictionDao) {
     ) { addictions, relapses, urges, triggers, marked ->
         val startAt = addictions.find { it.id == addictionId }?.startAt ?: Instant.EPOCH
         val triggerIds = marked.groupBy({ it.relapseId }, { it.triggerId })
-        val ofRelapses = relapses.zip(periods(startAt, relapses.map { it.at })) { relapse, period ->
-            HistoryEntry.OfRelapse(relapse, period.duration(relapse.at), triggerIds[relapse.id].orEmpty().toSet())
+        val times = relapses.map { it.at }
+        // By the first tap of the day, which is where its period ends.
+        val ended = periods(startAt, times, zone).associateBy { it.end }
+        val timesInDay = relapseDays(times, zone).flatMap { day -> day.times.map { it to day.times.size } }.toMap()
+        val ofRelapses = relapses.map {
+            HistoryEntry.OfRelapse(it, ended[it.at], triggerIds[it.id].orEmpty().toSet(), timesInDay.getValue(it.at))
         }
         val entries = ofRelapses + urges.map { HistoryEntry.OfUrge(it.toUrge()) }
         History(startAt, entries.sortedByDescending { it.at }, triggers)

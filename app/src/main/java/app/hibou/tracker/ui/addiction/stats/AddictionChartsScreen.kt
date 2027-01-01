@@ -177,7 +177,7 @@ private fun RelapseCalendar(data: Distributions, locale: Locale) {
         MonthCalendar(
             month = month,
             marked = emptySet(),
-            dotted = data.relapseDays,
+            dotted = data.relapseDays.keys,
             locale = locale,
             canGoNext = month < YearMonth.now(),
             onPrevious = { month = month.minusMonths(1) },

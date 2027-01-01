@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.domain.addiction.HistoryEntry
+import app.hibou.tracker.domain.addiction.Period
 import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.stats
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -52,7 +54,24 @@ class HistoryTest {
         val entries = history().entries
 
         assertEquals(listOf(3L, 2L, 1L).map { start + day.multipliedBy(it) }, entries.map { it.at })
-        assertEquals(listOf(day.multipliedBy(2), day), relapses().map { it.period })
+        assertEquals(listOf(day.multipliedBy(2), day), relapses().map { it.cleanTime() })
+    }
+
+    private fun HistoryEntry.OfRelapse.cleanTime() = period?.duration(at)
+
+    @Test
+    fun onlyTheFirstTapOfADayHasTheCleanPeriod() = runBlocking {
+        val hour = Duration.ofHours(1)
+        val evening = start + day + hour.multipliedBy(15)
+        val night = evening + hour.multipliedBy(2)
+        val next = start + day.multipliedBy(3)
+        listOf(evening, night, next).forEach { relapse(it) }
+
+        val entries = repository.history(addiction, ZoneOffset.UTC).first().entries
+            .filterIsInstance<HistoryEntry.OfRelapse>()
+
+        assertEquals(listOf(Period(night, next), null, Period(start, evening)), entries.map { it.period })
+        assertEquals(listOf(1, 2, 2), entries.map { it.timesInDay })
     }
 
     @Test
@@ -62,7 +81,7 @@ class HistoryTest {
 
         relapse(start + day.multipliedBy(4))
 
-        assertEquals(listOf(2L, 3L, 1L).map(day::multipliedBy), relapses().map { it.period })
+        assertEquals(listOf(2L, 3L, 1L).map(day::multipliedBy), relapses().map { it.cleanTime() })
     }
 
     @Test
@@ -90,11 +109,11 @@ class HistoryTest {
 
         repository.deleteRelapse(middle)
 
-        assertEquals(listOf(day.multipliedBy(3), day), relapses().map { it.period })
+        assertEquals(listOf(day.multipliedBy(3), day), relapses().map { it.cleanTime() })
         assertEquals(0, count("relapse_trigger"))
         assertEquals(1, count("urge"))
         val times = relapses().map { it.at }
-        assertEquals(day.multipliedBy(3), stats(start, times, start + day.multipliedBy(5)).bestStreak)
+        assertEquals(day.multipliedBy(3), stats(start, times, start + day.multipliedBy(5), ZoneOffset.UTC).bestStreak)
     }
 
     @Test
