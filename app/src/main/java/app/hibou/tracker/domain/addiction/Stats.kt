@@ -14,6 +14,8 @@ const val RECENT_PERIODS = 8
 data class Stats(
     val currentStreak: Duration,
     val bestStreak: Duration,
+    /** The longest finished period, null before the first relapse. */
+    val record: Duration?,
     val cleanDays: Long,
     val relapses7Days: Compared<Int>,
     val relapses30Days: Compared<Int>,
@@ -51,6 +53,7 @@ fun stats(startAt: Instant, relapses: List<Instant>, now: Instant, zone: ZoneId)
     return Stats(
         currentStreak = durations.last(),
         bestStreak = durations.max(),
+        record = durations.dropLast(1).maxOrNull(),
         cleanDays = durations.fold(Duration.ZERO, Duration::plus).toDays(),
         relapses7Days = compare(7) { it.size },
         relapses30Days = compare(30) { it.size },

@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import app.hibou.tracker.domain.addiction.Shown
 import kotlinx.coroutines.flow.map
 
 /** Training days that a week needs to count in the series. */
@@ -13,6 +15,9 @@ val WEEKLY_GOAL_RANGE = 1..7
 private const val DEFAULT_WEEKLY_GOAL = 2
 private val WEEKLY_GOAL = intPreferencesKey("weekly_goal_days")
 private val LAST_ADDICTION = longPreferencesKey("last_addiction_id")
+private const val JOURNEY = "journey_"
+
+private fun journeyKey(addictionId: Long) = stringPreferencesKey("$JOURNEY$addictionId")
 
 class SettingsStore(private val store: DataStore<Preferences>) {
     val weeklyGoal = store.data.map { it[WEEKLY_GOAL] ?: DEFAULT_WEEKLY_GOAL }
@@ -28,6 +33,22 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     suspend fun changeWeeklyGoal(days: Int) {
         store.edit {
             it[WEEKLY_GOAL] = ((it[WEEKLY_GOAL] ?: DEFAULT_WEEKLY_GOAL) + days).coerceIn(WEEKLY_GOAL_RANGE)
+        }
+    }
+
+    /** What has been shown of the journey of the addiction, null if nothing yet. */
+    fun journeyShown(addictionId: Long) = store.data.map { preferences ->
+        val parts = preferences[journeyKey(addictionId)].orEmpty().split(':').mapNotNull { it.toLongOrNull() }
+        if (parts.size == 2) Shown(parts[0], parts[1]) else null
+    }
+
+    suspend fun setJourneyShown(addictionId: Long, shown: Shown) {
+        store.edit { it[journeyKey(addictionId)] = "${shown.periodStart}:${shown.mark}" }
+    }
+
+    suspend fun forgetJourneys() {
+        store.edit {
+            it.asMap().keys.filter { key -> key.name.startsWith(JOURNEY) }.forEach { key -> it.remove(key) }
         }
     }
 

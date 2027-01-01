@@ -14,6 +14,7 @@ import app.hibou.tracker.data.transfer.backupJson
 import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.Shown
 import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.ownTriggers
 import app.hibou.tracker.domain.sport.ExerciseType
@@ -100,7 +101,9 @@ class BackupTest {
 
     private suspend fun restore(text: String) {
         val backup = (backups.parse(text) as BackupJson.Valid).backup
+        settings.setJourneyShown(1, Shown(1_600_000_000, 14))
         backups.replaceRecords(backup)
+        assertNull(settings.journeyShown(1).first())
         backups.replaceSettings(backup)
     }
 

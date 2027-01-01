@@ -30,6 +30,7 @@ import app.hibou.tracker.domain.addiction.newTriggers
 import app.hibou.tracker.domain.addiction.presetsOf
 import app.hibou.tracker.domain.addiction.sameTrigger
 import app.hibou.tracker.domain.addiction.triggerNames
+import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -97,9 +98,16 @@ class BackupRepository(
 
     fun parse(text: String): BackupJson = parseBackup(text, catalog.associate { it.id to it.type })
 
-    /** Replaces both sections, or changes nothing if it fails. The [backup] must already be checked. */
-    suspend fun replaceRecords(backup: Backup) =
+    /** Replaces both sections, or changes no record if it fails. The [backup] must already be checked. */
+    suspend fun replaceRecords(backup: Backup) {
+        // First, so that no journey of a replaced addiction is left if a later step fails.
+        try {
+            settings.forgetJourneys()
+        } catch (_: IOException) {
+            // The records are restored anyway, and replaceSettings reports that the settings cannot be written.
+        }
         dao.replace(backup.toRows(), oldUrges = backup.formatVersion < OUTCOME_VERSION)
+    }
 
     /** Only after [replaceRecords]: they name one of its addictions. */
     suspend fun replaceSettings(backup: Backup) = with(backup.settings) {
