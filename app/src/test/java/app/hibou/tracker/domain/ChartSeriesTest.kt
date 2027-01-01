@@ -154,4 +154,104 @@ class ChartSeriesTest {
         assertNotNull(finished.straight!!.line[7])
         assertNotNull(finished.smoothed!![7])
     }
+
+    private fun viewAtToday(result: List<Slot>, range: ChartRange, lastUnfinished: Boolean = true) =
+        chartView(result, range, result.lastIndex, lastUnfinished)
+
+    @Test
+    fun `sets show lines from the fifth day since the first, today's empty one not counted`() {
+        fun view(first: String) = viewAtToday(
+            slots(*generateSequence(LocalDate.parse(first)) { it.plusDays(1) }
+                .takeWhile { it < today }.map { it.toString() to 3.0 }.toList().toTypedArray()),
+            ChartRange.WEEK,
+        )
+
+        assertNull(view("2020-02-27").straight)
+        assertNull(view("2020-02-27").smoothed)
+        assertNotNull(view("2020-02-26").straight)
+        assertNotNull(view("2020-02-26").smoothed)
+    }
+
+    @Test
+    fun `a first set today is drawn but not averaged`() {
+        val view = viewAtToday(slots("2020-03-02" to 3.0), ChartRange.WEEK)
+
+        assertNull(view.average)
+        assertNull(view.previousAverage)
+        assertNull(view.best)
+        assertNull(view.straight)
+    }
+
+    @Test
+    fun `data only long ago gives zeros for sets and nothing for progress`() {
+        val sets = viewAtToday(slots("2018-01-01" to 3.0), ChartRange.WEEK)
+        assertEquals(0.0, sets.average!!, 0.0)
+        assertEquals(0.0, sets.previousAverage!!, 0.0)
+        assertEquals(0.0, sets.best!!, 0.0)
+        assertEquals(TrendDirection.FLAT, sets.straight!!.direction)
+
+        val progress = viewAtToday(slots("2018-01-01" to 3.0, empty = null), ChartRange.WEEK, false)
+        assertNull(progress.average)
+        assertNull(progress.previousAverage)
+        assertNull(progress.best)
+        assertNull(progress.straight)
+        assertNull(progress.smoothed)
+    }
+
+    @Test
+    fun `the straight line reaches the sixtieth place back and no further`() {
+        fun view(oldest: Long) = viewAtToday(
+            slots(
+                *(listOf(oldest, 3L, 2L, 1L, 0L).map { today.minusDays(it).toString() to 2.0 }).toTypedArray(),
+                range = ChartRange.MONTH,
+                empty = null,
+            ),
+            ChartRange.MONTH,
+            false,
+        )
+
+        assertNotNull(view(59).straight)
+        assertNull(view(60).straight)
+    }
+
+    @Test
+    fun `a scrolled window averages the unfinished day no more`() {
+        val values = series(2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 9.0, 0.0)
+        val view = chartView(values, ChartRange.WEEK, 7, true)
+
+        assertEquals(3.0, view.average!!, 1e-9)
+        assertEquals(9.0, view.best!!, 1e-9)
+        assertEquals(2.0, view.previousAverage!!, 1e-9)
+    }
+
+    @Test
+    fun `a year over a leap February and the new year`() {
+        val days = listOf("2027-03-31", "2027-04-01", "2027-12-31", "2028-01-01", "2028-02-28", "2028-02-29", "2028-03-01")
+        val result = chartSlots(
+            days.associate { LocalDate.parse(it) to 1.0 },
+            ChartRange.YEAR,
+            LocalDate.parse("2028-03-31"),
+            0.0,
+        ) { it.sum() }
+
+        assertEquals(List(13) { LocalDate.parse("2027-03-01").plusMonths(it.toLong()) }, result.map { it.start })
+        assertEquals(listOf(1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 2.0, 1.0), result.map { it.value })
+        val view = viewAtToday(result, ChartRange.YEAR)
+        // April to February: the current month is not finished.
+        assertEquals(5.0 / 11, view.average!!, 1e-9)
+        assertEquals(1.0, view.previousAverage!!, 1e-9)
+        assertEquals(2.0, view.best!!, 1e-9)
+    }
+
+    @Test
+    fun `a huge value and all zeros keep the numbers finite`() {
+        val huge = viewAtToday(series(1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1e12), ChartRange.WEEK, false)
+        assertEquals(1e12, huge.best!!, 0.0)
+        assertEquals(TrendDirection.UP, huge.straight!!.direction)
+        assert(huge.straight.line.filterNotNull().all { it.isFinite() })
+
+        val zeros = viewAtToday(series(*Array(7) { 0.0 }), ChartRange.WEEK, false)
+        assertEquals(0.0, zeros.average!!, 0.0)
+        assertEquals(TrendDirection.FLAT, zeros.straight!!.direction)
+    }
 }

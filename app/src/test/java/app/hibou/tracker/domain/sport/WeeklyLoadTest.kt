@@ -2,6 +2,7 @@ package app.hibou.tracker.domain.sport
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -105,6 +106,29 @@ class WeeklyLoadTest {
             daily(MuscleZone.BICEPS),
         )
         assertEquals(emptyMap<LocalDate, Double>(), daily(MuscleZone.QUADS))
+    }
+
+    // Kyiv skips 03:00-04:00 on 2027-03-28 and repeats it on 2027-10-31.
+    @Test
+    fun dailyLoadKeepsTheFourOClockBorderOnDaylightSavingNights() {
+        val sets = listOf(
+            set("curl", "2027-03-28T00:59:59"),
+            set("curl", "2027-03-28T01:00:00"),
+            set("curl", "2027-10-31T00:30:00"),
+            set("curl", "2027-10-31T01:30:00"),
+            set("curl", "2027-10-31T01:59:59"),
+            set("curl", "2027-10-31T02:00:00"),
+        )
+
+        assertEquals(
+            mapOf(
+                LocalDate.parse("2027-03-27") to 1.0,
+                LocalDate.parse("2027-03-28") to 1.0,
+                LocalDate.parse("2027-10-30") to 3.0,
+                LocalDate.parse("2027-10-31") to 1.0,
+            ),
+            dailyLoad(MuscleZone.BICEPS, listOf(curl), sets, ZoneId.of("Europe/Kyiv")),
+        )
     }
 
     @Test
