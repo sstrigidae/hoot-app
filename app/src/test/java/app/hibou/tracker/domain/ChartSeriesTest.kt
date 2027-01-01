@@ -83,6 +83,22 @@ class ChartSeriesTest {
     }
 
     @Test
+    fun `the unfinished value at the right edge is left out of the numbers`() {
+        val values = series(*Array(9) { 2.0 } + 30.0)
+
+        val atEdge = chartView(values, ChartRange.WEEK, 9, true)
+        assertEquals(2.0, atEdge.average!!, 1e-9)
+        assertEquals(2.0, atEdge.best!!, 1e-9)
+        assertEquals(2.0, atEdge.previousAverage!!, 1e-9)
+        // The lines still draw it.
+        assertNotNull(atEdge.straight!!.line[9])
+        assertNotNull(atEdge.smoothed!![9])
+
+        assertEquals(30.0, chartView(values, ChartRange.WEEK, 9, false).best!!, 1e-9)
+        assertNull(chartView(series(null, 3.0), ChartRange.WEEK, 1, true).average)
+    }
+
+    @Test
     fun `lines need five real values`() {
         val four = chartView(series(null, 1.0, null, 2.0, 3.0, 4.0, null), ChartRange.WEEK, 6, false)
         assertNull(four.straight)
@@ -91,8 +107,17 @@ class ChartSeriesTest {
         val five = chartView(series(null, 1.0, 5.0, 2.0, 3.0, 4.0, null), ChartRange.WEEK, 6, false)
         assertNotNull(five.straight)
         assertNull(five.smoothed!![0])
-        assertNotNull(five.smoothed!![1])
-        assertNull(five.smoothed!![6])
+        assertNotNull(five.smoothed[1])
+        assertNull(five.smoothed[6])
+    }
+
+    @Test
+    fun `an older value inside the trend counts for the straight line only`() {
+        val values = series(1.0, null, null, null, null, null, null, null, null, null, 2.0, 3.0, 4.0, 5.0)
+        val view = chartView(values, ChartRange.WEEK, values.lastIndex, false)
+
+        assertNotNull(view.straight)
+        assertNull(view.smoothed)
     }
 
     @Test
@@ -122,7 +147,7 @@ class ChartSeriesTest {
         val atEdge = chartView(values, ChartRange.WEEK, 7, true)
         assertNull(atEdge.straight!!.line[7])
         assertNull(atEdge.smoothed!![7])
-        assertEquals(5.0, atEdge.smoothed!![6]!!, 1e-9)
+        assertEquals(5.0, atEdge.smoothed[6]!!, 1e-9)
 
         // The same low value is a finished one here.
         val finished = chartView(values + Slot(today.plusDays(8), 1.0), ChartRange.WEEK, 7, true)

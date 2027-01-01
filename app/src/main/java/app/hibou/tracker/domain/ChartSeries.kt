@@ -24,6 +24,7 @@ data class ChartView(
 /**
  * The places from the first day with data up to [today], at least [ChartRange.visible] of them. Before that
  * day the value is null, after it [empty] where there is no data. A month is its days put together by [merge].
+ * [today] is the `dayOf` the current moment, which begins at four, not the calendar date.
  */
 fun chartSlots(
     byDay: Map<LocalDate, Double>,
@@ -47,7 +48,7 @@ fun chartSlots(
 
 /**
  * Everything that depends on the slot at the right edge, [end]. [lastUnfinished] is about the last of [slots]
- * and matters only while that one is at the edge.
+ * and matters only while that one is at the edge: it is then left out of the average and the best.
  */
 fun chartView(slots: List<Slot>, range: ChartRange, end: Int, lastUnfinished: Boolean): ChartView {
     val values = slots.map { it.value }
@@ -55,15 +56,16 @@ fun chartView(slots: List<Slot>, range: ChartRange, end: Int, lastUnfinished: Bo
     val visible = values.subList(from, end + 1).filterNotNull()
     val previous = values.subList(maxOf(0, from - range.visible), from).filterNotNull()
     val unfinished = lastUnfinished && end == slots.lastIndex
+    val finished = values.subList(from, if (unfinished) end else end + 1).filterNotNull()
 
     val trendFrom = maxOf(0, end + 1 - range.trend)
     val straight = straightTrend(values.subList(trendFrom, end + 1), unfinished)
     val smoothed = smoothedTrend(visible, unfinished && values[end] != null)?.iterator()
 
     return ChartView(
-        average = visible.takeIf { it.isNotEmpty() }?.average(),
+        average = finished.takeIf { it.isNotEmpty() }?.average(),
         previousAverage = previous.takeIf { it.isNotEmpty() }?.average(),
-        best = visible.maxOrNull(),
+        best = finished.maxOrNull(),
         straight = straight?.let { trend ->
             trend.copy(line = List(slots.size) { trend.line.getOrNull(it - trendFrom) })
         },
