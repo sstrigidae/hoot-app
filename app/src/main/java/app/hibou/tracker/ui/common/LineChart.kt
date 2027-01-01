@@ -34,7 +34,7 @@ data class ChartPoint(val value: Float, val text: String, val label: String)
 @Composable
 fun LineChart(points: List<ChartPoint>, modifier: Modifier = Modifier, straight: List<Double>? = null) {
     val colors = MaterialTheme.colorScheme
-    val line = LocalExtraColors.current.progress
+    val line = LocalExtraColors.current.bar
     val labelStyle = MaterialTheme.typography.bodySmall
     val valueStyle = labelStyle.copy(color = colors.onSurface, fontWeight = FontWeight.SemiBold)
     val measurer = rememberTextMeasurer()

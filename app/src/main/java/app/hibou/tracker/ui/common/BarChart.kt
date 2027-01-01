@@ -42,7 +42,7 @@ fun BarChart(
     smoothed: List<Double>? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    val fill = LocalExtraColors.current.progress
+    val extra = LocalExtraColors.current
     val labelStyle = MaterialTheme.typography.bodySmall
     val valueStyle = labelStyle.copy(color = colors.onSurface, fontWeight = FontWeight.SemiBold)
     val measurer = rememberTextMeasurer()
@@ -85,13 +85,13 @@ fun BarChart(
                         val topLeft = Offset((size.width - width) / 2 + inset, top + inset)
                         val barSize = Size(width - inset * 2, (height - inset * 2).coerceAtLeast(0f))
                         val corner = CornerRadius(8.dp.toPx())
-                        drawRoundRect(fill, topLeft, barSize, corner, alpha = if (bar.outlined) 0.25f else 1f)
-                        if (bar.outlined) drawRoundRect(fill, topLeft, barSize, corner, style = Stroke(stroke))
+                        drawRoundRect(extra.bar, topLeft, barSize, corner, alpha = if (bar.outlined) 0.25f else 1f)
+                        if (bar.outlined) drawRoundRect(extra.bar, topLeft, barSize, corner, style = Stroke(stroke))
                     }
                     val floor = size.height - gap
                     val at = { of: Int, value: Float -> Offset((of - index + 0.5f) * size.width, floor - heightOf(value)) }
                     straight?.let { drawTrend(it, colors.onSurface, dashed = true, floor, at) }
-                    smoothed?.let { drawTrend(it, colors.onSurface, dashed = false, floor, at) }
+                    smoothed?.let { drawTrend(it, extra.smooth, dashed = false, floor, at) }
                     val textAt = Offset((size.width - text.size.width) / 2, top - gap - text.size.height)
                     // A trend would cross the value without a background of the card's colour.
                     drawRect(colors.surfaceContainer, textAt, text.size.toSize())

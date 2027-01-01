@@ -57,8 +57,7 @@ internal fun PrimaryButton(
 }
 
 /**
- * A text button in the red that is readable on the dark background too; a [muted] one is for what
- * should not draw the eye.
+ * A text button in the link colour; a [muted] one is for what should not draw the eye.
  */
 @Composable
 internal fun AppTextButton(
@@ -76,7 +75,7 @@ internal fun AppTextButton(
             contentColor = if (muted) {
                 MaterialTheme.colorScheme.onSurfaceVariant
             } else {
-                LocalExtraColors.current.progress
+                LocalExtraColors.current.link
             },
         ),
         content = content,

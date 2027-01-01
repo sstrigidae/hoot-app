@@ -113,7 +113,7 @@ fun GripAndStance(closeUps: CloseUps, id: String, language: String, modifier: Mo
     val theme = if (isSystemInDarkTheme()) 1 else 0
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val accent = LocalExtraColors.current.progress
+    val accent = LocalExtraColors.current.accent
     val paths = remember(drawing) { closeUps.paths(drawing) }
     val measurer = rememberTextMeasurer()
     fun words(key: String) = closeUps.strings.getValue(key).get(language)

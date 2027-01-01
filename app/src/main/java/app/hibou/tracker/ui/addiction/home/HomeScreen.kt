@@ -465,7 +465,7 @@ private fun StreakNumbers(stats: Stats, modifier: Modifier = Modifier) {
 @Composable
 private fun RecentPeriods(periods: List<Duration>, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val current = LocalExtraColors.current.progress
+    val extra = LocalExtraColors.current
     val values = periods.map { stringResource(R.string.days_short, it.toDays().toString()) }
     val longest = periods.indices.maxBy { periods[it] }
     val description = stringResource(R.string.recent_periods_description, values.joinToString(), values[longest])
@@ -493,8 +493,8 @@ private fun RecentPeriods(periods: List<Duration>, onClick: () -> Unit, modifier
                 drawRoundRect(
                     when {
                         index < 0 -> colors.background
-                        index == periods.lastIndex -> current
-                        else -> colors.secondaryContainer
+                        index == periods.lastIndex -> extra.fill
+                        else -> colors.onSurfaceVariant.copy(alpha = 0.45f)
                     },
                     Offset(left, size.height - height),
                     Size(width, height),
@@ -552,10 +552,10 @@ private fun Flask(level: Float) {
             .width(56.dp)
             .fillMaxHeight()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.secondaryContainer),
+            .background(LocalExtraColors.current.track),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        Box(Modifier.fillMaxWidth().fillMaxHeight(level).background(LocalExtraColors.current.progress, shape))
+        Box(Modifier.fillMaxWidth().fillMaxHeight(level).background(LocalExtraColors.current.fill, shape))
     }
 }
 
@@ -602,8 +602,8 @@ private fun TrendBadge(before: String, trend: Trend?) {
     val extra = LocalExtraColors.current
     val (background, ink) = when (trend?.good) {
         true -> extra.good to extra.onGood
-        false -> colors.secondaryContainer to colors.onSecondaryContainer
-        null -> colors.background to colors.onSurfaceVariant
+        false -> extra.warn to extra.onWarn
+        null -> extra.surface2 to colors.onSurfaceVariant
     }
     val description = stringResource(R.string.value_before, before)
     Row(

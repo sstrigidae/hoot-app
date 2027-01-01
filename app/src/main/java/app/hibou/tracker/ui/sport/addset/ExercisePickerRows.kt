@@ -169,7 +169,7 @@ internal fun TypeMark(exercise: Exercise) {
         ExerciseType.BODYWEIGHT_REPS ->
             Modifier.background(colors.onSurface, CircleShape) to colors.surfaceContainer
         ExerciseType.HOLD ->
-            Modifier.border(3.dp, LocalExtraColors.current.progress, CircleShape) to colors.onSurface
+            Modifier.border(3.dp, LocalExtraColors.current.accent, CircleShape) to colors.onSurface
     }
     Box(Modifier.size(markSize).then(modifier), contentAlignment = Alignment.Center) {
         Icon(

@@ -225,8 +225,8 @@ private fun Hours(data: Distributions) {
     }
     // Of equal hours the earliest one.
     val most = stringResource(R.string.chart_most, hourRange(data.byHour.indexOf(highest), 1), highest.toString())
-    val fill = LocalExtraColors.current.progress
-    val track = MaterialTheme.colorScheme.secondaryContainer
+    val bar = LocalExtraColors.current.bar
+    val track = LocalExtraColors.current.track
     Card(title, most) {
         Line(most, muted = true)
         Canvas(
@@ -239,7 +239,7 @@ private fun Hours(data: Distributions) {
             data.byHour.forEachIndexed { hour, count ->
                 val height = if (count == 0) stub else (size.height * count / highest).coerceAtLeast(stub)
                 drawRoundRect(
-                    if (count == 0) track else fill,
+                    if (count == 0) track else bar,
                     Offset(hour * slot + (slot - width) / 2, size.height - height),
                     Size(width, height),
                     CornerRadius(width / 2),
@@ -281,12 +281,12 @@ private fun Rows(title: String, rows: List<ChartRow>, empty: String?) {
                 }
                 Box(
                     Modifier.fillMaxWidth().height(8.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                        .background(LocalExtraColors.current.track),
                 ) {
                     if (row.count > 0) {
                         Box(
                             Modifier.fillMaxWidth(row.count / most!!.count.toFloat()).fillMaxHeight()
-                                .background(LocalExtraColors.current.progress, CircleShape),
+                                .background(LocalExtraColors.current.bar, CircleShape),
                         )
                     }
                 }
