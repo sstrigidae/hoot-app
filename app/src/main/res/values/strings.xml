@@ -159,8 +159,10 @@
     <string name="relapses_7_days">Relapses · 7d</string>
     <string name="relapses_30_days">Relapses · 30d</string>
     <string name="average_period_30_days">Avg period · 30d</string>
+    <string name="taps_per_relapse_day_30_days">Times per relapse day · 30d</string>
     <string name="value_before">before %1$s</string>
     <string name="relapse">Relapse</string>
+    <string name="relapse_repeat_today">{0,selectordinal,one{#st}two{#nd}few{#rd}other{#th}} time today</string>
     <string name="record_relapse_question">Record a relapse now?</string>
     <string name="record_relapse">Record</string>
     <string name="triggers">Triggers</string>

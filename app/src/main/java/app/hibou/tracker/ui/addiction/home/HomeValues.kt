@@ -1,5 +1,6 @@
 package app.hibou.tracker.ui.addiction.home
 
+import android.icu.text.MessageFormat
 import java.time.Duration
 import java.util.Locale
 
@@ -7,9 +8,24 @@ import java.util.Locale
 internal fun hoursMinutes(streak: Duration): String =
     "%02d:%02d".format(Locale.ROOT, streak.toHoursPart(), streak.toMinutesPart())
 
+internal const val NO_VALUE = "–"
+
 /** A duration in days with one decimal, "2,4". */
 internal fun decimalDays(duration: Duration, locale: Locale): String =
-    "%.1f".format(locale, duration.toMillis() / Duration.ofDays(1).toMillis().toDouble())
+    oneDecimal(duration.toMillis() / Duration.ofDays(1).toMillis().toDouble(), locale)
+
+/** "1,5", or a dash without a value. */
+internal fun oneDecimal(value: Double?, locale: Locale): String =
+    if (value == null) NO_VALUE else "%.1f".format(locale, value)
+
+/** A value in tenths, as it is shown, so that equal texts are not a change. */
+internal fun tenths(value: Double): Double = Math.round(value * 10).toDouble()
+
+internal fun repeatTapText(pattern: String, number: Int, language: String): String {
+    // The rules of the shown text: any other language gets the English one.
+    val locale = if (language == "uk") Locale.forLanguageTag(language) else Locale.ENGLISH
+    return MessageFormat(pattern, locale).format(arrayOf<Any>(number))
+}
 
 /** How full the flask is, from 0 to 1. A current streak that is the best one fills it. */
 internal fun flaskLevel(current: Duration, best: Duration): Float =

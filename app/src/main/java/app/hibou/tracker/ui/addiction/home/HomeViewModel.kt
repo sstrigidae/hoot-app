@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 data class Home(val addictions: List<Addiction>, val current: Current?)
 
 /** [urge] is the open one, which the screen asks about. */
-data class Current(val addiction: Addiction, val stats: Stats, val urge: Urge?)
+data class Current(val addiction: Addiction, val stats: Stats, val urge: Urge?, val relapseTimes: List<Instant>)
 
 data class RecordedRelapse(val addictionId: Long, val relapseId: Long)
 
@@ -71,7 +71,7 @@ class HomeViewModel(
                             val time = now()
                             val stats = stats(selected.startAt, times, time, ZoneId.systemDefault())
                             val open = urge?.takeIf { isUrgeOpen(it.at, it.outcome, time) }
-                            emit(Home(all, Current(selected, stats, open)))
+                            emit(Home(all, Current(selected, stats, open, times)))
                             delay(untilNextMinute(stats.currentStreak))
                         }
                     }

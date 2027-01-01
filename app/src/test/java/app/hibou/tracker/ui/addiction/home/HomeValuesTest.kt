@@ -22,6 +22,13 @@ class HomeValuesTest {
     }
 
     @Test
+    fun tapsPerDayHaveOneDecimalAndADashWithoutRelapseDays() {
+        assertEquals("1,5", oneDecimal(1.5, Locale.forLanguageTag("uk")))
+        assertEquals("2.0", oneDecimal(2.0, Locale.ENGLISH))
+        assertEquals("–", oneDecimal(null, Locale.ENGLISH))
+    }
+
+    @Test
     fun theFlaskShowsTheShareOfTheBestStreak() {
         assertEquals(0.25f, flaskLevel(Duration.ofDays(3), Duration.ofDays(12)))
         assertEquals(1f, flaskLevel(Duration.ofDays(12), Duration.ofDays(12)))

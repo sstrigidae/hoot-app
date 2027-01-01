@@ -18,9 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -31,7 +33,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.RelapseTimeError
+import app.hibou.tracker.domain.addiction.repeatTapNumber
+import app.hibou.tracker.domain.sport.dayOf
+import app.hibou.tracker.domain.sport.dayStart
 import app.hibou.tracker.ui.addiction.TriggerChip
+import app.hibou.tracker.ui.addiction.home.repeatTapText
 import app.hibou.tracker.ui.addiction.triggerLabel
 import app.hibou.tracker.ui.common.AppTextButton
 import app.hibou.tracker.ui.common.BackBar
@@ -43,7 +49,10 @@ import app.hibou.tracker.ui.common.changedMoment
 import app.hibou.tracker.ui.common.momentText
 import app.hibou.tracker.ui.common.shortMomentText
 import app.hibou.tracker.ui.theme.LargeCardShape
+import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun relapseTimeErrorText(error: RelapseTimeError): String = when (error) {
@@ -54,11 +63,31 @@ internal fun relapseTimeErrorText(error: RelapseTimeError): String = when (error
 }
 
 @Composable
-internal fun RelapseQuestion(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun RelapseQuestion(
+    /** Of the addiction asked about, to number a repeated tap of the day. */
+    relapseTimes: List<Instant>,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // The tap is saved when confirmed, so the number has to move on when a new day starts.
+    val tapNumber by produceState<Int?>(null, relapseTimes) {
+        while (true) {
+            val now = Instant.now()
+            val zone = ZoneId.systemDefault()
+            value = repeatTapNumber(relapseTimes, now, zone)
+            // At most a minute, so that a change of the clock or of the zone is picked up.
+            val nextDay = Duration.between(now, dayStart(dayOf(now, zone).plusDays(1), zone))
+            delay(minOf(nextDay, Duration.ofMinutes(1)).toMillis())
+        }
+    }
+    val language = LocalConfiguration.current.locales[0].language
     AlertDialog(
         shape = LargeCardShape,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.record_relapse_question)) },
+        text = tapNumber?.let {
+            { Text(repeatTapText(stringResource(R.string.relapse_repeat_today), it, language)) }
+        },
         confirmButton = { AppTextButton(onClick = onConfirm) { Text(stringResource(R.string.record_relapse)) } },
         dismissButton = { AppTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )

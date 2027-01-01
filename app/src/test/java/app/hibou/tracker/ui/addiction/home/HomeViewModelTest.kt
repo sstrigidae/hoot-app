@@ -1,9 +1,11 @@
 package app.hibou.tracker.ui.addiction.home
 
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.AppContainer
+import app.hibou.tracker.R
 import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.domain.addiction.Relapse
@@ -12,6 +14,7 @@ import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.domain.addiction.UrgeOutcome
 import java.time.Duration
 import java.time.Instant
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -105,6 +108,27 @@ class HomeViewModelTest {
             Thread.sleep(10)
         }
         throw AssertionError("Timed out")
+    }
+
+    @Test
+    fun theRepeatedTapIsNumberedInBothLanguages() {
+        fun texts(language: String): List<String> {
+            val configuration = Configuration(context.resources.configuration)
+            configuration.setLocale(Locale.forLanguageTag(language))
+            val pattern = context.createConfigurationContext(configuration).getString(R.string.relapse_repeat_today)
+            return listOf(2, 3, 4, 11, 12, 13, 21, 22, 23).map { repeatTapText(pattern, it, language) }
+        }
+
+        assertEquals(
+            listOf("2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd").map { "$it time today" },
+            texts("en"),
+        )
+        assertEquals(
+            listOf(2, 3, 4, 11, 12, 13, 21, 22, 23).map { "Уже $it-й раз сьогодні" },
+            texts("uk"),
+        )
+        // A language without texts of its own shows the English one.
+        assertEquals("2nd time today", texts("de").first())
     }
 
     @Test

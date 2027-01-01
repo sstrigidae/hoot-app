@@ -136,6 +136,8 @@ fun UrgeScreen(
         }
     }
 
-    if (viewModel.asking) RelapseQuestion(viewModel::confirmRelapse, viewModel::cancelRelapse)
+    if (viewModel.asking) {
+        RelapseQuestion(form?.relapseTimes.orEmpty(), viewModel::confirmRelapse, viewModel::cancelRelapse)
+    }
     viewModel.error?.let { RelapseRefused(it, viewModel::errorShown) }
 }

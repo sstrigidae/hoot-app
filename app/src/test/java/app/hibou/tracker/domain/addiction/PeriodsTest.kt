@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PeriodsTest {
@@ -69,6 +70,20 @@ class PeriodsTest {
 
         assertEquals(2, periods(start, oneDay, zone).size)
         assertEquals(4, periods(start, threeDays, zone).size)
+    }
+
+    @Test
+    fun aTapAfterMidnightIsTheSecondOfTheSameDay() {
+        assertEquals(2, repeatTapNumber(listOf(at("2021-01-03T23:00")), at("2021-01-04T01:00"), zone))
+    }
+
+    @Test
+    fun theNumberOfAnOpenQuestionStartsOverAtFour() {
+        val taps = listOf(at("2021-01-03T23:00"))
+
+        assertEquals(2, repeatTapNumber(taps, at("2021-01-04T03:59"), zone))
+        assertNull(repeatTapNumber(taps, at("2021-01-04T04:00"), zone))
+        assertNull(repeatTapNumber(listOf(at("2021-01-04T03:59")), at("2021-01-04T04:00"), zone))
     }
 
     @Test

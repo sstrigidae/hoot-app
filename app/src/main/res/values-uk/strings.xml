@@ -168,8 +168,10 @@
     <string name="relapses_7_days">Зриви · 7д</string>
     <string name="relapses_30_days">Зриви · 30д</string>
     <string name="average_period_30_days">Сер. період · 30д</string>
+    <string name="taps_per_relapse_day_30_days">Разів за день зриву · 30д</string>
     <string name="value_before">перед тим %1$s</string>
     <string name="relapse">Зрив</string>
+    <string name="relapse_repeat_today">Уже {0}-й раз сьогодні</string>
     <string name="record_relapse_question">Записати зрив зараз?</string>
     <string name="record_relapse">Записати</string>
     <string name="triggers">Тригери</string>

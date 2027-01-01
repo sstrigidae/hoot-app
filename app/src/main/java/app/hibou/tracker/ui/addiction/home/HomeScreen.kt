@@ -201,7 +201,9 @@ fun HomeScreen(
         }
     }
 
-    if (viewModel.asking != null) RelapseQuestion(viewModel::confirmRelapse, viewModel::cancelRelapse)
+    if (viewModel.asking != null) {
+        RelapseQuestion(current?.relapseTimes.orEmpty(), viewModel::confirmRelapse, viewModel::cancelRelapse)
+    }
     viewModel.error?.let { RelapseRefused(it, viewModel::errorShown) }
     DataErrorDialog(dataViewModel)
 }
@@ -301,12 +303,12 @@ private fun Counter(
     message: @Composable () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val noValue = "–"
     val average = stats.averagePeriod30Days
+    val taps = stats.tapsPerRelapseDay
 
     @Composable
     fun days(duration: Duration?) =
-        if (duration == null) noValue else stringResource(R.string.days_short, decimalDays(duration, locale))
+        if (duration == null) NO_VALUE else stringResource(R.string.days_short, decimalDays(duration, locale))
 
     Column(Modifier.fillMaxSize().padding(bottom = bottomBar)) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
@@ -349,6 +351,12 @@ private fun Counter(
                                 moreIsBetter = true,
                             ),
                         ),
+                    ),
+                    wide = StatValue(
+                        stringResource(R.string.taps_per_relapse_day_30_days),
+                        oneDecimal(taps.last, locale),
+                        before = oneDecimal(taps.before, locale),
+                        trend = trend(taps.last?.let(::tenths), taps.before?.let(::tenths), moreIsBetter = false),
                     ),
                 )
             }
@@ -563,9 +571,12 @@ private fun Flask(level: Float) {
 /** [before] is the value for the same number of days earlier. */
 private class StatValue(val label: String, val value: String, val before: String? = null, val trend: Trend? = null)
 
-/** Equal tiles, two in a row; with a large font one, as two would not hold the words. */
+/**
+ * Equal tiles, two in a row; with a large font one, as two would not hold the words. The [wide] one is
+ * under them on a row of its own.
+ */
 @Composable
-private fun StatGrid(stats: List<StatValue>) {
+private fun StatGrid(stats: List<StatValue>, wide: StatValue) {
     val columns = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         stats.chunked(columns).forEach { row ->
@@ -573,6 +584,7 @@ private fun StatGrid(stats: List<StatValue>) {
                 row.forEach { StatTile(it, Modifier.weight(1f).fillMaxHeight()) }
             }
         }
+        StatTile(wide, Modifier.fillMaxWidth())
     }
 }
 

@@ -19,6 +19,10 @@ data class RelapseDay(val date: LocalDate, val times: List<Instant>)
 fun relapseDays(relapses: List<Instant>, zone: ZoneId): List<RelapseDay> =
     relapses.sorted().groupBy { dayOf(it, zone) }.map { (date, times) -> RelapseDay(date, times) }
 
+/** Which tap of its day one at [now] would be, null if it would be the first. */
+fun repeatTapNumber(relapses: List<Instant>, now: Instant, zone: ZoneId): Int? =
+    relapseDays(relapses, zone).find { it.date == dayOf(now, zone) }?.let { it.times.size + 1 }
+
 /**
  * Periods from oldest to newest, the last one still going. A period ends at the first tap of a day and the
  * next one starts at the last tap of it, so the time between them is in neither.

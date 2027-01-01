@@ -31,7 +31,12 @@ import kotlinx.coroutines.launch
 const val URGE_ID = "urgeId"
 
 /** [urge] is null if it is not there any more. [triggers] are the ones to offer. */
-data class UrgeForm(val urge: Urge?, val remaining: Duration, val triggers: List<Trigger>)
+data class UrgeForm(
+    val urge: Urge?,
+    val remaining: Duration,
+    val triggers: List<Trigger>,
+    val relapseTimes: List<Instant>,
+)
 
 /** The timer of an urge that is already saved. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -51,8 +56,12 @@ class UrgeViewModel(
     }
 
     /** Null while loading. */
-    val form = combine(countdown, repository.triggers(addictionId)) { (urge, left), triggers ->
-        UrgeForm(urge, left, triggers.filterNot { it.hidden })
+    val form = combine(
+        countdown,
+        repository.triggers(addictionId),
+        repository.relapses(addictionId),
+    ) { (urge, left), triggers, relapses ->
+        UrgeForm(urge, left, triggers.filterNot { it.hidden }, relapses.map { it.at })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Whether the confirmation of a relapse is shown. */
