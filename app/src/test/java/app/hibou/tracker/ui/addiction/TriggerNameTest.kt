@@ -1,22 +1,14 @@
 package app.hibou.tracker.ui.addiction
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
-import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.COMMON_TRIGGERS
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
+/** The names as version 1.0.1 had them in its strings. */
 class TriggerNameTest {
-    private fun names() = BuiltinTrigger.entries.map {
-        ApplicationProvider.getApplicationContext<Context>().getString(triggerName(it))
-    }
+    private fun names(language: String) = COMMON_TRIGGERS.map { allBuiltinTriggerNames().getValue(it)[if (language == "uk") 0 else 1] }
 
     @Test
-    @Config(qualifiers = "en")
     fun english() = assertEquals(
         listOf(
             "Boredom",
@@ -32,11 +24,10 @@ class TriggerNameTest {
             "N days have passed and I deserve it",
             "Procrastination",
         ),
-        names(),
+        names("en"),
     )
 
     @Test
-    @Config(qualifiers = "uk")
     fun ukrainian() = assertEquals(
         listOf(
             "Нудьга",
@@ -52,6 +43,6 @@ class TriggerNameTest {
             "Пройшло N днів і я заслужив",
             "Прокрастинація",
         ),
-        names(),
+        names("uk"),
     )
 }

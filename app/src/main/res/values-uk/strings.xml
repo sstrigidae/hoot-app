@@ -151,18 +151,6 @@
         <item quantity="many">Серія %1$d тижнів</item>
         <item quantity="other">Серія %1$d тижня</item>
     </plurals>
-    <string name="trigger_boredom">Нудьга</string>
-    <string name="trigger_stress">Стрес</string>
-    <string name="trigger_loneliness">Самотність</string>
-    <string name="trigger_tiredness">Втома</string>
-    <string name="trigger_late_in_bed_with_phone">Пізно ввечері в ліжку з телефоном</string>
-    <string name="trigger_social_media">Соцмережі</string>
-    <string name="trigger_alcohol">Алкоголь</string>
-    <string name="trigger_skipped_workout">Відмова від тренування</string>
-    <string name="trigger_conflict">Сварка чи образа</string>
-    <string name="trigger_rest">Відпочинок</string>
-    <string name="trigger_deserved_after_days">Пройшло N днів і я заслужив</string>
-    <string name="trigger_procrastination">Прокрастинація</string>
     <string name="add_addiction">Додати залежність</string>
     <string name="no_addictions">Лічильник днів без зривів</string>
     <string name="addiction_name">Назва</string>

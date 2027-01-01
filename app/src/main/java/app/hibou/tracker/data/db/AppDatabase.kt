@@ -10,7 +10,6 @@ import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
-import app.hibou.tracker.domain.addiction.lacksProcrastination
 import app.hibou.tracker.domain.addiction.presetsOf
 
 @Database(
@@ -90,7 +89,7 @@ internal val MIGRATION_3_4 = object : Migration(3, 4) {
                 if (!row.isNull(1)) ofAddiction += row.getText(1)
             }
         }
-        names.filterValues(::lacksProcrastination).keys.forEach { id ->
+        names.filterValues { it.none(BuiltinTrigger.PROCRASTINATION::isNamed) }.keys.forEach { id ->
             connection.execSQL(
                 "INSERT INTO `trigger` (addiction_id, builtin_key, name, hidden) " +
                     "VALUES ($id, '${BuiltinTrigger.PROCRASTINATION}', NULL, 0)",

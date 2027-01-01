@@ -25,7 +25,6 @@ import app.hibou.tracker.data.transfer.BackupTrigger
 import app.hibou.tracker.data.transfer.BackupUrge
 import app.hibou.tracker.data.transfer.parseBackup
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
-import app.hibou.tracker.domain.addiction.lacksProcrastination
 import app.hibou.tracker.domain.addiction.presetsOf
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -103,7 +102,7 @@ class BackupRepository(
     private fun Backup.newTriggers() = if (formatVersion >= PROCRASTINATION_VERSION) {
         emptyList()
     } else {
-        addictions.filter { addiction -> lacksProcrastination(addiction.triggers.mapNotNull { it.name }) }
+        addictions.filter { addiction -> addiction.triggers.mapNotNull { it.name }.none(BuiltinTrigger.PROCRASTINATION::isNamed) }
             .map { TriggerEntity(0, it.id, BuiltinTrigger.PROCRASTINATION, null, hidden = false) }
     }
 

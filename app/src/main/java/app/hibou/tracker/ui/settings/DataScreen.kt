@@ -199,7 +199,7 @@ internal fun rememberAddictionImport(viewModel: DataViewModel): () -> Unit {
     val context = LocalContext.current
     // No file means that the choice was cancelled, which is not an error.
     val chooseFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
-        if (file != null) viewModel.importAddiction(file, allBuiltinTriggerNames(context))
+        if (file != null) viewModel.importAddiction(file, allBuiltinTriggerNames())
     }
     return { chooseFile.launch(FILE_TYPES) }
 }

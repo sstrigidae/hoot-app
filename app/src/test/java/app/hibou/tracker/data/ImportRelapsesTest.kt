@@ -8,6 +8,7 @@ import app.hibou.tracker.data.transfer.AddictionCsvRow
 import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.COMMON_TRIGGERS
 import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.HistoryEntry
 import app.hibou.tracker.domain.addiction.stats
@@ -53,7 +54,7 @@ class ImportRelapsesTest {
 
         assertEquals(day(1), example().startAt)
         assertEquals(listOf(day(2) to null, day(5) to "text"), relapses().map { it.at to it.note })
-        assertEquals(BuiltinTrigger.entries.toList(), repository.triggers(example().id).first().map { it.builtin })
+        assertEquals(COMMON_TRIGGERS, repository.triggers(example().id).first().map { it.builtin })
         assertEquals(emptyList<Any>(), repository.relapses(other).first())
     }
 
@@ -117,7 +118,7 @@ class ImportRelapsesTest {
         val history = repository.history(example().id).first()
 
         val triggers = history.triggers
-        assertEquals(BuiltinTrigger.entries.size + 1, triggers.size)
+        assertEquals(COMMON_TRIGGERS.size + 1, triggers.size)
         val stress = triggers.single { it.builtin == BuiltinTrigger.STRESS }.id
         val own = triggers.single { it.name == "my own" }.id
         assertEquals(
@@ -129,13 +130,13 @@ class ImportRelapsesTest {
     @Test
     fun aStartingTriggerIsFoundInEitherLanguageAfterACustomOne() = runBlocking {
         val id = repository.addAddiction("Example", day(1))!!
-        val names = allBuiltinTriggerNames(ApplicationProvider.getApplicationContext())
+        val names = allBuiltinTriggerNames()
         repository.saveTrigger(id, null, "Стрес", names.mapValues { it.value.last() })
 
         repository.importRelapses(listOf(row(1, 2, triggers = listOf("втома", "Boredom", "Стрес"))), zone, names)
 
         val history = repository.history(id).first()
-        assertEquals(BuiltinTrigger.entries.size + 1, history.triggers.size)
+        assertEquals(COMMON_TRIGGERS.size + 1, history.triggers.size)
         val marked = (history.entries.single() as HistoryEntry.OfRelapse).triggerIds
         assertEquals(
             setOf(BuiltinTrigger.TIREDNESS to null, BuiltinTrigger.BOREDOM to null, null to "Стрес"),

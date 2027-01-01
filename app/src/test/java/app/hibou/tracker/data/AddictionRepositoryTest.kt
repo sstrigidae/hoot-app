@@ -4,8 +4,11 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.domain.addiction.Addiction
+import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.COMMON_TRIGGERS
 import app.hibou.tracker.domain.addiction.Relapse
+import app.hibou.tracker.domain.addiction.ownTriggers
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -41,8 +44,26 @@ class AddictionRepositoryTest {
         assertEquals(listOf(Addiction(id, "Example", start)), repository.addictions.first())
         val triggers = repository.triggers(id).first()
         assertEquals(12, triggers.size)
-        assertEquals(BuiltinTrigger.entries.toList(), triggers.map { it.builtin })
+        assertEquals(COMMON_TRIGGERS, triggers.map { it.builtin })
         assertTrue(triggers.all { it.name == null && !it.hidden })
+    }
+
+    @Test
+    fun smokingGetsItsOwnTriggers() = runBlocking {
+        val id = repository.addAddiction("Куріння", start)!!
+
+        val triggers = repository.triggers(id).first()
+        assertEquals(16, triggers.count { !it.hidden })
+        assertEquals(COMMON_TRIGGERS + ownTriggers(AddictionPreset.SMOKING), triggers.map { it.builtin })
+    }
+
+    @Test
+    fun theTriggerOfTheAddictionItselfIsHidden() = runBlocking {
+        val id = repository.addAddiction("Алкоголь", start)!!
+
+        val triggers = repository.triggers(id).first()
+        assertEquals(15, triggers.size)
+        assertEquals(listOf(BuiltinTrigger.ALCOHOL), triggers.filter { it.hidden }.map { it.builtin })
     }
 
     @Test

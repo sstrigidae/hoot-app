@@ -141,7 +141,39 @@ class ManageAddictionTest {
             listOf(AddictionPreset.ALCOHOL, null, AddictionPreset.PORN),
             repository.addictions.first().map { it.preset },
         )
-        assertEquals(12, triggers().size)
+        assertEquals(15, triggers().size)
+    }
+
+    @Test
+    fun anAddictionRenamedToAPresetGetsWhatItMissesOnce() = runBlocking {
+        save(null, "свято")
+        val relapse = checkNotNull(repository.addRelapse(id, at))
+        val alcohol = triggers().single { it.builtin == BuiltinTrigger.ALCOHOL }.id
+        repository.updateRelapse(relapse, at, null, setOf(alcohol))
+
+        assertTrue(repository.renameAddiction(id, "Алкоголь"))
+        val renamed = triggers()
+        assertTrue(repository.renameAddiction(id, "Beer"))
+        assertTrue(repository.renameAddiction(id, "Alcohol"))
+
+        assertEquals(
+            listOf(BuiltinTrigger.FRIENDS_POUR, BuiltinTrigger.AFTER_WORK),
+            renamed.drop(13).map { it.builtin },
+        )
+        assertEquals(listOf(alcohol), renamed.filter { it.hidden }.map { it.id })
+        assertEquals(renamed, triggers())
+        val entry = repository.history(id).first().entries.single() as HistoryEntry.OfRelapse
+        assertEquals(setOf(alcohol), entry.triggerIds)
+    }
+
+    @Test
+    fun aRenamedTriggerOfTheSameMeaningStaysShown() = runBlocking {
+        val alcohol = triggers().single { it.builtin == BuiltinTrigger.ALCOHOL }.id
+        save(alcohol, "Wine")
+
+        assertTrue(repository.renameAddiction(id, "Alcohol"))
+
+        assertFalse(triggers().single { it.id == alcohol }.hidden)
     }
 
     @Test

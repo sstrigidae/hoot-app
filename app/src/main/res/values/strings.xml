@@ -142,18 +142,6 @@
         <item quantity="one">Streak: %1$d week</item>
         <item quantity="other">Streak: %1$d weeks</item>
     </plurals>
-    <string name="trigger_boredom">Boredom</string>
-    <string name="trigger_stress">Stress</string>
-    <string name="trigger_loneliness">Loneliness</string>
-    <string name="trigger_tiredness">Tiredness</string>
-    <string name="trigger_late_in_bed_with_phone">Late evening in bed with the phone</string>
-    <string name="trigger_social_media">Social media</string>
-    <string name="trigger_alcohol">Alcohol</string>
-    <string name="trigger_skipped_workout">Skipped workout</string>
-    <string name="trigger_conflict">Quarrel or hurt feelings</string>
-    <string name="trigger_rest">Rest</string>
-    <string name="trigger_deserved_after_days">N days have passed and I deserve it</string>
-    <string name="trigger_procrastination">Procrastination</string>
     <string name="add_addiction">Add addiction</string>
     <string name="no_addictions">Counter of days without relapses</string>
     <string name="addiction_name">Name</string>

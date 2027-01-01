@@ -8,10 +8,14 @@ import androidx.room.Transaction
 import app.hibou.tracker.data.transfer.AddictionCsvRow
 import app.hibou.tracker.domain.addiction.AddictionPreset
 import app.hibou.tracker.domain.addiction.BuiltinTrigger
+import app.hibou.tracker.domain.addiction.COMMON_TRIGGERS
 import app.hibou.tracker.domain.addiction.TriggerNameError
 import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.isUrgeOpen
+import app.hibou.tracker.domain.addiction.newTriggers
+import app.hibou.tracker.domain.addiction.ownTriggers
 import app.hibou.tracker.domain.addiction.presetNamed
+import app.hibou.tracker.domain.addiction.sameTrigger
 import app.hibou.tracker.domain.addiction.triggerNameError
 import java.time.Instant
 import java.time.ZoneId
@@ -49,7 +53,11 @@ interface AddictionDao {
     suspend fun insertAddictionWithTriggers(addiction: AddictionEntity): Long {
         if (findAddiction(addiction.name) != null) return -1
         val id = insertAddiction(addiction)
-        if (id != -1L) insertTriggers(BuiltinTrigger.entries.map { TriggerEntity(0, id, it, null, hidden = false) })
+        if (id != -1L) {
+            val same = sameTrigger(addiction.preset)
+            val triggers = COMMON_TRIGGERS + ownTriggers(addiction.preset)
+            insertTriggers(triggers.map { TriggerEntity(0, id, it, null, hidden = it == same) })
+        }
         return id
     }
 
@@ -188,15 +196,30 @@ interface AddictionDao {
     @Query("UPDATE addiction SET name = :name, preset = :preset WHERE id = :id")
     suspend fun setAddictionName(id: Long, name: String, preset: AddictionPreset?)
 
-    /** The new name decides whether it is a preset. Returns false and changes nothing if another addiction has it. */
+    /**
+     * The new name decides whether it is a preset. Becoming one adds its missing triggers and hides the one that
+     * says the same. Returns false and changes nothing if another addiction has the name.
+     */
     @Transaction
     suspend fun renameAddiction(id: Long, name: String): Boolean {
         val preset = presetNamed(name)
-        val taken = addictionList().any {
+        val all = addictionList()
+        val taken = all.any {
             it.id != id && (it.name == name || (preset != null && (it.preset == preset || preset.isNamed(it.name))))
         }
-        if (!taken) setAddictionName(id, name, preset)
-        return !taken
+        if (taken) return false
+        setAddictionName(id, name, preset)
+        if (preset != null && all.any { it.id == id && it.preset != preset }) addTriggersOfPreset(id, preset)
+        return true
+    }
+
+    @Transaction
+    suspend fun addTriggersOfPreset(addictionId: Long, preset: AddictionPreset) {
+        val triggers = triggerList(addictionId)
+        val names = triggers.flatMap { listOfNotNull(it.name, it.builtin?.nameUk, it.builtin?.nameEn) }
+        insertTriggers(newTriggers(preset, names).map { TriggerEntity(0, addictionId, it, null, hidden = false) })
+        triggers.filter { it.name == null && it.builtin == sameTrigger(preset) }
+            .forEach { setTriggerHidden(it.id, true) }
     }
 
     @Query("SELECT * FROM `trigger` WHERE addiction_id = :addictionId")
