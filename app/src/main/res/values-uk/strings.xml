@@ -194,7 +194,13 @@
     <string name="urge_not_recorded">Потяг не записано</string>
     <string name="history">Історія</string>
     <string name="history_empty">Записів нема</string>
-    <string name="period_length">Період: %1$s</string>
+    <string name="counting_started">Відлік почато %1$s</string>
+    <plurals name="taps">
+        <item quantity="one">%d натиск</item>
+        <item quantity="few">%d натиски</item>
+        <item quantity="many">%d натисків</item>
+        <item quantity="other">%d натиску</item>
+    </plurals>
     <string name="urge_entry">Потяг</string>
     <string name="delete_relapse_question">Видалити зрив? Сусідні періоди об\'єднаються</string>
     <string name="urge_deleted">Потяг видалено</string>

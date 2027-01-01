@@ -85,6 +85,16 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun aRelapseAtHalfPastThreeDotsThePreviousDay() {
+        runBlocking { addictions.addRelapse(addAddiction("first"), at("2019-12-10T03:30:00")) }
+        viewModel.data.launchIn(scope)
+
+        val data = waitFor { it.relapseDays.isNotEmpty() }
+
+        assertEquals(setOf(LocalDate.of(2019, 12, 9)), data.relapseDays)
+    }
+
+    @Test
     fun urgesAreNotDotted() {
         runBlocking { addictions.addUrge(addAddiction("first"), at("2019-12-10T12:00:00")) }
         viewModel.data.launchIn(scope)

@@ -17,8 +17,10 @@ import app.hibou.tracker.domain.addiction.RelapseTimeError
 import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.relapseTimeError
+import app.hibou.tracker.domain.sport.dayOf
 import app.hibou.tracker.ui.addiction.relapse.ADDICTION_ID
 import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +28,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 private const val UNDO_MILLIS = 5_000L
+
+/** A day with a relapse (from 4:00) has one row, that of its first tap. */
+internal fun oneRowADay(entries: List<HistoryEntry>, zone: ZoneId): List<HistoryEntry> {
+    val firsts = entries.filterIsInstance<HistoryEntry.OfRelapse>()
+        .groupBy { dayOf(it.at, zone) }
+        .values.map { taps -> taps.minBy { it.at } }
+        .toSet()
+    return entries.filter { it !is HistoryEntry.OfRelapse || it in firsts }
+}
 
 class HistoryViewModel(
     private val repository: AddictionRepository,

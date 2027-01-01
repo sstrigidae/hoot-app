@@ -20,7 +20,6 @@ import app.hibou.tracker.domain.addiction.UrgeOutcome
 import app.hibou.tracker.domain.addiction.isUrgeOpen
 import app.hibou.tracker.domain.addiction.periods
 import app.hibou.tracker.domain.addiction.presetNamed
-import app.hibou.tracker.domain.addiction.relapseDays
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
@@ -61,9 +60,8 @@ class AddictionRepository(private val dao: AddictionDao) {
         val times = relapses.map { it.at }
         // By the first tap of the day, which is where its period ends.
         val ended = periods(startAt, times, zone).associateBy { it.end }
-        val timesInDay = relapseDays(times, zone).flatMap { day -> day.times.map { it to day.times.size } }.toMap()
         val ofRelapses = relapses.map {
-            HistoryEntry.OfRelapse(it, ended[it.at], triggerIds[it.id].orEmpty().toSet(), timesInDay.getValue(it.at))
+            HistoryEntry.OfRelapse(it, ended[it.at], triggerIds[it.id].orEmpty().toSet())
         }
         val entries = ofRelapses + urges.map { HistoryEntry.OfUrge(it.toUrge()) }
         History(startAt, entries.sortedByDescending { it.at }, triggers)

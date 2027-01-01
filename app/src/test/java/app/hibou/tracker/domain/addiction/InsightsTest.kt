@@ -30,7 +30,7 @@ class InsightsTest {
         present: Instant = now,
     ): Distributions {
         val ofRelapses = relapses.mapIndexed { index, time ->
-            HistoryEntry.OfRelapse(Relapse(index.toLong(), time, null), null, marked.getOrElse(index) { emptySet() }, 1)
+            HistoryEntry.OfRelapse(Relapse(index.toLong(), time, null), null, marked.getOrElse(index) { emptySet() })
         }
         val entries = ofRelapses + urges.map { HistoryEntry.OfUrge(it) }
         return distributions(History(start, entries.sortedByDescending { it.at }, triggers), present, zone)

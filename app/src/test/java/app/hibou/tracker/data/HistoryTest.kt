@@ -71,7 +71,6 @@ class HistoryTest {
             .filterIsInstance<HistoryEntry.OfRelapse>()
 
         assertEquals(listOf(Period(night, next), null, Period(start, evening)), entries.map { it.period })
-        assertEquals(listOf(1, 2, 2), entries.map { it.timesInDay })
     }
 
     @Test

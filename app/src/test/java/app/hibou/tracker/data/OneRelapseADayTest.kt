@@ -92,7 +92,6 @@ class OneRelapseADayTest {
 
         val entry = relapses(id).single()
         assertEquals(at("2021-01-03T20:00"), entry.period!!.end)
-        assertEquals(1, entry.timesInDay)
     }
 
     /** Spec 9 with a made up file: 25 resets on different days, the last at 26.12.2026 22:51:54. */

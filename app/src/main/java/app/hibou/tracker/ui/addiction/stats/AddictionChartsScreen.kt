@@ -45,6 +45,7 @@ import app.hibou.tracker.domain.addiction.Distributions
 import app.hibou.tracker.domain.addiction.HOUR_BLOCK
 import app.hibou.tracker.domain.addiction.insights
 import app.hibou.tracker.domain.smoothedTrend
+import app.hibou.tracker.domain.sport.dayOf
 import app.hibou.tracker.domain.straightTrend
 import app.hibou.tracker.ui.addiction.home.decimalDays
 import app.hibou.tracker.ui.addiction.triggerLabel
@@ -165,10 +166,11 @@ private fun Conclusions(data: Distributions) {
 
 private fun hourRange(from: Int, length: Int) = "%02d:00–%02d:00".format(Locale.ROOT, from, (from + length) % 24)
 
-/** Opens on the current month. The days are only shown, not tapped. */
+/** Opens on the month of the current day, which starts at 4:00. The days are only shown, not tapped. */
 @Composable
 private fun RelapseCalendar(data: Distributions, locale: Locale) {
-    var month by rememberSaveable { mutableStateOf(YearMonth.now()) }
+    val current = YearMonth.from(dayOf(Instant.now(), ZoneId.systemDefault()))
+    var month by rememberSaveable { mutableStateOf(current) }
     Card(stringResource(R.string.calendar)) {
         if (data.relapses == 0) {
             Line(stringResource(R.string.chart_needs_relapse), muted = true)
@@ -177,9 +179,10 @@ private fun RelapseCalendar(data: Distributions, locale: Locale) {
         MonthCalendar(
             month = month,
             marked = emptySet(),
-            dotted = data.relapseDays.keys,
+            dotted = emptySet(),
+            counts = data.relapseDays,
             locale = locale,
-            canGoNext = month < YearMonth.now(),
+            canGoNext = month < current,
             onPrevious = { month = month.minusMonths(1) },
             onNext = { month = month.plusMonths(1) },
             onDay = {},

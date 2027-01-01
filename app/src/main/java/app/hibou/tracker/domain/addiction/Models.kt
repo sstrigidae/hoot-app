@@ -2,6 +2,7 @@ package app.hibou.tracker.domain.addiction
 
 import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.BuiltinTrigger.*
+import app.hibou.tracker.domain.sport.dayOf
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -125,15 +126,11 @@ data class Urge(
 sealed interface HistoryEntry {
     val at: Instant
 
-    /**
-     * One tap. [period] is the clean one that its day ended, null unless it is the first tap of the day.
-     * [timesInDay] counts all the taps of that day.
-     */
+    /** One tap. [period] is the clean one that its day ended, null unless it is the first tap of the day. */
     data class OfRelapse(
         val relapse: Relapse,
         val period: Period?,
         val triggerIds: Set<Long>,
-        val timesInDay: Int,
     ) : HistoryEntry {
         override val at get() = relapse.at
     }
@@ -146,6 +143,6 @@ sealed interface HistoryEntry {
 /** The [entries] go from the newest. The [triggers] include the hidden ones. */
 data class History(val startAt: Instant, val entries: List<HistoryEntry>, val triggers: List<Trigger>)
 
-/** The entries by the local month they were in, keeping their order. */
+/** The entries by the month of their day, which starts at 4:00, keeping their order. */
 fun byMonth(entries: List<HistoryEntry>, zone: ZoneId): Map<YearMonth, List<HistoryEntry>> =
-    entries.groupBy { YearMonth.from(it.at.atZone(zone)) }
+    entries.groupBy { YearMonth.from(dayOf(it.at, zone)) }

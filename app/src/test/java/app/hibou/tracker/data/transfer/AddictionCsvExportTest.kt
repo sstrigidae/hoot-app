@@ -115,6 +115,17 @@ class AddictionCsvExportTest {
     }
 
     @Test
+    fun theDaysOfATapAreCountedFromTheTapBeforeItOnTheSameDayToo() = runBlocking {
+        val id = repository.addAddiction("Example", at("2020-01-01T12:00:00"))!!
+        add(id, at("2020-01-02T12:00:00"))
+        add(id, at("2020-01-02T18:00:00"))
+
+        val days = addictionCsv("Example", history(), names, zone).trim().lines().drop(1).map { it.split(',')[4] }
+
+        assertEquals(listOf("1", "0.25"), days)
+    }
+
+    @Test
     fun rowsAreNumberedFromTheOldestWithTheirDays() = runBlocking {
         val id = repository.addAddiction("Example", at("2020-01-01T08:00:00"))!!
         add(id, at("2020-01-03T20:00:00"), "text", "stress", "tiredness")

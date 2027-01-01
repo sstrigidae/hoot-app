@@ -22,7 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -34,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.hibou.tracker.R
+import app.hibou.tracker.ui.theme.LocalExtraColors
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -48,7 +51,10 @@ fun monthWeeks(month: YearMonth): List<List<LocalDate?>> {
     return days.chunked(7).map { week -> week + List(7 - week.size) { null } }
 }
 
-/** One month with the [marked] days filled, only they can be tapped, and a dot on the [dotted] days. */
+/**
+ * One month with the [marked] days filled, only they can be tapped, a dot on the [dotted] days and the number
+ * of relapses on the days of [counts].
+ */
 @Composable
 fun MonthCalendar(
     month: YearMonth,
@@ -60,6 +66,7 @@ fun MonthCalendar(
     onNext: () -> Unit,
     onDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    counts: Map<LocalDate, Int> = emptyMap(),
 ) {
     val colors = MaterialTheme.colorScheme
     fun formatter(skeleton: String) =
@@ -107,8 +114,11 @@ fun MonthCalendar(
                         if (date == null) return@Box
                         val on = date in marked
                         val dot = date in dotted
+                        val count = counts[date]
+                        val relapse = dot || count != null
                         val day = dayDescription.format(date)
-                        val description = if (dot) stringResource(R.string.calendar_relapse_day, day) else day
+                        var description = if (relapse) stringResource(R.string.calendar_relapse_day, day) else day
+                        if (count != null && count > 1) description += ", " + pluralStringResource(R.plurals.taps, count, count)
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
@@ -119,8 +129,9 @@ fun MonthCalendar(
                                             .background(colors.primary)
                                             .clickable(role = Role.Button) { onDay(date) }
                                             .semantics { contentDescription = description }
-                                    } else if (dot) {
-                                        Modifier.semantics(mergeDescendants = true) { contentDescription = description }
+                                    } else if (relapse) {
+                                        // Instead of the numbers, which would be read one after the other.
+                                        Modifier.clearAndSetSemantics { contentDescription = description }
                                     } else {
                                         Modifier
                                     },
@@ -140,6 +151,17 @@ fun MonthCalendar(
                                         .padding(bottom = 6.dp)
                                         .size(6.dp)
                                         .background(if (on) colors.onPrimary else colors.onSurfaceVariant, CircleShape),
+                                )
+                            }
+                            if (count != null) {
+                                // In dp: under a larger font it would run into the number of the day.
+                                val size = with(LocalDensity.current) { 12.dp.toSp() }
+                                Text(
+                                    count.toString(),
+                                    Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
+                                    color = LocalExtraColors.current.relapse,
+                                    fontWeight = FontWeight.SemiBold,
+                                    style = LocalTextStyle.current.copy(fontSize = size, lineHeight = size),
                                 )
                             }
                         }

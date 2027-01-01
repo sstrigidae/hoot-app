@@ -6,10 +6,12 @@ import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.db.AppDatabase
 import app.hibou.tracker.domain.addiction.HistoryEntry
+import app.hibou.tracker.domain.addiction.Period
 import app.hibou.tracker.domain.addiction.RelapseTimeError
 import app.hibou.tracker.domain.addiction.UrgeOutcome
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -156,6 +158,20 @@ class HistoryViewModelTest {
         val saved = runBlocking { checkNotNull(repository.urge(urgeId).first()) }
         assertEquals(at - Duration.ofHours(1), saved.at)
         assertEquals(emptySet<Long>(), saved.triggerIds)
+    }
+
+    @Test
+    fun aDayWithSeveralTapsHasOneRowThatOfTheFirst() {
+        val again = at + Duration.ofHours(1)
+        runBlocking { checkNotNull(repository.addRelapse(addiction, again)) }
+        viewModel.history.launchIn(scope)
+        await { entries().size == 3 }
+
+        val rows = oneRowADay(entries(), ZoneOffset.UTC)
+
+        assertEquals(listOf(at, at - Duration.ofHours(1)), rows.map { it.at })
+        val first = rows.first() as HistoryEntry.OfRelapse
+        assertEquals(Period(start, at), first.period)
     }
 
     @Test
