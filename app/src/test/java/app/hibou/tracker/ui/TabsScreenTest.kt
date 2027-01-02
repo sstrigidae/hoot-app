@@ -227,6 +227,32 @@ class TabsScreenTest {
         waitFor("Add set")
     }
 
+    @Test
+    @Config(qualifiers = "uk-w320dp-h800dp-xhdpi")
+    fun theMilestoneCounterStaysInOneLineAtTheLargestFont() {
+        RuntimeEnvironment.setFontScale(2f)
+        runBlocking {
+            for (day in 1L..60L) {
+                val at = Instant.now() - Duration.ofDays(day)
+                app.container.sportRepository.addSet(WorkoutSet(exerciseId = "pull_up", at = at, reps = 8))
+            }
+        }
+        start()
+        waitFor("Додати\nпідхід")
+        generateSequence(described("Календар")) { it.parent }.first { SemanticsActions.OnClick in it.config }
+            .config[SemanticsActions.OnClick].action!!()
+        waitFor("Днів тренувань")
+        frames(90)
+
+        // The texts of the pills are silent, so only their places are left to check.
+        val heights = listOf("10 днів", "50 днів", "Днів тренувань: 60 з 100").map {
+            val pill = described(it)!!
+            assertTrue(it, pill.boundsInRoot.right <= app.resources.displayMetrics.widthPixels)
+            nodes(pill).last().size.height
+        }
+        assertEquals("A counter in two lines: $heights", 1, heights.distinct().size)
+    }
+
     /** The text is whole, in one line and beside the button that comes after it. */
     private fun assertFits(text: String, next: String) {
         val node = find(text)!!

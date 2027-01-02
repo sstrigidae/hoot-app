@@ -151,6 +151,9 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="milestone_reached">Reached</string>
+    <string name="training_days">Training days</string>
+    <string name="milestone_count">%1$d of %2$d</string>
+    <string name="training_days_count">Training days: %1$s</string>
     <string name="language">Language</string>
     <string name="weekly_goal">Days per week for the streak</string>
     <string name="fewer_days">Fewer days</string>

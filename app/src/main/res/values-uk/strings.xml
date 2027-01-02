@@ -158,6 +158,9 @@
         <item quantity="other">%1$d дня</item>
     </plurals>
     <string name="milestone_reached">Досягнуто</string>
+    <string name="training_days">Днів тренувань</string>
+    <string name="milestone_count">%1$d з %2$d</string>
+    <string name="training_days_count">Днів тренувань: %1$s</string>
     <string name="language">Мова</string>
     <string name="weekly_goal">Днів на тиждень для серії</string>
     <string name="fewer_days">Менше днів</string>
