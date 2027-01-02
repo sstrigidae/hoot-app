@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -147,6 +148,7 @@ fun ExercisePreviewSheet(
                 scaffoldState = rememberBottomSheetScaffoldState(sheet),
                 // Taller than usual when a large font needs it.
                 sheetPeekHeight = with(LocalDensity.current) { max(PEEK_HEIGHT, headerHeight.toDp()) },
+                sheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
                 sheetContainerColor = container,
                 sheetDragHandle = null,
                 containerColor = colors.background,

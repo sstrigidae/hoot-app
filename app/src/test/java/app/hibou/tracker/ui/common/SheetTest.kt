@@ -93,12 +93,12 @@ class SheetTest {
             .forEach { it.measureAndLayoutForTest() }
     }
 
-    /** A quick swipe down, in the middle of the panel unless [from] says otherwise. */
-    private fun swipeDown(distance: Float, from: Float = 600f) {
+    /** A quick swipe down, in the middle of the panel unless [from] or [x] say otherwise. */
+    private fun swipeDown(distance: Float, from: Float = 600f, x: Float = 400f) {
         val window = WindowInspector.getGlobalWindowViews().last()
         val start = SystemClock.uptimeMillis()
         fun send(action: Int, y: Float) {
-            val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, 400f, y, 0)
+            val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0)
             window.dispatchTouchEvent(event)
             event.recycle()
         }
@@ -138,6 +138,39 @@ class SheetTest {
 
         assertTrue(scroll.value < 1000)
         assertTrue(!dismissed)
+    }
+
+    private fun assertScrollsFrom(x: Float, y: Float) {
+        scrolledTo(1000)
+
+        swipeDown(400f, from = y, x = x)
+
+        assertTrue("closed by a drag at $x, $y", !dismissed)
+        assertTrue("not scrolled by a drag at $x, $y", scroll.value < 1000)
+    }
+
+    // The window is 824 px wide; the handle row is 96 px high.
+    @Test
+    fun aDragBesideTheHandleScrolls() {
+        assertScrollsFrom(10f, 40f)
+        assertScrollsFrom(815f, 40f)
+        assertScrollsFrom(200f, 70f)
+    }
+
+    @Test
+    fun aDragInTheSideMarginsScrolls() {
+        for (y in listOf(120f, 600f, 1500f)) {
+            assertScrollsFrom(5f, y)
+            assertScrollsFrom(815f, y)
+        }
+    }
+
+    @Test
+    fun aTapBesideTheHandleDoesNotClose() {
+        swipeDown(0f, from = 40f, x = 10f)
+
+        assertTrue(!dismissed)
+        assertEquals(SheetValue.Expanded, sheet.currentValue)
     }
 
     @Test

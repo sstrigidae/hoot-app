@@ -60,11 +60,12 @@ class ExercisePreviewSheetTest {
             ExercisePreviewSheet(exercise, "en") { Box(Modifier.fillMaxSize().semantics { testTag = SCREEN }) }
         }
         // The figures are read on another thread.
-        repeat(500) {
-            if (scroll() != null) return@repeat
+        for (attempt in 1..500) {
+            if (isRead()) break
             Thread.sleep(10)
             frames(1)
         }
+        assertTrue("the figures were not read", isRead())
         frames(100)
     }
 
@@ -88,6 +89,9 @@ class ExercisePreviewSheetTest {
     }
 
     private fun position() = scroll()!!.value()
+
+    /** Until then the panel holds an empty space, which has nothing to scroll. */
+    private fun isRead() = (scroll()?.maxValue?.invoke() ?: 0f) > 0
 
     /** The handle with the title; it offers to open the closed panel and to close the open one. */
     private fun header() = allNodes().single {
