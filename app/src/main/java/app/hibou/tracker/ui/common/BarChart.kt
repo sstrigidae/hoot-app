@@ -54,7 +54,12 @@ fun BarChart(
         }
         max(56.dp, with(density) { widest.toDp() } + 8.dp)
     }
-    val highest = bars.maxOf { it.value }
+    // The trends count too: bars written as 0,0 leave them no room of their own.
+    val highest = maxOf(
+        bars.maxOf { it.value },
+        straight?.maxOrNull()?.toFloat() ?: 0f,
+        smoothed?.maxOrNull()?.toFloat() ?: 0f,
+    )
 
     LazyRow(
         modifier = modifier.fillMaxWidth(),

@@ -48,6 +48,7 @@ import app.hibou.tracker.domain.smoothedTrend
 import app.hibou.tracker.domain.sport.dayOf
 import app.hibou.tracker.domain.straightTrend
 import app.hibou.tracker.ui.addiction.home.decimalDays
+import app.hibou.tracker.ui.addiction.home.tenthsOfDays
 import app.hibou.tracker.ui.addiction.triggerLabel
 import app.hibou.tracker.ui.common.BackBar
 import app.hibou.tracker.ui.common.BarChart
@@ -190,6 +191,12 @@ private fun RelapseCalendar(data: Distributions, locale: Locale) {
     }
 }
 
+/** A bar is as high as the tenth of a day written over it, so equal texts look equal. */
+internal fun barDays(length: Duration): Float = (tenthsOfDays(length) / 10).toFloat()
+
+/** The trends are counted from the exact length. */
+internal fun trendDays(length: Duration): Double = length.toMillis().toDouble() / Duration.ofDays(1).toMillis()
+
 /** How long each period lasted, the current one outlined. */
 @Composable
 private fun Periods(data: Distributions, locale: Locale) {
@@ -204,14 +211,14 @@ private fun Periods(data: Distributions, locale: Locale) {
     val bars = data.periods.map { period ->
         val length = period.duration(now)
         ChartBar(
-            value = length.toMillis() / Duration.ofDays(1).toMillis().toFloat(),
+            value = barDays(length),
             text = decimalDays(length, locale),
             label = period.end?.let { dates.format(it.atZone(ZoneId.systemDefault())) } ?: current,
             outlined = period.end == null,
         )
     }
-    val longest = bars.maxBy { it.value }
-    val days = bars.map { it.value.toDouble() }
+    val days = data.periods.map { trendDays(it.duration(now)) }
+    val longest = bars[days.indices.maxBy { days[it] }]
     val straight = straightTrend(days, bars.last().outlined)
     Card(title, stringResource(R.string.chart_most, longest.label, longest.text)) {
         BarChart(bars, straight = straight, smoothed = smoothedTrend(days, bars.last().outlined))

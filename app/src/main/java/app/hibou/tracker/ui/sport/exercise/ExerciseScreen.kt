@@ -1,7 +1,7 @@
 package app.hibou.tracker.ui.sport.exercise
 
-import android.text.format.DateFormat
 import androidx.annotation.StringRes
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -17,8 +17,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -29,20 +33,43 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hibou.tracker.R
+import app.hibou.tracker.domain.ChartRange
+import app.hibou.tracker.domain.Slot
+import app.hibou.tracker.domain.chartSlots
+import app.hibou.tracker.domain.sport.DayBest
 import app.hibou.tracker.domain.sport.SetField
 import app.hibou.tracker.domain.sport.fields
-import app.hibou.tracker.domain.straightTrend
 import app.hibou.tracker.ui.common.BackBar
-import app.hibou.tracker.ui.common.ChartPoint
-import app.hibou.tracker.ui.common.LineChart
-import app.hibou.tracker.ui.common.TrendCaption
+import app.hibou.tracker.ui.common.TimeChart
 import app.hibou.tracker.ui.common.groupShape
+import app.hibou.tracker.ui.common.rememberNumberWriter
 import app.hibou.tracker.ui.common.shelf
 import app.hibou.tracker.ui.sport.weightText
 import app.hibou.tracker.ui.theme.LargeCardShape
 import java.math.BigDecimal
-import java.time.format.DateTimeFormatter
+import java.time.LocalDate
 import java.util.Locale
+import kotlin.math.roundToInt
+
+/** The best of each day, and of each month the best of its days. A day without the exercise has no value. */
+internal fun progressSlots(progress: List<DayBest>, range: ChartRange, today: LocalDate): List<Slot> =
+    chartSlots(progress.associate { it.day to it.value.toDouble() }, range, today, empty = null) { it.max() }
+
+/** A value of the progress chart with its unit. [kg] and [seconds] are the patterns of the two units. */
+internal fun progressText(
+    field: SetField,
+    value: Double,
+    decimals: Int,
+    locale: Locale,
+    kg: String,
+    seconds: String,
+    number: (Double, Int) -> String,
+): String = when (field) {
+    SetField.WEIGHT -> kg.format(locale, number(value, decimals))
+    // The pattern of seconds takes whole ones only, and an average has a fraction.
+    SetField.SECONDS -> seconds.format(locale, value.roundToInt())
+    else -> number(value, decimals)
+}
 
 /** Progress and records of one exercise. */
 @Composable
@@ -52,6 +79,8 @@ fun ExerciseScreen(
 ) {
     val data by viewModel.data.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
+    // The day or month whose value is shown over the chart.
+    var selected by rememberSaveable { mutableStateOf<LocalDate?>(null) }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         BackBar(
@@ -74,36 +103,38 @@ fun ExerciseScreen(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                // A tap on anything that does not take it itself hides the value.
+                .pointerInput(Unit) { detectTapGestures { selected = null } }
                 .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
         ) {
-            ProgressCard(loaded, locale)
+            ProgressCard(loaded, selected, { selected = it }, locale)
             Records(loaded, locale)
         }
     }
 }
 
 @Composable
-private fun ProgressCard(data: ExerciseData, locale: Locale) {
+private fun ProgressCard(data: ExerciseData, selected: LocalDate?, onSelect: (LocalDate?) -> Unit, locale: Locale) {
     val field = data.exercise.type.fields.first()
-    val dates = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale)
-    val points = data.progress.map {
-        ChartPoint(it.value.toFloat(), valueText(field, it.value, locale), dates.format(it.day))
-    }
+    val kg = stringResource(R.string.kg_value)
+    val seconds = stringResource(R.string.seconds_value)
+    val number = rememberNumberWriter(locale)
     Surface(
         modifier = Modifier.fillMaxWidth().shelf(LargeCardShape),
         shape = LargeCardShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Column(Modifier.padding(vertical = 16.dp)) {
-            Text(
-                stringResource(field.label),
-                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp).semantics { heading() },
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val straight = straightTrend(data.progress.map { it.value.toDouble() }, lastUnfinished = false)
-            LineChart(points, straight = straight)
-            TrendCaption(straight)
-        }
+        TimeChart(
+            title = stringResource(field.label),
+            series = data.exercise.id,
+            slotsOf = { progressSlots(data.progress, it, data.today) },
+            selected = selected,
+            onSelect = onSelect,
+            locale = locale,
+            modifier = Modifier.padding(vertical = 16.dp),
+            joined = true,
+            write = { value, decimals -> progressText(field, value, decimals, locale, kg, seconds, number) },
+        )
     }
 }
 

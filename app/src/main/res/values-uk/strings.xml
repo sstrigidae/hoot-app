@@ -312,8 +312,6 @@
     <string name="recent_periods_description">Останні періоди, від найдавнішого: %1$s. Останній триває. Найдовший із них: %2$s</string>
     <string name="trend_periods_up">Загалом: періоди довшають</string>
     <string name="trend_periods_down">Загалом: періоди коротшають</string>
-    <string name="trend_up">Загалом: росте</string>
-    <string name="trend_down">Загалом: падає</string>
     <string name="trend_flat">Загалом: без змін</string>
     <string name="owl_color">Колір сови</string>
     <string name="color_standard">Стандартна</string>

@@ -293,8 +293,6 @@
     <string name="recent_periods_description">Recent periods, oldest first: %1$s. The last one is going on. The longest of them: %2$s</string>
     <string name="trend_periods_up">Overall: periods are getting longer</string>
     <string name="trend_periods_down">Overall: periods are getting shorter</string>
-    <string name="trend_up">Overall: rising</string>
-    <string name="trend_down">Overall: falling</string>
     <string name="trend_flat">Overall: no change</string>
     <string name="owl_color">Owl colour</string>
     <string name="color_standard">Standard</string>

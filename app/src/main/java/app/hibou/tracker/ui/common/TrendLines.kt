@@ -51,7 +51,7 @@ fun DrawScope.drawTrend(
 
 /** Says in words where the straight [line] goes. */
 @Composable
-fun TrendCaption(line: List<Double>?, @StringRes up: Int = R.string.trend_up, @StringRes down: Int = R.string.trend_down) {
+fun TrendCaption(line: List<Double>?, @StringRes up: Int, @StringRes down: Int) {
     if (line == null) return
     val text = when (trendDirection(line)) {
         TrendDirection.UP -> up

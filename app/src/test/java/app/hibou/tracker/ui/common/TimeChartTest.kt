@@ -39,6 +39,24 @@ class TimeChartTest {
     }
 
     @Test
+    fun `a line is scaled around its values, not from zero`() {
+        assertEquals(78.0 to 3.0, lineScale(80.0, 85.0))
+        assertEquals(79.0 to 1.0, lineScale(80.0, 80.0))
+    }
+
+    @Test
+    fun `the bottom of a line is a multiple of the step, which grows when the top would not fit`() {
+        // A step of 30 from 30 would end at 120, under the highest value.
+        assertEquals(40.0 to 40.0, lineScale(50.0, 120.0))
+    }
+
+    @Test
+    fun `the scale of a line does not go below zero`() {
+        assertEquals(0.0 to 1.0, lineScale(0.0, 0.0))
+        assertEquals(0.0 to 5.0, lineScale(0.5, 12.0))
+    }
+
+    @Test
     fun `grid lines are a round number apart and reach the highest value`() {
         assertEquals(
             listOf(1.0, 1.0, 2.0, 4.0, 50.0),

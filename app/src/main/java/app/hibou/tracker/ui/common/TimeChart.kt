@@ -50,6 +50,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -88,6 +89,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlinx.coroutines.flow.drop
@@ -95,6 +97,9 @@ import kotlinx.coroutines.flow.drop
 private const val SHOWN_DECIMALS = 2
 private const val GRID_LINES = 3
 private val PLOT_HEIGHT = 190.dp
+private val DOT_RADIUS = 5.dp
+// The share of the visible range left free under and over a joined line.
+private const val LINE_MARGIN = 0.1
 
 /** [value] as it is written, so bars with the same text are equally high. */
 internal fun shownValue(value: Double): Double =
@@ -105,6 +110,20 @@ internal fun gridStep(highest: Double): Double {
     val least = maxOf(1.0, highest / GRID_LINES)
     val scale = 10.0.pow(log10(least).toInt())
     return listOf(1, 2, 3, 4, 5, 6, 8, 10).first { it * scale >= ceil(least) }.times(scale)
+}
+
+/**
+ * The bottom of the scale of a joined line and the distance between its grid lines, so that it shows the values
+ * from [lowest] to [highest] with a small margin. The bottom is a multiple of that distance.
+ */
+internal fun lineScale(lowest: Double, highest: Double): Pair<Double, Double> {
+    val margin = maxOf(1.0, (highest - lowest) * LINE_MARGIN)
+    val least = maxOf(0.0, lowest - margin)
+    var step = gridStep(highest + margin - least)
+    fun bottom() = floor(least / step) * step
+    // Rounding the bottom down may leave no room at the top; then the next round step is taken.
+    while (bottom() + step * GRID_LINES < highest + margin) step = gridStep(step * GRID_LINES + 1)
+    return bottom() to step
 }
 
 internal enum class AxisLabel { DAY, DAY_AND_MONTH, MONTH }
@@ -138,6 +157,14 @@ private fun numberFormat(decimals: Int, locale: Locale): NumberFormat =
 private fun numberText(value: Double, decimals: Int, locale: Locale): String =
     numberFormat(decimals, locale).format(value)
 
+/** Writes a number with at most so many decimals, with one format for each count of them. */
+@Composable
+internal fun rememberNumberWriter(locale: Locale): (Double, Int) -> String = remember(locale) {
+    val formats = HashMap<Int, NumberFormat>()
+    val write = { value: Double, decimals: Int -> formats.getOrPut(decimals) { numberFormat(decimals, locale) }.format(value) }
+    write
+}
+
 private fun percentText(percent: Int, locale: Locale): String =
     (if (percent > 0) "+" else "") + NumberFormat.getPercentInstance(locale).format(percent / 100.0)
 
@@ -152,6 +179,10 @@ private fun LazyListState.rightEdge(lastIndex: Int): Int {
  * Values over time with a switch between a week, a month and a year, scrolled by the day or the month, with
  * trends and the numbers of what is visible under it. [slotsOf] makes the places of a range. Another [series]
  * starts at its newest end again. The [selected] slot shows its value.
+ *
+ * The values are bars, the last of which is not over yet. [joined] ones are a line from one value to the next
+ * with the straight trend only, each of them is final, and their scale does not start at zero. [write] gives a
+ * value, with its unit if it has one.
  */
 @Composable
 fun TimeChart(
@@ -162,6 +193,8 @@ fun TimeChart(
     onSelect: (LocalDate?) -> Unit,
     locale: Locale,
     modifier: Modifier = Modifier,
+    joined: Boolean = false,
+    write: (value: Double, decimals: Int) -> String = rememberNumberWriter(locale),
 ) {
     var range by rememberSaveable { mutableStateOf(ChartRange.MONTH) }
     Column(modifier) {
@@ -189,7 +222,7 @@ fun TimeChart(
             )
         }
         // Each range has its own places, so it starts at its newest end.
-        key(series, range) { RangeChart(title, slotsOf(range), range, selected, onSelect, locale) }
+        key(series, range) { RangeChart(title, slotsOf(range), range, joined, selected, onSelect, locale, write) }
     }
 }
 
@@ -198,15 +231,20 @@ private fun RangeChart(
     title: String,
     slots: List<Slot>,
     range: ChartRange,
+    joined: Boolean,
     selected: LocalDate?,
     onSelect: (LocalDate?) -> Unit,
     locale: Locale,
+    write: (Double, Int) -> String,
 ) {
     val colors = MaterialTheme.colorScheme
     val state = rememberLazyListState()
     val end by remember(slots) { derivedStateOf { state.rightEdge(slots.lastIndex) } }
-    // The last slot is today or this month, which is not over yet.
-    val view = remember(slots, end) { chartView(slots, range, end, lastUnfinished = true) }
+    val view = remember(slots, end, joined) {
+        // The last slot is today or this month, which is not over yet.
+        val counted = chartView(slots, range, end, lastUnfinished = !joined)
+        if (joined) counted.copy(smoothed = null) else counted
+    }
     val first = (end - range.visible + 1).coerceAtLeast(0)
     val visible = slots.subList(first, end + 1)
     val empty = visible.none { shownValue(it.value ?: 0.0) > 0 }
@@ -225,8 +263,8 @@ private fun RangeChart(
     )
     val heading = stringResource(R.string.date_with_duration, title, dates)
 
-    val average = view.average.takeUnless { empty }?.let { numberText(it, 1, locale) }
-    val best = view.best.takeUnless { empty }?.let { numberText(it, SHOWN_DECIMALS, locale) }
+    val average = view.average.takeUnless { empty }?.let { write(it, 1) }
+    val best = view.best.takeUnless { empty }?.let { write(it, SHOWN_DECIMALS) }
     val previous = view.previousAverage.takeUnless { empty }
     val straight = view.straight.takeUnless { empty }
     val smoothed = view.smoothed.takeUnless { empty }
@@ -263,7 +301,7 @@ private fun RangeChart(
         Modifier.padding(start = 12.dp, end = 12.dp).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Plot(slots, range, state, first..end, view, empty, selected, onSelect, locale)
+        Plot(slots, range, joined, state, first..end, view, empty, selected, onSelect, locale, write)
         if (empty) {
             Text(
                 emptyText,
@@ -300,7 +338,7 @@ private fun RangeChart(
                         ChartRange.YEAR -> R.string.chart_previous_year
                     },
                 ),
-                previous?.let { value -> numberText(value, 1, locale) },
+                previous?.let { value -> write(value, 1) },
                 it,
             ) { change?.let { percent -> Change(percent, locale) } }
         },
@@ -337,6 +375,7 @@ private fun RangeChart(
 private fun Plot(
     slots: List<Slot>,
     range: ChartRange,
+    joined: Boolean,
     state: LazyListState,
     visible: IntRange,
     view: ChartView,
@@ -344,6 +383,7 @@ private fun Plot(
     selected: LocalDate?,
     onSelect: (LocalDate?) -> Unit,
     locale: Locale,
+    write: (Double, Int) -> String,
 ) {
     val colors = MaterialTheme.colorScheme
     val extra = LocalExtraColors.current
@@ -356,32 +396,43 @@ private fun Plot(
     val monthFormat = remember(locale) { formatter("LLL", locale) }
     val tipFormat = remember(locale, range) { formatter(if (range == ChartRange.YEAR) "LLLy" else "dMMM", locale) }
 
-    val highest = visible.maxOf { index ->
-        maxOf(
-            slots[index].value ?: 0.0,
-            view.straight?.line?.get(index) ?: 0.0,
-            view.smoothed?.get(index) ?: 0.0,
+    // Bars stand on zero and make room for the trends; a joined line is scaled by its values alone.
+    val (bottomValue, step) = if (joined) {
+        val values = visible.mapNotNull { slots[it].value }
+        lineScale(values.minOrNull() ?: 0.0, values.maxOrNull() ?: 0.0)
+    } else {
+        0.0 to gridStep(
+            visible.maxOf { index ->
+                maxOf(
+                    slots[index].value ?: 0.0,
+                    view.straight?.line?.get(index) ?: 0.0,
+                    view.smoothed?.get(index) ?: 0.0,
+                )
+            },
         )
     }
-    val step = gridStep(highest)
-    val top by animateFloatAsState((step * GRID_LINES).toFloat(), label = "scale")
+    val bottom by animateFloatAsState(bottomValue.toFloat(), label = "bottom")
+    val top by animateFloatAsState((bottomValue + step * GRID_LINES).toFloat(), label = "top")
     // The bars grow from the axis when the range is switched.
     val grown = remember { Animatable(0f) }
     LaunchedEffect(Unit) { grown.animateTo(1f, tween(200)) }
 
     // Scrolling draws every frame, so texts are measured and lines are taken apart only when they change.
-    val gridTexts = remember(step, locale, axisStyle, measurer) {
-        (1..GRID_LINES).map { measurer.measure(numberText(step * it, 0, locale), axisStyle) }
+    val gridTexts = remember(bottomValue, step, locale, axisStyle, measurer) {
+        (1..GRID_LINES).map { measurer.measure(numberText(bottomValue + step * it, 0, locale), axisStyle) }
     }
     // The dates under the axis by slot, each measured when it first comes into view.
     val dateTexts = remember(slots, range, locale, axisStyle, measurer) { HashMap<Int, TextLayoutResult>() }
-    val valueFormat = remember(locale) { numberFormat(SHOWN_DECIMALS, locale) }
+    // Rounding allocates, so it is not done while drawing.
+    val heights = remember(slots) { slots.map { slot -> slot.value?.let(::shownValue) } }
+    // The places a joined line goes through.
+    val places = remember(heights) { heights.indices.filter { heights[it] != null } }
     val chosen = remember(slots, selected) {
-        slots.indices.firstOrNull { slots[it].start == selected && shownValue(slots[it].value ?: 0.0) > 0 }
+        slots.indices.firstOrNull { slots[it].start == selected && (heights[it] ?: 0.0) > 0 }
     }
-    val tip = remember(slots, chosen, range, locale, tipStyle, measurer) {
+    val tip = remember(slots, chosen, range, locale, write, tipStyle, measurer) {
         chosen?.let {
-            val text = "${valueFormat.format(slots[it].value)} · ${tipFormat.format(slots[it].start)}"
+            val text = "${write(slots[it].value!!, SHOWN_DECIMALS)} · ${tipFormat.format(slots[it].start)}"
             measurer.measure(text, tipStyle)
         }
     }
@@ -398,7 +449,7 @@ private fun Plot(
 
         Canvas(Modifier.matchParentSize()) {
             val floor = PLOT_HEIGHT.toPx()
-            fun y(value: Double) = floor - (value / top).toFloat() * floor
+            fun y(value: Double) = floor - ((value - bottom) / (top - bottom)).toFloat() * floor
             (1..GRID_LINES).forEach { line ->
                 val at = floor - floor * line / GRID_LINES
                 drawLine(extra.line, Offset(0f, at), Offset(plotWidth, at), 1.dp.toPx())
@@ -436,19 +487,30 @@ private fun Plot(
             }
 
             if (empty) return@Canvas
-            clipRect(right = plotWidth) {
-                drawn.forEach { index ->
-                    val value = slots[index].value ?: return@forEach
-                    drawBar(
-                        x(index),
-                        y(shownValue(value) * grown.value),
-                        floor,
-                        barWidth(range).toPx().coerceAtMost(slotPx - 1.dp.toPx()),
-                        zero = shownValue(value) == 0.0,
-                        outlined = index == slots.lastIndex,
-                        color = if (index == chosen) colors.onSurface else extra.bar,
-                        zeroColor = colors.onSurfaceVariant.copy(alpha = 0.35f),
-                    )
+            // A dot at the top of the scale reaches above the plot. A line to a value outside the scale is cut.
+            clipRect(
+                top = if (joined) -DOT_RADIUS.toPx() else 0f,
+                right = plotWidth,
+                bottom = if (joined) floor + DOT_RADIUS.toPx() else size.height,
+            ) {
+                if (joined) {
+                    drawJoined(places, drawn, chosen, extra.bar, colors.onSurface) {
+                        Offset(x(it), floor - (floor - y(heights[it]!!)) * grown.value)
+                    }
+                } else {
+                    drawn.forEach { index ->
+                        val value = heights[index] ?: return@forEach
+                        drawBar(
+                            x(index),
+                            y(value * grown.value),
+                            floor,
+                            barWidth(range).toPx().coerceAtMost(slotPx - 1.dp.toPx()),
+                            zero = value == 0.0,
+                            outlined = index == slots.lastIndex,
+                            color = if (index == chosen) colors.onSurface else extra.bar,
+                            zeroColor = colors.onSurfaceVariant.copy(alpha = 0.35f),
+                        )
+                    }
                 }
                 chosen?.let {
                     drawLine(colors.onSurface.copy(alpha = 0.3f), Offset(x(it), 0f), Offset(x(it), floor), 1.dp.toPx())
@@ -466,7 +528,7 @@ private fun Plot(
                 }
             }
             if (chosen != null && tip != null && x(chosen) in 0f..plotWidth) {
-                val barTop = y(shownValue(slots[chosen].value ?: 0.0))
+                val barTop = y(heights[chosen] ?: 0.0)
                 drawTip(tip, x(chosen), barTop, plotWidth, colors.onSurface)
             }
         }
@@ -486,7 +548,7 @@ private fun Plot(
                     Box(place)
                     return@items
                 }
-                val spoken = "${tipFormat.format(slot.start)}, ${valueFormat.format(value)}"
+                val spoken = "${tipFormat.format(slot.start)}, ${write(value, SHOWN_DECIMALS)}"
                 Box(
                     place
                         .clickable(enabled = !empty, interactionSource = null, indication = null) {
@@ -528,6 +590,28 @@ private fun DrawScope.drawBar(
     val corner = CornerRadius(width / 2)
     drawRoundRect(color, topLeft, size, corner, alpha = if (outlined) 0.25f else 1f)
     if (outlined) drawRoundRect(color, topLeft, size, corner, style = Stroke(stroke))
+}
+
+/**
+ * A dot at each of the [places] and a line to the next one, however far that is. Only what reaches into the
+ * [drawn] slots is drawn.
+ */
+private inline fun DrawScope.drawJoined(
+    places: List<Int>,
+    drawn: IntRange,
+    chosen: Int?,
+    color: Color,
+    chosenColor: Color,
+    at: (place: Int) -> Offset,
+) {
+    for (i in places.indices) {
+        val place = places[i]
+        val next = places.getOrNull(i + 1)
+        if (next != null && next >= drawn.first && place <= drawn.last) {
+            drawLine(color, at(place), at(next), 3.dp.toPx(), StrokeCap.Round)
+        }
+        if (place in drawn) drawCircle(if (place == chosen) chosenColor else color, DOT_RADIUS.toPx(), at(place))
+    }
 }
 
 /** The points of [line] that are there and the slots they belong to. */

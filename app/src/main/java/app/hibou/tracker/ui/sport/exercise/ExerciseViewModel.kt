@@ -11,10 +11,13 @@ import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.domain.sport.DayBest
 import app.hibou.tracker.domain.sport.Exercise
 import app.hibou.tracker.domain.sport.SetField
+import app.hibou.tracker.domain.sport.dayOf
 import app.hibou.tracker.domain.sport.progress
 import app.hibou.tracker.domain.sport.records
 import app.hibou.tracker.ui.sport.addset.EXERCISE_ID
 import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -25,6 +28,7 @@ data class ExerciseData(
     /** Empty without sets, and so are the [records]. */
     val progress: List<DayBest>,
     val records: Map<SetField, BigDecimal>,
+    val today: LocalDate,
 )
 
 class ExerciseViewModel(repository: SportRepository, exerciseId: String) : ViewModel() {
@@ -32,7 +36,8 @@ class ExerciseViewModel(repository: SportRepository, exerciseId: String) : ViewM
     val data = combine(repository.exercises, repository.sets) { exercises, sets ->
         val own = sets.filter { it.exerciseId == exerciseId }
         exercises.find { it.id == exerciseId }?.let {
-            ExerciseData(it, progress(it.type, own, ZoneId.systemDefault()), records(it.type, own))
+            val zone = ZoneId.systemDefault()
+            ExerciseData(it, progress(it.type, own, zone), records(it.type, own), dayOf(Instant.now(), zone))
         }
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
