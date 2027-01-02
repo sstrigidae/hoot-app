@@ -8,6 +8,7 @@ import app.hibou.tracker.domain.addiction.Scene
 import app.hibou.tracker.domain.addiction.cloudShape
 import app.hibou.tracker.domain.addiction.journeyMarks
 import kotlin.math.abs
+import kotlin.math.hypot
 
 // Where everything of the owl's journey is (design A8), in dp from the top left of the path.
 
@@ -89,6 +90,21 @@ internal fun platformSeat(journey: Journey, i: Int): Offset {
         journey.scene == Scene.SKY -> Offset(cloudX(marks[i]) - 14, y - 2)
         else -> Offset(planetX(marks[i]) - 14, y + 2)
     }
+}
+
+/** The circles of leaves of the crown of the tree, the dark ones marked, in the order they are drawn. */
+internal val CROWN = listOf(
+    Tuft(4f, 36f, 20f, true), Tuft(8f, 26f, 22f), Tuft(14f, 4f, 18f),
+    Tuft(34f, 22f, 14f), Tuft(28f, 40f, 12f, true), Tuft(24f, 34f, 11f),
+)
+
+/** The sky has the same crown, smaller and moved down. */
+internal const val SKY_CROWN_SCALE = 0.9f
+internal const val SKY_CROWN_TOP = 200f
+
+/** Whether a dot of radius [r] in the sky touches the leaves of the crown. */
+internal fun overSkyCrown(x: Float, y: Float, r: Float): Boolean = CROWN.any {
+    hypot(x - it.dx * SKY_CROWN_SCALE, y - SKY_CROWN_TOP - it.dy * SKY_CROWN_SCALE) < it.r * SKY_CROWN_SCALE + r
 }
 
 /** A circle of leaves, from the tip of its branch. */

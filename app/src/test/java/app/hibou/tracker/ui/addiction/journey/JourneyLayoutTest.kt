@@ -141,4 +141,11 @@ class JourneyLayoutTest {
         assertEquals(surface, mix(bark, surface, 1f))
         assertEquals(Color(0xFFBDACA1), mix(bark, surface, 0.6f))
     }
+
+    @Test
+    fun onlyTheDotsOnTheCrownOfTheSkyNeedARing() {
+        val dots = (0..20).map { 256f - 11 * it }
+
+        assertEquals(listOf(245f, 234f, 223f, 212f, 201f, 190f), dots.filter { overSkyCrown(14f, it, 2.2f) })
+    }
 }

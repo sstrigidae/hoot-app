@@ -46,8 +46,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -105,6 +111,25 @@ private val FIGURE_HEIGHT = 400.dp
 
 private val PEEK_HEIGHT = 56.dp
 
+private val CORNER = 32.dp
+
+/** A 1 dp line along the rounded top edge: the colour of the panel hardly differs from that of the screen. */
+private fun Modifier.topEdge(color: Color) = drawWithContent {
+    drawContent()
+    val line = 1.dp.toPx()
+    val radius = CORNER.toPx()
+    // The upper half of a rounded rectangle as high as both corners.
+    clipRect(bottom = radius) {
+        drawRoundRect(
+            color,
+            Offset(line / 2, line / 2),
+            Size(size.width - line, 2 * radius),
+            CornerRadius(radius - line / 2),
+            Stroke(line),
+        )
+    }
+}
+
 /**
  * The screen [content] with the panel under it that shows how the exercise is done and which muscles it
  * works. The panel waits as a strip at the bottom; a drag up or a tap opens it.
@@ -148,7 +173,7 @@ fun ExercisePreviewSheet(
                 scaffoldState = rememberBottomSheetScaffoldState(sheet),
                 // Taller than usual when a large font needs it.
                 sheetPeekHeight = with(LocalDensity.current) { max(PEEK_HEIGHT, headerHeight.toDp()) },
-                sheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+                sheetShape = RoundedCornerShape(topStart = CORNER, topEnd = CORNER),
                 sheetContainerColor = container,
                 sheetDragHandle = null,
                 containerColor = colors.background,
@@ -167,6 +192,7 @@ private fun PanelHeader(open: Boolean, onToggle: () -> Unit, modifier: Modifier 
     Column(
         modifier
             .fillMaxWidth()
+            .topEdge(LocalExtraColors.current.line)
             .clickable(onClick = onToggle)
             .semantics {
                 if (open) {

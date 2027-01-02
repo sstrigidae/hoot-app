@@ -177,11 +177,15 @@ private fun DrawScope.drawSky(sky: Journey, texts: SceneTexts, pens: Pens): Rect
     inDp {
         // The same tree, smaller: its crown on a piece of the trunk, behind the cloud.
         drawRect(extra.bark, Offset(0f, 232f), Size(19f, PATH_HEIGHT - 232))
-        translate(top = 200f) { scale(0.9f, pivot = Offset.Zero) { drawCrown(extra) } }
+        translate(top = SKY_CROWN_TOP) { scale(SKY_CROWN_SCALE, pivot = Offset.Zero) { drawCrown(extra) } }
         drawCloud(50f, 264f, 70f, pens, reached = true)
         var y = PATH_HEIGHT - 30
         while (y > level + 6) {
             drawCircle(extra.fill, 2.2f, Offset(14f, y))
+            // The dot is as light as the leaves, so a ring sets it off from them.
+            if (overSkyCrown(14f, y, 2.2f)) {
+                drawCircle(pens.colors.surfaceContainer, 3.2f, Offset(14f, y), style = Stroke(2f))
+            }
             y -= 11
         }
         drawCircle(extra.fill, 5f, Offset(14f, level))
@@ -442,10 +446,5 @@ private fun DrawScope.drawBranch(branch: Branch, y: Float, reached: Boolean, sur
 
 private fun DrawScope.drawCrown(extra: ExtraColors) {
     val dark = mix(extra.clean, extra.bark, 0.35f)
-    drawCircle(dark, 20f, Offset(4f, 36f))
-    drawCircle(extra.clean, 22f, Offset(8f, 26f))
-    drawCircle(extra.clean, 18f, Offset(14f, 4f))
-    drawCircle(extra.clean, 14f, Offset(34f, 22f))
-    drawCircle(dark, 12f, Offset(28f, 40f))
-    drawCircle(extra.clean, 11f, Offset(24f, 34f))
+    for (tuft in CROWN) drawCircle(if (tuft.dark) dark else extra.clean, tuft.r, Offset(tuft.dx, tuft.dy))
 }
