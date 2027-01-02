@@ -172,7 +172,8 @@ class TabsScreenTest {
         frames(60)
 
         assertTrue(find("Add addiction") == null)
-        assertTrue(find("Another example") != null)
+        // The choice is stored and read back on other threads, which the frames do not wait for.
+        waitFor("Another example")
     }
 
     /** Drags the text by [down] dp, or by [right] dp sideways. */
