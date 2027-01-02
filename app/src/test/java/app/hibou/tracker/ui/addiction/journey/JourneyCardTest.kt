@@ -206,13 +206,20 @@ class JourneyCardTest {
     }
 
     @Test
-    fun theMoonIsNotRememberedBeforeItHasItsFrames() {
-        stored = Shown(start.epochSecond, 180)
+    fun theMoonPlaysOnce() {
         streak = Duration.ofDays(365)
+        val still = still()
+        stored = Shown(start.epochSecond, 180)
 
         show()
-        pass(5_000)
+        assertFalse(still.sameAs(picture()))
+        pass(4_000)
+        assertTrue(still.sameAs(picture()))
 
-        assertEquals(emptyList<Shown>(), saved)
+        running.pause().resume()
+        pass(100)
+
+        assertTrue(still.sameAs(picture()))
+        assertEquals(listOf(Shown(start.epochSecond, 365)), saved)
     }
 }

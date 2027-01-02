@@ -76,7 +76,7 @@ internal fun JourneyCard(
     // Null until it is known what to play. The owl is hidden till then only if there is something to play, so
     // that it does not show up where it is going to.
     val next = journeyToPlay(shown, periodStart, reached).first
-    val pending = animations && next != null && next != Animation.MOON
+    val pending = animations && next != null
     var playing by remember(addictionId, periodStart, reached) { mutableStateOf<Playing?>(null) }
     var hopping by remember(addictionId, periodStart, reached) { mutableStateOf(false) }
 
@@ -84,15 +84,15 @@ internal fun JourneyCard(
         val stored = load()
         val (animation, now) = journeyToPlay(stored, periodStart, reached)
         // The first platform of space has nothing under it in the scene to come from.
-        val moves = animation?.takeIf { animations && !(it == Animation.PLANET && reachedPlatform(journey) == 0) }
+        val fromNowhere = reachedPlatform(journey) == 0 && (animation == Animation.MOON || animation == Animation.PLANET)
+        val moves = animation?.takeIf { animations && !fromNowhere }
         val frames = moves?.let(::frames).orEmpty()
         val fromBottom = animation == Animation.BRANCH && stored?.periodStart != now.periodStart
         playing = Playing(frames.firstOrNull(), fromBottom)
         if (!resting) return@LaunchedEffect
         lifecycle.withResumed {}
         // Before the first frame, so that leaving in the middle does not play it again.
-        // The Moon is not saved until it has its frames, so it still plays then. Task 113 removes this.
-        if (now != stored && animation != Animation.MOON) save(now)
+        if (now != stored) save(now)
         // On the main thread's own timer, like the moves of the other owls.
         withContext(Dispatchers.Main) {
             for (frame in frames) {
@@ -118,13 +118,14 @@ internal fun JourneyCard(
         tag = stringResource(R.string.journey_days, streak.toDays()),
         recordAbove = scene.recordAbove?.let { stringResource(R.string.journey_record_above, it) },
     )
+    val stars = frame?.sparkle?.let { sparkleStars(it, frameSeat(frame, scene, fromBottom = false)) }.orEmpty()
     val density = LocalDensity.current.density
     // The picture keeps its size with a large font, so what is written in it does too.
     CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 1f)) {
         val measurer = rememberTextMeasurer()
         Box(modifier) {
             Canvas(Modifier.width(PATH_WIDTH.dp).fillMaxHeight()) {
-                drawJourney(scene, texts, measurer, style, colors, extra)
+                drawJourney(scene, texts, measurer, style, colors, extra, stars)
             }
             Box(Modifier.align(Alignment.BottomStart).size(PATH_WIDTH.dp, PATH_HEIGHT.dp)) {
                 if (playing == null && pending) return@Box

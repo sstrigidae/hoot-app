@@ -23,8 +23,16 @@ internal sealed interface Place {
     data class Point(val x: Float, val y: Float) : Place
 }
 
+internal enum class Sparkle { SMALL, LARGE }
+
 /** [before] is a frame in the scene that the owl leaves for the next one. */
-internal data class Frame(val place: Place, val pose: Pose, val millis: Long, val before: Boolean = false)
+internal data class Frame(
+    val place: Place,
+    val pose: Pose,
+    val millis: Long,
+    val before: Boolean = false,
+    val sparkle: Sparkle? = null,
+)
 
 /** The only frame of a tap on the owl. */
 internal val TAP = Frame(Place.To(lift = 6f), Pose.BLINK, 180)
@@ -54,9 +62,32 @@ internal fun frames(animation: Animation): List<Frame> = when (animation) {
         Frame(Place.Point(60f, 222f), Pose.FLY, 300),
         Frame(Place.To(), Pose.SIT, 1300),
     )
-    // Task 113.
-    Animation.MOON -> emptyList()
+    // From the cloud of 180 to the Moon, where the stars flash.
+    Animation.MOON -> listOf(
+        Frame(Place.From, Pose.SIT, 700),
+        Frame(Place.Between(24f), Pose.FLY, 350),
+        Frame(Place.To(), Pose.SIT, 400),
+        Frame(Place.To(), Pose.SIT, 250, sparkle = Sparkle.SMALL),
+        Frame(Place.To(), Pose.BLINK, 300, sparkle = Sparkle.LARGE),
+        Frame(Place.To(), Pose.SIT, 250, sparkle = Sparkle.SMALL),
+        Frame(Place.To(), Pose.SIT, 1400),
+    )
     Animation.PLANET -> hop(18f, Pose.FLY, 800, 350)
+}
+
+private val SPARKLE_OFFSETS = listOf(
+    Offset(-30f, -20f), Offset(30f, -26f), Offset(-36f, 10f), Offset(38f, 6f),
+    Offset(0f, -40f), Offset(-18f, 28f), Offset(22f, 30f),
+)
+
+/** The centres and radii of the stars of a [sparkle] around the owl at [seat]. */
+internal fun sparkleStars(sparkle: Sparkle, seat: Offset): List<Pair<Offset, Float>> {
+    val small = sparkle == Sparkle.SMALL
+    val owl = seat + Offset(14f, -14f)
+    return SPARKLE_OFFSETS.mapIndexed { i, offset ->
+        val r = if (i % 2 == 0) { if (small) 2.86f else 4.68f } else { if (small) 2.2f else 3.6f }
+        owl + offset * (if (small) 0.8f else 1.1f) to r
+    }
 }
 
 /**

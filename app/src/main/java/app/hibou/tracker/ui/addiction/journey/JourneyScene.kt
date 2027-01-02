@@ -68,6 +68,8 @@ internal fun DrawScope.drawJourney(
     style: TextStyle,
     colors: ColorScheme,
     extra: ExtraColors,
+    /** The centres and radii of the stars that flash over the scene. */
+    stars: List<Pair<Offset, Float>> = emptyList(),
 ) {
     val backing = if (journey.scene == Scene.SPACE) colors.surfaceContainer else Color.Transparent
     val tagStyle = style.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.onPrimary)
@@ -90,6 +92,7 @@ internal fun DrawScope.drawJourney(
             drawLine(colors.primary, Offset(left, y), Offset(left - 8, y), 2f, StrokeCap.Round)
         }
         drawText(tag, topLeft = Offset((left + width / 2) * density - tag.size.width / 2f, y * density - tag.size.height / 2f))
+        inDp { for ((centre, r) in stars) drawSparkle(centre, r * 3, r * 0.7f, extra.fill) }
     }
     texts.recordAbove?.let { drawPeek(journey.scene, it, pens) }
 }
