@@ -112,6 +112,11 @@ class TrendTest {
     }
 
     @Test
+    fun `a line that ends below zero falls by 100 percent`() {
+        assertEquals(-100, trendPercent(straightTrend(listOf<Double?>(9.0, 2.0, 0.0, 0.0, 0.0), false)!!))
+    }
+
+    @Test
     fun `no percent from zero or below, or without a change`() {
         assertNull(trendPercent(straightTrend(listOf<Double?>(0.0, 1.0, 2.0, 3.0, 4.0), false)!!))
         assertNull(trendPercent(straightTrend(listOf<Double?>(0.0, 0.0, 0.0, 0.0, 10.0), false)!!))

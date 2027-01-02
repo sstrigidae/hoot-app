@@ -35,11 +35,14 @@ fun straightTrend(values: List<Double?>, lastUnfinished: Boolean): StraightTrend
 /** The change from [from] to [to] in percent of [from], or null when [from] is not above zero. */
 fun percentChange(from: Double, to: Double): Int? = if (from <= 0) null else ((to - from) / from * 100).roundToInt()
 
-/** How far the line of [trend] moves from its left end to its right one, null when that is no change. */
+/**
+ * How far the line of [trend] moves from its left end to its right one, null when that is no change. A line
+ * is not drawn below zero, so it falls by 100 percent at most.
+ */
 fun trendPercent(trend: StraightTrend): Int? {
     if (trend.direction == TrendDirection.FLAT) return null
     val points = trend.line.filterNotNull()
-    return percentChange(points.first(), points.last())
+    return percentChange(points.first(), points.last())?.coerceAtLeast(-100)
 }
 
 /** [straightTrend] of values without gaps, as the points of the line alone. */
