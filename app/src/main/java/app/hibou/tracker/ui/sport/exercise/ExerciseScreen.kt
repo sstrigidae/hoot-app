@@ -134,6 +134,7 @@ private fun ProgressCard(data: ExerciseData, selected: LocalDate?, onSelect: (Lo
             modifier = Modifier.padding(vertical = 16.dp),
             joined = true,
             write = { value, decimals -> progressText(field, value, decimals, locale, kg, seconds, number) },
+            averageDecimals = if (field == SetField.SECONDS) 0 else 1,
         )
     }
 }

@@ -102,8 +102,21 @@ private val DOT_RADIUS = 5.dp
 private const val LINE_MARGIN = 0.1
 
 /** [value] as it is written, so bars with the same text are equally high. */
-internal fun shownValue(value: Double): Double =
-    BigDecimal.valueOf(value).setScale(SHOWN_DECIMALS, RoundingMode.HALF_EVEN).toDouble()
+internal fun shownValue(value: Double, decimals: Int = SHOWN_DECIMALS): Double =
+    BigDecimal.valueOf(value).setScale(decimals, RoundingMode.HALF_EVEN).toDouble()
+
+/**
+ * The top of the tip of a value at [valueY], [gap] above it. Without room there, a tip over a bar stays at the
+ * top of the plot, but one of a line goes [below] its dot, not to hide it.
+ */
+internal fun tipTop(valueY: Float, height: Float, gap: Float, below: Boolean): Float {
+    val above = valueY - height - gap
+    return when {
+        above >= 0 -> above
+        below -> valueY + gap
+        else -> 0f
+    }
+}
 
 /** The distance between the grid lines of a chart that reaches [highest]: a round number, at least 1. */
 internal fun gridStep(highest: Double): Double {
@@ -182,7 +195,7 @@ private fun LazyListState.rightEdge(lastIndex: Int): Int {
  *
  * The values are bars, the last of which is not over yet. [joined] ones are a line from one value to the next
  * with the straight trend only, each of them is final, and their scale does not start at zero. [write] gives a
- * value, with its unit if it has one.
+ * value, with its unit if it has one. Averages have [averageDecimals].
  */
 @Composable
 fun TimeChart(
@@ -195,6 +208,7 @@ fun TimeChart(
     modifier: Modifier = Modifier,
     joined: Boolean = false,
     write: (value: Double, decimals: Int) -> String = rememberNumberWriter(locale),
+    averageDecimals: Int = 1,
 ) {
     var range by rememberSaveable { mutableStateOf(ChartRange.MONTH) }
     Column(modifier) {
@@ -222,7 +236,9 @@ fun TimeChart(
             )
         }
         // Each range has its own places, so it starts at its newest end.
-        key(series, range) { RangeChart(title, slotsOf(range), range, joined, selected, onSelect, locale, write) }
+        key(series, range) {
+            RangeChart(title, slotsOf(range), range, joined, selected, onSelect, locale, write, averageDecimals)
+        }
     }
 }
 
@@ -236,6 +252,7 @@ private fun RangeChart(
     onSelect: (LocalDate?) -> Unit,
     locale: Locale,
     write: (Double, Int) -> String,
+    averageDecimals: Int,
 ) {
     val colors = MaterialTheme.colorScheme
     val state = rememberLazyListState()
@@ -263,9 +280,11 @@ private fun RangeChart(
     )
     val heading = stringResource(R.string.date_with_duration, title, dates)
 
-    val average = view.average.takeUnless { empty }?.let { write(it, 1) }
+    // Rounded as written, so that the change between them agrees with what is seen.
+    val averageValue = view.average.takeUnless { empty }?.let { shownValue(it, averageDecimals) }
+    val average = averageValue?.let { write(it, averageDecimals) }
     val best = view.best.takeUnless { empty }?.let { write(it, SHOWN_DECIMALS) }
-    val previous = view.previousAverage.takeUnless { empty }
+    val previous = view.previousAverage.takeUnless { empty }?.let { shownValue(it, averageDecimals) }
     val straight = view.straight.takeUnless { empty }
     val smoothed = view.smoothed.takeUnless { empty }
 
@@ -326,7 +345,7 @@ private fun RangeChart(
         }
     }
 
-    val change = previous?.let { before -> view.average?.let { percentChange(before, it) } }
+    val change = previous?.let { before -> averageValue?.let { percentChange(before, it) } }
     val cells: List<@Composable (Modifier) -> Unit> = listOf(
         { Cell(stringResource(R.string.chart_average), average, it) },
         {
@@ -338,7 +357,7 @@ private fun RangeChart(
                         ChartRange.YEAR -> R.string.chart_previous_year
                     },
                 ),
-                previous?.let { value -> write(value, 1) },
+                previous?.let { value -> write(value, averageDecimals) },
                 it,
             ) { change?.let { percent -> Change(percent, locale) } }
         },
@@ -529,7 +548,7 @@ private fun Plot(
             }
             if (chosen != null && tip != null && x(chosen) in 0f..plotWidth) {
                 val barTop = y(heights[chosen] ?: 0.0)
-                drawTip(tip, x(chosen), barTop, plotWidth, colors.onSurface)
+                drawTip(tip, x(chosen), barTop, plotWidth, colors.onSurface, below = joined)
             }
         }
 
@@ -626,11 +645,12 @@ private fun DrawScope.drawTip(
     barTop: Float,
     plotWidth: Float,
     color: Color,
+    below: Boolean,
 ) {
     val height = maxOf(30.dp.toPx(), text.size.height + 8.dp.toPx())
     val width = text.size.width + 24.dp.toPx()
     val left = (center - width / 2).coerceIn(0f, (plotWidth - width).coerceAtLeast(0f))
-    val top = (barTop - height - 6.dp.toPx()).coerceAtLeast(0f)
+    val top = tipTop(barTop, height, 6.dp.toPx(), below)
     drawRoundRect(color, Offset(left, top), Size(width, height), CornerRadius(height / 2))
     drawText(text, topLeft = Offset(left + 12.dp.toPx(), top + (height - text.size.height) / 2))
 }

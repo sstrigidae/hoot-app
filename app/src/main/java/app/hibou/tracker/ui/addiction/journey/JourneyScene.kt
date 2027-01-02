@@ -82,7 +82,7 @@ internal fun DrawScope.drawJourney(
     translate(top = above * density) {
         val level = levelY(journey.level, topPad(journey))
         val label = when (journey.scene) {
-            Scene.TREE -> drawTree(journey, texts, pens, above)
+            Scene.TREE -> drawTree(journey, texts, pens)
             Scene.SKY -> drawSky(journey, texts, pens)
             Scene.SPACE -> drawSpace(journey, texts, pens, above)
         }
@@ -148,11 +148,11 @@ private fun DrawScope.writeMark(
 }
 
 /** The trunk with the plant up to the level, branches and the crown (design A8.2). Returns the top label. */
-private fun DrawScope.drawTree(tree: Journey, texts: SceneTexts, pens: Pens, above: Float): Rect {
+private fun DrawScope.drawTree(tree: Journey, texts: SceneTexts, pens: Pens): Rect {
     val extra = pens.extra
     val pad = topPad(tree)
     inDp {
-        drawTrunk(extra, above)
+        drawTrunk(extra)
         drawVine(levelY(tree.level, pad), extra)
     }
     for (i in 1 until tree.marks.lastIndex) {
@@ -175,8 +175,9 @@ private fun DrawScope.drawSky(sky: Journey, texts: SceneTexts, pens: Pens): Rect
     val pad = topPad(sky)
     val level = levelY(sky.level, pad)
     inDp {
-        drawCircle(extra.clean, 24f, Offset(8f, 290f))
-        drawCircle(mix(extra.clean, extra.bark, 0.35f), 16f, Offset(34f, 296f))
+        // The same tree, smaller: its crown on a piece of the trunk, behind the cloud.
+        drawRect(extra.bark, Offset(0f, 232f), Size(19f, PATH_HEIGHT - 232))
+        translate(top = 200f) { scale(0.9f, pivot = Offset.Zero) { drawCrown(extra) } }
         drawCloud(50f, 264f, 70f, pens, reached = true)
         var y = PATH_HEIGHT - 30
         while (y > level + 6) {
@@ -367,14 +368,13 @@ private val STARS = listOf(
 
 private fun DrawScope.inDp(draw: DrawScope.() -> Unit) = scale(density, pivot = Offset.Zero, block = draw)
 
-/** The trunk goes on straight up by [above] over the path, to the top of the card. */
-private fun DrawScope.drawTrunk(extra: ExtraColors, above: Float) {
+/** The trunk ends inside the crown, also when the card goes on above the path. */
+private fun DrawScope.drawTrunk(extra: ExtraColors) {
     val trunk = Path().apply {
         moveTo(0f, PATH_HEIGHT)
         lineTo(32f, PATH_HEIGHT)
         cubicTo(28f, 171.6f, 24f, 85.8f, 22f, 0f)
-        lineTo(22f, -above)
-        lineTo(0f, -above)
+        lineTo(0f, 0f)
         close()
     }
     drawPath(trunk, extra.bark)

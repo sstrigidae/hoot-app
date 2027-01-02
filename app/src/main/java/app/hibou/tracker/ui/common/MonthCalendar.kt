@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -138,8 +139,11 @@ fun MonthCalendar(
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
+                            // A large number moves up to leave room for the count under it.
+                            val lift = if (count == null) 0f else (LocalDensity.current.fontScale - 1).coerceAtLeast(0f)
                             Text(
                                 date.dayOfMonth.toString(),
+                                Modifier.offset(y = -4.dp * lift),
                                 color = if (on) colors.onPrimary else colors.onSurface,
                                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                                 style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),

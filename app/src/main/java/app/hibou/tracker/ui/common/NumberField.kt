@@ -239,8 +239,9 @@ private fun NumberInput(
     val numberSize = with(density) { NUMBER_SIZE.toSp() }
     val style = MaterialTheme.typography.displayLarge.copy(
         fontSize = numberSize,
-        // Not following the font size: a number that shrank to fit stays in the middle.
-        lineHeight = with(density) { (NUMBER_SIZE * 1.3f).toSp() },
+        // Not following the font size: a number that shrank to fit stays in the middle. The cursor is as
+        // high as the line, so the line is not much higher than a digit.
+        lineHeight = with(density) { (NUMBER_SIZE * 0.8f).toSp() },
         // Digits of their own widths, so a "1" leaves no gap.
         fontFeatureSettings = "pnum",
         letterSpacing = (-0.04).em,
@@ -271,7 +272,7 @@ private fun NumberInput(
     // Like a wheel under the finger: going up, the old number leaves to the left and the new one
     // comes from the right.
     val slide = with(density) { SLIDE.toPx() } * if (change?.up == true) -1 else 1
-    BoxWithConstraints(Modifier.fillMaxWidth().height(NUMBER_HEIGHT).then(drag)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(NUMBER_HEIGHT).then(drag), contentAlignment = Alignment.Center) {
         val shown = state.text.toString().ifEmpty { placeholder }
         // Fitted as if all digits were as wide, so the size does not change from one step to the next.
         val width = measurer.measure(shown, style.copy(fontFeatureSettings = "tnum"), softWrap = false).size.width

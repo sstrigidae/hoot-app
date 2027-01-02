@@ -1,6 +1,7 @@
 package app.hibou.tracker.ui.common
 
 import app.hibou.tracker.domain.ChartRange
+import app.hibou.tracker.domain.percentChange
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -62,5 +63,26 @@ class TimeChartTest {
             listOf(1.0, 1.0, 2.0, 4.0, 50.0),
             listOf(0.0, 2.5, 4.25, 12.0, 150.0).map { gridStep(it) },
         )
+    }
+
+    @Test
+    fun `averages that are written the same have no change`() {
+        val previous = shownValue(0.083, 1)
+        val average = shownValue(0.138, 1)
+
+        assertEquals(previous, average, 0.0)
+        assertEquals(0, percentChange(previous, average))
+    }
+
+    @Test
+    fun `a tip is above its value while there is room`() {
+        assertEquals(64f, tipTop(100f, 30f, 6f, below = true), 0f)
+        assertEquals(64f, tipTop(100f, 30f, 6f, below = false), 0f)
+    }
+
+    @Test
+    fun `without room a tip of a line goes under the dot and one of a bar stays at the top`() {
+        assertEquals(22f, tipTop(16f, 30f, 6f, below = true), 0f)
+        assertEquals(0f, tipTop(16f, 30f, 6f, below = false), 0f)
     }
 }
