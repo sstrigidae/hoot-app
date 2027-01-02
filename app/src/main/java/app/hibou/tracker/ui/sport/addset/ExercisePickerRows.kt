@@ -4,7 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -83,7 +83,6 @@ internal fun ExerciseRow(
     value: String?,
     shape: RoundedCornerShape,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
     otherName: AnnotatedString? = null,
     difficulty: Int? = null,
     mark: @Composable () -> Unit,
@@ -96,15 +95,9 @@ internal fun ExerciseRow(
         contentColor = colors.onSurface,
     ) {
         Row(
-            // Inside the surface, so the ripple follows its shape. The design has no vibration.
+            // Inside the surface, so the ripple follows its shape.
             modifier = Modifier
-                .combinedClickable(
-                    role = Role.Button,
-                    onLongClickLabel = stringResource(R.string.show_muscles),
-                    onLongClick = onLongClick,
-                    hapticFeedbackEnabled = false,
-                    onClick = onClick,
-                )
+                .clickable(role = Role.Button, onClick = onClick)
                 .heightIn(min = 64.dp).padding(start = 10.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,

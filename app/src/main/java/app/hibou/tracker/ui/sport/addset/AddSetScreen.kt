@@ -14,13 +14,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
@@ -117,7 +121,9 @@ fun AddSetScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+    // The bottom inset belongs to the exercise panel.
+    val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    Column(Modifier.fillMaxSize().windowInsetsPadding(sides)) {
         BackBar(
             data?.exercise?.name(locale.language).orEmpty(),
             onBack,
@@ -154,37 +160,41 @@ fun AddSetScreen(
         val texts = inputs.mapValues { (_, input) -> input.text }
         val focusManager = LocalFocusManager.current
 
-        Box(Modifier.weight(1f)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .bottomFade()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                inputs.forEach { (field, input) ->
-                    key(field) { SetInput(field, input, separator) }
+        ExercisePreviewSheet(exercise, locale.language, Modifier.weight(1f)) {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .bottomFade()
+                            .verticalScroll(rememberScrollState())
+                            .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        inputs.forEach { (field, input) ->
+                            key(field) { SetInput(field, input, separator) }
+                        }
+                        TodaySets(loaded.today, viewModel.mark, onSet = { editedId = it.id }) {
+                            setValue(exercise.type, it, locale, stringResource(R.string.seconds_value))
+                        }
+                    }
+                    UndoDelete(editViewModel, Modifier.align(Alignment.BottomCenter))
+                    MuscleFlash(viewModel.flash, exercise.zones, Modifier.align(Alignment.BottomEnd))
                 }
-                TodaySets(loaded.today, viewModel.mark, onSet = { editedId = it.id }) {
-                    setValue(exercise.type, it, locale, stringResource(R.string.seconds_value))
+
+                PrimaryButton(
+                    onClick = {
+                        viewModel.add(exercise, texts)
+                        focusManager.clearFocus()
+                    },
+                    enabled = !viewModel.justAdded && typedSet(exercise, texts, Instant.EPOCH) != null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                ) {
+                    Text(stringResource(R.string.add_set), textAlign = TextAlign.Center)
                 }
             }
-            UndoDelete(editViewModel, Modifier.align(Alignment.BottomCenter))
-            MuscleFlash(viewModel.flash, exercise.zones, Modifier.align(Alignment.BottomEnd))
-        }
-
-        PrimaryButton(
-            onClick = {
-                viewModel.add(exercise, texts)
-                focusManager.clearFocus()
-            },
-            enabled = !viewModel.justAdded && typedSet(exercise, texts, Instant.EPOCH) != null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-        ) {
-            Text(stringResource(R.string.add_set), textAlign = TextAlign.Center)
         }
 
         loaded.today.find { it.id == editedId }?.let { set ->

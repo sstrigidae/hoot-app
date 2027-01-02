@@ -34,6 +34,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
 import app.hibou.tracker.ui.theme.LocalExtraColors
@@ -137,7 +138,7 @@ fun GripAndStance(closeUps: CloseUps, id: String, language: String, modifier: Mo
             }
         }
         Text(words(drawing.title), Modifier.padding(top = 4.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        Text(words(drawing.text), fontSize = 14.sp)
+        Text(words(drawing.text), fontSize = 14.sp, lineHeight = 1.15.em)
         Text(words(drawing.hint), color = muted, fontSize = 12.sp)
     }
 }

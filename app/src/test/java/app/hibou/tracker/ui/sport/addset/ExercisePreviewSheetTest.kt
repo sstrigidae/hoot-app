@@ -9,17 +9,23 @@ import android.view.ViewGroup
 import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.core.view.children
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.App
-import java.time.Duration
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -32,14 +38,14 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowChoreographer
+import java.time.Duration
 
-/** Where on the preview a drag may and may not close it. The window is 824 px wide; the handle row is 96 px high. */
+/** The panel under a screen: how it opens, and where a drag may and may not close it. The window is 824 px wide. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w412dp-h915dp-xhdpi")
 class ExercisePreviewSheetTest {
     private lateinit var running: ActivityController<ComponentActivity>
-    private var closed = false
 
     @Before
     fun open() {
@@ -50,7 +56,9 @@ class ExercisePreviewSheetTest {
         running = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val exercise = runBlocking { app.container.sportRepository.exercises.first() }
             .first { it.id in app.container.figures.exercises }
-        running.get().setContent { ExercisePreviewSheet(exercise, "en") { closed = true } }
+        running.get().setContent {
+            ExercisePreviewSheet(exercise, "en") { Box(Modifier.fillMaxSize().semantics { testTag = SCREEN }) }
+        }
         // The figures are read on another thread.
         repeat(500) {
             if (scroll() != null) return@repeat
@@ -73,10 +81,20 @@ class ExercisePreviewSheetTest {
 
     private fun nodes(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::nodes)
 
-    private fun scroll() = roots().flatMap { nodes(it.semanticsOwner.unmergedRootSemanticsNode) }
-        .firstNotNullOfOrNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) }
+    private fun allNodes() = roots().flatMap { nodes(it.semanticsOwner.unmergedRootSemanticsNode) }
+
+    private fun scroll() = allNodes().firstNotNullOfOrNull {
+        it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+    }
 
     private fun position() = scroll()!!.value()
+
+    /** The handle with the title; it offers to open the closed panel and to close the open one. */
+    private fun header() = allNodes().single {
+        SemanticsActions.Expand in it.config || SemanticsActions.Collapse in it.config
+    }
+
+    private fun isOpen() = SemanticsActions.Collapse in header().config
 
     private fun frames(count: Int) = repeat(count) {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
@@ -100,55 +118,90 @@ class ExercisePreviewSheetTest {
         frames(150)
     }
 
+    private fun tapHeader() {
+        swipe(412f, header().boundsInWindow.center.y, 0f)
+    }
+
     private fun toTheEnd() {
+        tapHeader()
         swipe(412f, 1500f, -1400f)
         swipe(412f, 1500f, -1400f)
+        assertTrue(isOpen())
         assertTrue(position() > 0)
     }
 
-    private fun assertScrollsFrom(x: Float, y: Float) {
-        toTheEnd()
-        val before = position()
-        swipe(x, y, 400f)
-        assertFalse("closed by a drag at $x, $y", closed)
-        assertTrue("not scrolled by a drag at $x, $y", position() < before)
+    @Test
+    fun theClosedPanelLeavesTheScreenAboveItFree() {
+        val screen = allNodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == SCREEN }
+
+        assertFalse(isOpen())
+        assertTrue("less than 56 dp", header().size.height >= 112)
+        assertTrue("the screen goes under the panel", screen.boundsInWindow.bottom <= header().boundsInWindow.top)
     }
 
     @Test
-    fun aDragBesideTheHandleScrolls() {
-        assertScrollsFrom(10f, 40f)
-        assertScrollsFrom(815f, 40f)
-        assertScrollsFrom(200f, 70f)
+    fun aTapOpensAndBackCloses() {
+        tapHeader()
+        assertTrue(isOpen())
+
+        running.get().onBackPressedDispatcher.onBackPressed()
+        frames(150)
+
+        assertFalse(isOpen())
+    }
+
+    @Test
+    fun aDragUpOpens() {
+        swipe(412f, header().boundsInWindow.center.y, -900f)
+
+        assertTrue(isOpen())
     }
 
     @Test
     fun aDragInTheSideMarginsScrolls() {
-        for (y in listOf(120f, 600f, 1500f)) {
-            assertScrollsFrom(5f, y)
-            assertScrollsFrom(815f, y)
+        toTheEnd()
+        for (x in listOf(5f, 815f)) {
+            for (y in listOf(300f, 900f, 1500f)) {
+                swipe(412f, 1500f, -1400f)
+                val before = position()
+                swipe(x, y, 200f)
+                assertTrue("closed by a drag at $x, $y", isOpen())
+                assertTrue("not scrolled by a drag at $x, $y", position() < before)
+            }
         }
+    }
+
+    @Test
+    fun aDragThatScrollsBackToTheTopStopsThere() {
+        tapHeader()
+        swipe(412f, 1000f, -300f)
+        assertTrue(position() > 0)
+
+        swipe(412f, 400f, 1300f)
+
+        assertEquals(0f, position())
+        assertTrue(isOpen())
     }
 
     @Test
     fun theHandleClosesMidScroll() {
         toTheEnd()
 
-        swipe(412f, 48f, 900f)
+        swipe(412f, header().boundsInWindow.center.y, 1500f)
 
-        assertTrue(closed)
-    }
-
-    @Test
-    fun aTapBesideTheHandleDoesNotClose() {
-        swipe(10f, 40f, 0f)
-
-        assertFalse(closed)
+        assertFalse(isOpen())
     }
 
     @Test
     fun aDragThatBeginsAtTheTopCloses() {
-        swipe(10f, 40f, 900f)
+        tapHeader()
 
-        assertTrue(closed)
+        swipe(10f, 400f, 1300f)
+
+        assertFalse(isOpen())
+    }
+
+    private companion object {
+        const val SCREEN = "screen"
     }
 }

@@ -95,6 +95,11 @@ private fun HandleRow(modifier: Modifier) {
 /** Scrolls the panel's content by a drag outside of it. */
 private fun Modifier.scrolls(state: ScrollState) = scrollable(state, Orientation.Vertical, reverseDirection = true)
 
+/** The rule of [pullsFromTop] for a panel that is not an [AppSheet]. */
+@Composable
+internal fun Modifier.pullsFromTop(state: ScrollState): Modifier =
+    pullsFromTop(state, remember(state) { PullFromTop() })
+
 /**
  * A swipe down pulls the panel away only if it began with the content already at its top; one that scrolls back
  * to the top stops there.

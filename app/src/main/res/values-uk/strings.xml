@@ -68,7 +68,7 @@
     <string name="zone_calves">литки</string>
     <string name="map_most_loaded">Найбільше: %1$s.</string>
     <string name="map_not_loaded">Без навантаження: %1$s.</string>
-    <string name="show_muscles">Показати м\'язи</string>
+    <string name="exercise_panel">М\'язи · техніка</string>
     <string name="level_primary">Основні</string>
     <string name="level_secondary">Допоміжні</string>
     <string name="level_minor">Незначні</string>

@@ -94,7 +94,6 @@ class DifficultyBarsTest {
                             "10 кг × 8".takeIf { level > 2 },
                             RoundedCornerShape(8.dp),
                             {},
-                            {},
                             difficulty = level,
                         ) { Spacer(Modifier.size(46.dp)) }
                     }

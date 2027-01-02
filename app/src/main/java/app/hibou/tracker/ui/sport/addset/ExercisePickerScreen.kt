@@ -90,11 +90,6 @@ fun ExercisePickerScreen(
     val searchState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
     val searching = searchWords(query).isNotEmpty()
-    var previewId by rememberSaveable { mutableStateOf<String?>(null) }
-    val preview: (Exercise) -> Unit = {
-        focusManager.clearFocus()
-        previewId = it.id
-    }
 
     // Read from the configuration, so names follow a system language change.
     val locale = LocalConfiguration.current.locales[0]
@@ -179,7 +174,6 @@ fun ExercisePickerScreen(
                 value = value(exercise),
                 shape = shape,
                 onClick = { onSelect(exercise.id) },
-                onLongClick = { preview(exercise) },
                 otherName = exercise.englishSubtitle(language)?.let(::AnnotatedString),
                 difficulty = exercise.difficulty,
             ) {
@@ -209,7 +203,6 @@ fun ExercisePickerScreen(
                             value = value(exercise),
                             shape = shape,
                             onClick = { onSelect(exercise.id) },
-                            onLongClick = { preview(exercise) },
                             difficulty = exercise.difficulty,
                             // In Ukrainian the English name is already there; a match only underlines it.
                             otherName = result.otherName?.let { underlined(it, result.ranges) }
@@ -242,7 +235,6 @@ fun ExercisePickerScreen(
                                 value = value(exercise),
                                 shape = shape,
                                 onClick = { onSelect(exercise.id) },
-                                onLongClick = { preview(exercise) },
                                 otherName = exercise.englishSubtitle(language)?.let(::AnnotatedString),
                                 difficulty = exercise.difficulty,
                             ) {
@@ -261,10 +253,6 @@ fun ExercisePickerScreen(
                     group("frequent", frequentTitle, loaded.groups.frequent, Exercise::id, muscleRow)
                 }
             }
-        }
-
-        loaded.exercises.find { it.id == previewId }?.let { exercise ->
-            ExercisePreviewSheet(exercise, language) { previewId = null }
         }
     }
 }
