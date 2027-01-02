@@ -42,7 +42,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -55,7 +54,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -92,7 +90,6 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
-import kotlinx.coroutines.flow.drop
 
 private const val SHOWN_DECIMALS = 2
 private const val GRID_LINES = 3
@@ -265,12 +262,6 @@ private fun RangeChart(
     val first = (end - range.visible + 1).coerceAtLeast(0)
     val visible = slots.subList(first, end + 1)
     val empty = visible.none { shownValue(it.value ?: 0.0) > 0 }
-
-    // A faint vibration on each step of the scroll.
-    val host = LocalView.current
-    LaunchedEffect(state) {
-        snapshotFlow { state.rightEdge(slots.lastIndex) }.drop(1).collect { host.perform(Haptic.STEP) }
-    }
 
     val dates = period(
         visible.first().start,
