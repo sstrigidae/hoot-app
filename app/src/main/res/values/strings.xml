@@ -143,6 +143,7 @@
         <item quantity="other">Streak: %1$d weeks</item>
     </plurals>
     <string name="add_addiction">Add addiction</string>
+    <string name="export_addiction_csv_of">Export CSV: %1$s</string>
     <string name="no_addictions">Counter of days without relapses</string>
     <string name="addiction_name">Name</string>
     <string name="own_addiction_name">Your own name</string>

@@ -152,6 +152,7 @@
         <item quantity="other">Серія %1$d тижня</item>
     </plurals>
     <string name="add_addiction">Додати залежність</string>
+    <string name="export_addiction_csv_of">Експорт CSV: %1$s</string>
     <string name="no_addictions">Лічильник днів без зривів</string>
     <string name="addiction_name">Назва</string>
     <string name="own_addiction_name">Своя назва</string>

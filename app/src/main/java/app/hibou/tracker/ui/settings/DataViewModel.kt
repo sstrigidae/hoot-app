@@ -118,6 +118,16 @@ class DataViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** The ids of the addictions that have relapses, so something to export. Empty while loading. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val exportable = addictions.addictions
+        .flatMapLatest { all ->
+            combine(all.map { addiction -> addictions.relapses(addiction.id).map { addiction.id to it.isNotEmpty() } }) {
+                it.filter { (_, hasRelapses) -> hasRelapses }.map { (id, _) -> id }.toSet()
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
     /** One at a time. */
     var running by mutableStateOf<DataAction?>(null)
         private set
@@ -196,9 +206,10 @@ class DataViewModel(
     }
 
     /** [builtinNames] are the starting triggers in the language on the screen. */
-    fun exportAddiction(file: Uri, language: String, builtinNames: Map<BuiltinTrigger, String>) =
+    fun exportAddiction(addictionId: Long, file: Uri, language: String, builtinNames: Map<BuiltinTrigger, String>) =
         run(DataAction.EXPORT_ADDICTION) {
-            val addiction = selected.first() ?: return@run DataResult.SaveFailed
+            val addiction = addictions.addictions.first().find { it.id == addictionId }
+                ?: return@run DataResult.SaveFailed
             val history = addictions.history(addiction.id).first()
             // A custom addiction can have the shown name of a preset, and an import would find that one.
             val shown = addiction.shownName(language)

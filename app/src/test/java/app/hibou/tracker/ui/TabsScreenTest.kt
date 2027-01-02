@@ -141,6 +141,38 @@ class TabsScreenTest {
         assertTrue("The button is $width dp wide", width >= 100)
     }
 
+    private fun described(description: String) = nodes().firstOrNull {
+        it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(description) == true
+    }
+
+    @Test
+    fun theMenuUnderTheNameExportsAndSwitches() {
+        runBlocking {
+            val repository = app.container.addictionRepository
+            val first = repository.addAddiction("Example", Instant.EPOCH)!!
+            repository.addAddiction("Another example", Instant.EPOCH)
+            repository.addRelapse(first, Instant.parse("2020-01-02T08:00:00Z"))
+            app.container.settings.setLastAddictionId(first)
+        }
+        start()
+        click("Addiction")
+        click("Example")
+        waitFor("Another example")
+        frames(30)
+
+        // The button is the node with the click, and the description is on its icon.
+        fun export(name: String) = generateSequence(described("Export CSV: $name")) { it.parent }
+            .first { SemanticsActions.OnClick in it.config }
+        assertFalse(SemanticsProperties.Disabled in export("Example").config)
+        assertTrue(SemanticsProperties.Disabled in export("Another example").config)
+
+        click("Another example")
+        frames(60)
+
+        assertTrue(find("Add addiction") == null)
+        assertTrue(find("Another example") != null)
+    }
+
     /** The text is whole, in one line and beside the button that comes after it. */
     private fun assertFits(text: String, next: String) {
         val node = find(text)!!

@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,11 +80,7 @@ fun DataScreen(
         if (file != null) viewModel.importSport(file)
     }
     val selected by viewModel.selectedAddiction.collectAsStateWithLifecycle()
-    val builtinNames = builtinTriggerNames()
-    val chooseAddictionFile =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { file ->
-            if (file != null) viewModel.exportAddiction(file, language, builtinNames)
-        }
+    val exportAddiction = rememberAddictionExport(viewModel)
 
     val hasRecords by viewModel.hasRecords.collectAsStateWithLifecycle()
     var warning by rememberSaveable { mutableStateOf(false) }
@@ -132,7 +129,7 @@ fun DataScreen(
                     enabled = selected?.hasRelapses == true && viewModel.running == null,
                     trailing = { if (viewModel.running == DataAction.EXPORT_ADDICTION) SlowIndicator() },
                     shape = groupShape(first = false, last = false),
-                ) { chooseAddictionFile.launch(datedName("hoot-addiction", "csv")) }
+                ) { selected?.let { exportAddiction(it.addiction.id) } }
                 RowCard(
                     R.string.import_sport_csv,
                     enabled = viewModel.running == null,
@@ -202,6 +199,22 @@ internal fun rememberAddictionImport(viewModel: DataViewModel): () -> Unit {
         if (file != null) viewModel.importAddiction(file, allBuiltinTriggerNames())
     }
     return { chooseFile.launch(FILE_TYPES) }
+}
+
+/** Returns what opens the choice of a place for the CSV of the addiction with the given id. */
+@Composable
+internal fun rememberAddictionExport(viewModel: DataViewModel): (Long) -> Unit {
+    // Saved, as the choice of a place may recreate the activity.
+    var addictionId by rememberSaveable { mutableLongStateOf(0) }
+    val language = LocalConfiguration.current.locales[0].language
+    val builtinNames = builtinTriggerNames()
+    val chooseFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { file ->
+        if (file != null) viewModel.exportAddiction(addictionId, file, language, builtinNames)
+    }
+    return {
+        addictionId = it
+        chooseFile.launch(datedName("hoot-addiction", "csv"))
+    }
 }
 
 /** What has been done, for a few seconds. */

@@ -31,12 +31,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,7 +44,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,14 +61,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -88,7 +82,6 @@ import app.hibou.tracker.domain.addiction.RECENT_PERIODS
 import app.hibou.tracker.domain.addiction.Stats
 import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.domain.smoothedTrend
-import app.hibou.tracker.ui.addiction.addictionName
 import app.hibou.tracker.ui.addiction.addictionOwl
 import app.hibou.tracker.ui.addiction.owlBody
 import app.hibou.tracker.ui.addiction.journey.JourneyCard
@@ -108,6 +101,7 @@ import app.hibou.tracker.ui.common.timeText
 import app.hibou.tracker.ui.settings.DataErrorDialog
 import app.hibou.tracker.ui.settings.DataSnackbar
 import app.hibou.tracker.ui.settings.DataViewModel
+import app.hibou.tracker.ui.settings.rememberAddictionExport
 import app.hibou.tracker.ui.settings.rememberAddictionImport
 import app.hibou.tracker.ui.theme.LargeCardShape
 import app.hibou.tracker.ui.theme.LocalExtraColors
@@ -138,6 +132,7 @@ fun HomeScreen(
     }
     val current = home?.current
     val importCsv = rememberAddictionImport(dataViewModel)
+    val exportCsv = rememberAddictionExport(dataViewModel)
     LaunchedEffect(viewModel.recorded) {
         viewModel.recorded?.let {
             onRelapse(it.addictionId, it.relapseId)
@@ -170,7 +165,14 @@ fun HomeScreen(
                     if (current == null) {
                         Text(stringResource(R.string.tab_addiction), Modifier.padding(start = 8.dp))
                     } else {
-                        AddictionMenu(home!!, viewModel::select, onAdd)
+                        AddictionMenu(
+                            home!!.addictions,
+                            current.addiction,
+                            dataViewModel,
+                            viewModel::select,
+                            exportCsv,
+                            onAdd,
+                        )
                     }
                 }
             },
@@ -232,57 +234,6 @@ fun HomeScreen(
     }
     viewModel.error?.let { RelapseRefused(it, viewModel::errorShown) }
     DataErrorDialog(dataViewModel)
-}
-
-@Composable
-private fun AddictionMenu(home: Home, onSelect: (Long) -> Unit, onAdd: () -> Unit) {
-    val selected = home.current?.addiction ?: return
-    var open by rememberSaveable { mutableStateOf(false) }
-    Box {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(24.dp))
-                .clickable(role = Role.DropdownList) { open = true }
-                .heightIn(min = 48.dp)
-                .padding(start = 8.dp, end = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val isPreset = selected.preset != null
-            Text(
-                addictionName(selected),
-                Modifier.weight(1f, fill = false),
-                // The names of the presets are short enough to shrink to one line; a custom one may take two.
-                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = LocalTextStyle.current.fontSize)
-                    .takeIf { isPreset },
-                softWrap = !isPreset,
-                maxLines = if (isPreset) 1 else 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Icon(painterResource(R.drawable.ic_expand), contentDescription = null)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            home.addictions.forEach { addiction ->
-                val on = addiction.id == selected.id
-                DropdownMenuItem(
-                    text = { Text(addictionName(addiction), fontWeight = if (on) FontWeight.SemiBold else null) },
-                    onClick = {
-                        open = false
-                        onSelect(addiction.id)
-                    },
-                    modifier = Modifier.semantics { this.selected = on },
-                )
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.add_addiction)) },
-                onClick = {
-                    open = false
-                    onAdd()
-                },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-            )
-        }
-    }
 }
 
 @Composable

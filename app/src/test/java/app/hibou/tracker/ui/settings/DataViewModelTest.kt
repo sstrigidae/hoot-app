@@ -112,7 +112,7 @@ class DataViewModelTest {
     }
 
     @Test
-    fun theSelectedAddictionIsWrittenToTheFile() = runBlocking {
+    fun anAddictionThatIsNotSelectedIsExportedWithItsOwnRelapses() = runBlocking {
         val other = addictions.addAddiction("Another example", Instant.EPOCH)!!
         addictions.addRelapse(other, Instant.parse("2020-01-01T08:00:00Z"))
         val id = addictions.addAddiction("Example", Instant.EPOCH)!!
@@ -121,11 +121,31 @@ class DataViewModelTest {
         val written = ByteArrayOutputStream()
 
         val result = DataViewModel(repository, addictions, settings, backups, { null }, { written })
-            .resultOf { exportAddiction(file, "en", BuiltinTrigger.entries.associateWith { it.name }) }
+            .resultOf { exportAddiction(other, file, "en", BuiltinTrigger.entries.associateWith { it.name }) }
 
         assertEquals(DataResult.Saved, result)
-        val rows = written.toString("UTF-8").trim().lines().drop(1)
-        assertEquals("Example", rows.single().substringBefore(','))
+        val row = written.toString("UTF-8").trim().lines().drop(1).single()
+        assertEquals("Another example", row.substringBefore(','))
+        assertTrue(row, "2020-01-01" in row)
+        assertFalse(row, "2020-01-02" in row)
+        assertEquals(id, settings.lastAddictionId.first())
+    }
+
+    @Test
+    fun onlyAnAddictionWithARelapseCanBeExported() = runBlocking {
+        addictions.addAddiction("Another example", Instant.EPOCH)
+        val id = addictions.addAddiction("Example", Instant.EPOCH)!!
+        addictions.addRelapse(id, Instant.parse("2020-01-02T08:00:00Z"))
+        val viewModel = DataViewModel(repository, addictions, settings, backups, { null }, { null })
+        val collecting = launch(Dispatchers.Unconfined) { viewModel.exportable.collect {} }
+
+        withTimeout(5_000) {
+            while (viewModel.exportable.value != setOf(id)) {
+                shadowOf(Looper.getMainLooper()).idle()
+                delay(10)
+            }
+        }
+        collecting.cancel()
     }
 
     @Test
@@ -361,7 +381,7 @@ class DataViewModelTest {
         val viewModel = DataViewModel(repository, addictions, settings, backups, { null }, { written })
         settings.setLastAddictionId(id)
 
-        viewModel.resultOf { exportAddiction(file, "uk", BuiltinTrigger.entries.associateWith { it.name }) }
+        viewModel.resultOf { exportAddiction(id, file, "uk", BuiltinTrigger.entries.associateWith { it.name }) }
 
         assertTrue(written.toString("UTF-8").lines()[1].startsWith("Алкоголь,"))
         settings.setLastAddictionId(addictions.findAddiction("Example")!!)
@@ -395,7 +415,7 @@ class DataViewModelTest {
                 settings.setLastAddictionId(id)
                 val written = ByteArrayOutputStream()
                 DataViewModel(repository, addictions, settings, backups, { null }, { written })
-                    .resultOf { exportAddiction(file, language, BuiltinTrigger.entries.associateWith { it.name }) }
+                    .resultOf { exportAddiction(id, file, language, BuiltinTrigger.entries.associateWith { it.name }) }
 
                 assertEquals(DataResult.Imported(0, 1), import { written.toByteArray().inputStream() })
                 assertEquals(id, settings.lastAddictionId.first())
