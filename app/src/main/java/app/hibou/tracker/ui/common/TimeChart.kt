@@ -92,16 +92,13 @@ import kotlin.math.log10
 import kotlin.math.pow
 import kotlinx.coroutines.flow.drop
 
-/** A faint vibration on each step of the scroll. The client compares a build with it and one without. */
-private const val STEP_HAPTICS = true
-
 private const val SHOWN_DECIMALS = 2
 private const val GRID_LINES = 3
 private val PLOT_HEIGHT = 190.dp
 
 /** [value] as it is written, so bars with the same text are equally high. */
 internal fun shownValue(value: Double): Double =
-    BigDecimal(value).setScale(SHOWN_DECIMALS, RoundingMode.HALF_EVEN).toDouble()
+    BigDecimal.valueOf(value).setScale(SHOWN_DECIMALS, RoundingMode.HALF_EVEN).toDouble()
 
 /** The distance between the grid lines of a chart that reaches [highest]: a round number, at least 1. */
 internal fun gridStep(highest: Double): Double {
@@ -132,11 +129,14 @@ private fun period(from: LocalDate, to: LocalDate, skeleton: String, locale: Loc
     return format.format(DateInterval(millis(from), millis(to)), StringBuffer(), FieldPosition(0)).toString()
 }
 
-private fun numberText(value: Double, decimals: Int, locale: Locale): String =
+private fun numberFormat(decimals: Int, locale: Locale): NumberFormat =
     NumberFormat.getNumberInstance(locale).apply {
         isGroupingUsed = false
         maximumFractionDigits = decimals
-    }.format(value)
+    }
+
+private fun numberText(value: Double, decimals: Int, locale: Locale): String =
+    numberFormat(decimals, locale).format(value)
 
 private fun percentText(percent: Int, locale: Locale): String =
     (if (percent > 0) "+" else "") + NumberFormat.getPercentInstance(locale).format(percent / 100.0)
@@ -211,11 +211,10 @@ private fun RangeChart(
     val visible = slots.subList(first, end + 1)
     val empty = visible.none { shownValue(it.value ?: 0.0) > 0 }
 
-    if (STEP_HAPTICS) {
-        val host = LocalView.current
-        LaunchedEffect(state) {
-            snapshotFlow { state.rightEdge(slots.lastIndex) }.drop(1).collect { host.perform(Haptic.STEP) }
-        }
+    // A faint vibration on each step of the scroll.
+    val host = LocalView.current
+    LaunchedEffect(state) {
+        snapshotFlow { state.rightEdge(slots.lastIndex) }.drop(1).collect { host.perform(Haptic.STEP) }
     }
 
     val dates = period(
@@ -255,7 +254,6 @@ private fun RangeChart(
     )
     val emptyText = stringResource(R.string.chart_no_data)
     val description = listOfNotNull(
-        heading,
         emptyText.takeIf { empty },
         average?.let { "${stringResource(R.string.chart_average)} $it" },
         best?.let { "${stringResource(R.string.chart_best)} $it" },
@@ -320,7 +318,7 @@ private fun RangeChart(
         }
     }
 
-    if (sentence != null && trendText != null) {
+    if (sentence != null) {
         Text(
             buildAnnotatedString {
                 append(sentence.removeSuffix(trendText))
@@ -371,8 +369,25 @@ private fun Plot(
     val grown = remember { Animatable(0f) }
     LaunchedEffect(Unit) { grown.animateTo(1f, tween(200)) }
 
-    val gridLabels = (1..GRID_LINES).map { numberText(step * it, 0, locale) }
-    val axisWidth = with(density) { gridLabels.maxOf { measurer.measure(it, axisStyle).size.width }.toDp() } + 6.dp
+    // Scrolling draws every frame, so texts are measured and lines are taken apart only when they change.
+    val gridTexts = remember(step, locale, axisStyle, measurer) {
+        (1..GRID_LINES).map { measurer.measure(numberText(step * it, 0, locale), axisStyle) }
+    }
+    // The dates under the axis by slot, each measured when it first comes into view.
+    val dateTexts = remember(slots, range, locale, axisStyle, measurer) { HashMap<Int, TextLayoutResult>() }
+    val valueFormat = remember(locale) { numberFormat(SHOWN_DECIMALS, locale) }
+    val chosen = remember(slots, selected) {
+        slots.indices.firstOrNull { slots[it].start == selected && shownValue(slots[it].value ?: 0.0) > 0 }
+    }
+    val tip = remember(slots, chosen, range, locale, tipStyle, measurer) {
+        chosen?.let {
+            val text = "${valueFormat.format(slots[it].value)} · ${tipFormat.format(slots[it].start)}"
+            measurer.measure(text, tipStyle)
+        }
+    }
+    val straight = remember(view) { view.straight?.line?.let(::LinePoints)?.takeIf { it.values.isNotEmpty() } }
+    val smoothed = remember(view) { view.smoothed?.let(::LinePoints)?.takeIf { it.values.isNotEmpty() } }
+    val axisWidth = with(density) { gridTexts.maxOf { it.size.width }.toDp() } + 6.dp
     val labelHeight = with(density) { axisStyle.lineHeight.toDp() }
 
     BoxWithConstraints(Modifier.fillMaxWidth().height(PLOT_HEIGHT + 6.dp + labelHeight)) {
@@ -387,7 +402,7 @@ private fun Plot(
             (1..GRID_LINES).forEach { line ->
                 val at = floor - floor * line / GRID_LINES
                 drawLine(extra.line, Offset(0f, at), Offset(plotWidth, at), 1.dp.toPx())
-                val text = measurer.measure(gridLabels[line - 1], axisStyle)
+                val text = gridTexts[line - 1]
                 drawText(text, topLeft = Offset(plotWidth + 6.dp.toPx(), at - text.size.height / 2))
             }
 
@@ -398,19 +413,20 @@ private fun Plot(
             fun x(index: Int) = shownCenter + (index - shownSlot) * slotPx
             // One more on each side is partly seen while scrolling.
             val drawn = (shownSlot - range.visible - 1).coerceAtLeast(0)..(shownSlot + 1).coerceAtMost(slots.lastIndex)
-            val chosen = drawn.firstOrNull { slots[it].start == selected && slots[it].value != null }
 
             var labelLeft = Float.MAX_VALUE
-            drawn.reversed().forEach { index ->
+            for (index in drawn.last downTo drawn.first) {
                 val date = slots[index].start
-                val label = when (axisLabel(date, range)) {
-                    AxisLabel.DAY -> dayFormat.format(date)
-                    AxisLabel.DAY_AND_MONTH -> dayMonthFormat.format(date)
-                    // Three letters, as a fourth would leave no room for every month.
-                    AxisLabel.MONTH -> monthFormat.format(date).take(3)
-                    null -> return@forEach
+                val label = axisLabel(date, range) ?: continue
+                val text = dateTexts.getOrPut(index) {
+                    val written = when (label) {
+                        AxisLabel.DAY -> dayFormat.format(date)
+                        AxisLabel.DAY_AND_MONTH -> dayMonthFormat.format(date)
+                        // Three letters, as a fourth would leave no room for every month.
+                        AxisLabel.MONTH -> monthFormat.format(date).take(3)
+                    }
+                    measurer.measure(written, axisStyle)
                 }
-                val text = measurer.measure(label, axisStyle)
                 val left = x(index) - text.size.width / 2
                 // A large font leaves no room for every date.
                 if (x(index) in 0f..plotWidth && left + text.size.width + 4.dp.toPx() <= labelLeft) {
@@ -437,25 +453,21 @@ private fun Plot(
                 chosen?.let {
                     drawLine(colors.onSurface.copy(alpha = 0.3f), Offset(x(it), 0f), Offset(x(it), floor), 1.dp.toPx())
                 }
-                view.straight?.line?.let { line ->
-                    drawLineOf(line, floor, ::x, ::y) { points, at ->
-                        drawTrend(points, colors.onSurface.copy(alpha = 0.75f), dashed = true, floor, at = at)
+                straight?.let { line ->
+                    val color = colors.onSurface.copy(alpha = 0.75f)
+                    drawTrend(line.values, color, dashed = true, floor) { i, value ->
+                        Offset(x(line.places[i]), y(value.toDouble()))
                     }
                 }
-                view.smoothed?.let { line ->
-                    drawLineOf(line, floor, ::x, ::y) { points, at ->
-                        drawTrend(points, colors.surfaceContainer, dashed = false, floor, 6.dp, at)
-                        drawTrend(points, extra.smooth, dashed = false, floor, 2.5.dp, at)
-                    }
+                smoothed?.let { line ->
+                    val at = { i: Int, value: Float -> Offset(x(line.places[i]), y(value.toDouble())) }
+                    drawTrend(line.values, colors.surfaceContainer, dashed = false, floor, 6.dp, at)
+                    drawTrend(line.values, extra.smooth, dashed = false, floor, 2.5.dp, at)
                 }
             }
-            chosen?.let { index ->
-                val value = slots[index].value ?: return@let
-                val text = measurer.measure(
-                    "${numberText(value, SHOWN_DECIMALS, locale)} · ${tipFormat.format(slots[index].start)}",
-                    tipStyle,
-                )
-                if (x(index) in 0f..plotWidth) drawTip(text, x(index), y(shownValue(value)), plotWidth, colors.onSurface)
+            if (chosen != null && tip != null && x(chosen) in 0f..plotWidth) {
+                val barTop = y(shownValue(slots[chosen].value ?: 0.0))
+                drawTip(tip, x(chosen), barTop, plotWidth, colors.onSurface)
             }
         }
 
@@ -467,15 +479,20 @@ private fun Plot(
         ) {
             items(slots.size) { item ->
                 val slot = slots[slots.lastIndex - item]
-                val spoken = slot.value?.let { "${tipFormat.format(slot.start)}, ${numberText(it, SHOWN_DECIMALS, locale)}" }
+                val place = Modifier.width(slotWidth).fillMaxHeight()
+                val value = slot.value
+                // A place without a value is nothing to tap or to read.
+                if (value == null) {
+                    Box(place)
+                    return@items
+                }
+                val spoken = "${tipFormat.format(slot.start)}, ${valueFormat.format(value)}"
                 Box(
-                    Modifier
-                        .width(slotWidth)
-                        .fillMaxHeight()
-                        .clickable(interactionSource = null, indication = null) {
-                            onSelect(slot.start.takeIf { it != selected && slot.value != null })
+                    place
+                        .clickable(enabled = !empty, interactionSource = null, indication = null) {
+                            onSelect(slot.start.takeIf { it != selected && shownValue(value) > 0 })
                         }
-                        .semantics { spoken?.let { contentDescription = it } },
+                        .semantics { contentDescription = spoken },
                 )
             }
         }
@@ -513,17 +530,10 @@ private fun DrawScope.drawBar(
     if (outlined) drawRoundRect(color, topLeft, size, corner, style = Stroke(stroke))
 }
 
-/** Gives [draw] the points of [line] that are there, and where each of them lies. */
-private inline fun drawLineOf(
-    line: List<Double?>,
-    floor: Float,
-    crossinline x: (Int) -> Float,
-    crossinline y: (Double) -> Float,
-    draw: (points: List<Double>, at: (Int, Float) -> Offset) -> Unit,
-) {
+/** The points of [line] that are there and the slots they belong to. */
+private class LinePoints(line: List<Double?>) {
     val places = line.indices.filter { line[it] != null }
-    if (places.isEmpty()) return
-    draw(places.map { line[it]!! }) { index, value -> Offset(x(places[index]), y(value.toDouble())) }
+    val values = places.map { line[it]!! }
 }
 
 private fun DrawScope.drawTip(
