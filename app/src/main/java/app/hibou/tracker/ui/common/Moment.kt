@@ -4,7 +4,10 @@ import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -34,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.hibou.tracker.R
 import app.hibou.tracker.ui.theme.LargeCardShape
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -69,6 +73,9 @@ internal fun pickedMoment(dateMillis: Long, hour: Int, minute: Int, zone: ZoneId
 
 /** The picker drops the seconds, so confirming it unchanged must not move the time. */
 internal fun isSameMinute(picked: Instant, shown: Instant) = picked == shown.truncatedTo(ChronoUnit.MINUTES)
+
+/** What the "Now" button of the picker gives. */
+internal fun nowMoment(clock: Clock): Instant = clock.instant()
 
 /**
  * The new time of a saved record after [picked], or null while it keeps its [original] one.
@@ -115,10 +122,15 @@ internal class PastDates(private val today: LocalDate) : SelectableDates {
     override fun isSelectableYear(year: Int) = year in 1970..today.year
 }
 
-/** The date and then the time, both starting at [initial]. */
+/** The date and then the time, both starting at [initial]. "Now" picks the moment of [clock] from either of them. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MomentPicker(initial: Instant, onPick: (Instant) -> Unit, onDismiss: () -> Unit) {
+fun MomentPicker(
+    initial: Instant,
+    onPick: (Instant) -> Unit,
+    onDismiss: () -> Unit,
+    clock: Clock = Clock.systemUTC(),
+) {
     val local = initial.atZone(ZoneId.systemDefault())
     val today = LocalDate.now()
     val date = rememberDatePickerState(
@@ -129,8 +141,17 @@ fun MomentPicker(initial: Instant, onPick: (Instant) -> Unit, onDismiss: () -> U
     )
     val time = rememberTimePickerState(local.hour, local.minute)
     var dateChosen by rememberSaveable { mutableStateOf(false) }
-    val cancel: @Composable () -> Unit = {
-        AppTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+    // The whole row of actions, because the dialogs align their buttons to the end and "Now" goes to the start.
+    val actions: @Composable (ok: @Composable () -> Unit) -> Unit = { ok ->
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Box(Modifier.weight(1f)) {
+                AppTextButton(onClick = { onPick(nowMoment(clock)) }) { Text(stringResource(R.string.now)) }
+            }
+            Row {
+                AppTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                ok()
+            }
+        }
     }
 
     if (!dateChosen) {
@@ -138,11 +159,12 @@ fun MomentPicker(initial: Instant, onPick: (Instant) -> Unit, onDismiss: () -> U
             shape = LargeCardShape,
             onDismissRequest = onDismiss,
             confirmButton = {
-                AppTextButton(onClick = { dateChosen = true }, enabled = date.selectedDateMillis != null) {
-                    Text(stringResource(android.R.string.ok))
+                actions {
+                    AppTextButton(onClick = { dateChosen = true }, enabled = date.selectedDateMillis != null) {
+                        Text(stringResource(android.R.string.ok))
+                    }
                 }
             },
-            dismissButton = cancel,
         ) {
             DatePicker(date, Modifier.verticalScroll(rememberScrollState()))
         }
@@ -151,17 +173,18 @@ fun MomentPicker(initial: Instant, onPick: (Instant) -> Unit, onDismiss: () -> U
             shape = LargeCardShape,
             onDismissRequest = onDismiss,
             confirmButton = {
-                AppTextButton(
-                    onClick = {
-                        date.selectedDateMillis?.let {
-                            onPick(pickedMoment(it, time.hour, time.minute, ZoneId.systemDefault()))
-                        }
-                    },
-                ) {
-                    Text(stringResource(android.R.string.ok))
+                actions {
+                    AppTextButton(
+                        onClick = {
+                            date.selectedDateMillis?.let {
+                                onPick(pickedMoment(it, time.hour, time.minute, ZoneId.systemDefault()))
+                            }
+                        },
+                    ) {
+                        Text(stringResource(android.R.string.ok))
+                    }
                 }
             },
-            dismissButton = cancel,
             text = {
                 // The horizontal layout of landscape does not fit a dialog.
                 Column(

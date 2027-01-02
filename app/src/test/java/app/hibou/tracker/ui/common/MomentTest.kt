@@ -3,10 +3,12 @@ package app.hibou.tracker.ui.common
 import android.content.Context
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -63,6 +65,13 @@ class MomentTest {
         assertEquals(later, changedMoment(later, chosen = null, original))
         assertEquals(later, changedMoment(later, chosen = later, original))
         assertNull(changedMoment(moment, chosen = later, original))
+    }
+
+    @Test
+    fun nowIsTheMomentOfTheGivenClock() {
+        val now = moment + Duration.ofSeconds(42)
+
+        assertEquals(now, nowMoment(Clock.fixed(now, ZoneOffset.UTC)))
     }
 
     @Test
