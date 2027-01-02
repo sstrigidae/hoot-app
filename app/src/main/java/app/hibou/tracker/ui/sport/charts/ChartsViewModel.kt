@@ -10,10 +10,11 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.hibou.tracker.App
 import app.hibou.tracker.data.SportRepository
 import app.hibou.tracker.domain.sport.MuscleZone
-import app.hibou.tracker.domain.sport.WeekLoad
+import app.hibou.tracker.domain.sport.dailyLoad
+import app.hibou.tracker.domain.sport.dayOf
 import app.hibou.tracker.domain.sport.typicalZone
-import app.hibou.tracker.domain.sport.weeklyLoad
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -23,8 +24,9 @@ private const val ZONE = "zone"
 
 data class ChartsData(
     val zone: MuscleZone,
-    /** Empty without sets for the [zone]. */
-    val weeks: List<WeekLoad>,
+    /** The sets of the [zone] on each day that has them. */
+    val byDay: Map<LocalDate, Double>,
+    val today: LocalDate,
 )
 
 class ChartsViewModel(repository: SportRepository, private val state: SavedStateHandle) : ViewModel() {
@@ -34,7 +36,7 @@ class ChartsViewModel(repository: SportRepository, private val state: SavedState
         val now = Instant.now()
         val timeZone = ZoneId.systemDefault()
         val zone = chosen ?: typicalZone(exercises, sets, now, timeZone)
-        ChartsData(zone, weeklyLoad(zone, exercises, sets, now, timeZone))
+        ChartsData(zone, dailyLoad(zone, exercises, sets, timeZone), dayOf(now, timeZone))
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

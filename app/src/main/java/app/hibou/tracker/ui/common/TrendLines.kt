@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.hibou.tracker.R
 import app.hibou.tracker.domain.TrendDirection
@@ -30,6 +31,7 @@ fun DrawScope.drawTrend(
     color: Color,
     dashed: Boolean,
     floor: Float = size.height,
+    stroke: Dp = 2.dp,
     at: (index: Int, value: Float) -> Offset,
 ) {
     val points = line.mapIndexed { index, value -> at(index, value.toFloat()) }
@@ -40,7 +42,7 @@ fun DrawScope.drawTrend(
         }
         lineTo(points.last().x, points.last().y)
     }
-    val width = 2.dp.toPx()
+    val width = stroke.toPx()
     val dash = if (dashed) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())) else null
     clipRect(bottom = minOf(size.height, floor + width / 2)) {
         drawPath(path, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dash))

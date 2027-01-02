@@ -1,6 +1,7 @@
 package app.hibou.tracker.domain
 
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private const val MIN_TREND_VALUES = 5
 private const val SMOOTHING_REACH = 2
@@ -29,6 +30,16 @@ fun straightTrend(values: List<Double?>, lastUnfinished: Boolean): StraightTrend
         line = values.indices.map { if (it in covered) at(it) else null },
         direction = direction(at(covered.last) - at(covered.first), points.map { it.value }.average()),
     )
+}
+
+/** The change from [from] to [to] in percent of [from], or null when [from] is not above zero. */
+fun percentChange(from: Double, to: Double): Int? = if (from <= 0) null else ((to - from) / from * 100).roundToInt()
+
+/** How far the line of [trend] moves from its left end to its right one, null when that is no change. */
+fun trendPercent(trend: StraightTrend): Int? {
+    if (trend.direction == TrendDirection.FLAT) return null
+    val points = trend.line.filterNotNull()
+    return percentChange(points.first(), points.last())
 }
 
 /** [straightTrend] of values without gaps, as the points of the line alone. */

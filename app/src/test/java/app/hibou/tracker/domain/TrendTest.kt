@@ -103,4 +103,21 @@ class TrendTest {
         val values = listOf(192.0, 193.0, 194.0, 195.0) + List<Double?>(16) { null } + 212.0
         assertEquals(TrendDirection.UP, straightTrend(values, false)!!.direction)
     }
+
+    @Test
+    fun `percent is the change of the line over its left value`() {
+        val trend = straightTrend(listOf(null, 10.0, 11.0, 12.0, 13.0, 14.0, null), false)!!
+        assertEquals(40, trendPercent(trend))
+        assertEquals(-50, trendPercent(straightTrend(listOf<Double?>(8.0, 7.0, 6.0, 5.0, 4.0), false)!!))
+    }
+
+    @Test
+    fun `no percent from zero or below, or without a change`() {
+        assertNull(trendPercent(straightTrend(listOf<Double?>(0.0, 1.0, 2.0, 3.0, 4.0), false)!!))
+        assertNull(trendPercent(straightTrend(listOf<Double?>(0.0, 0.0, 0.0, 0.0, 10.0), false)!!))
+        assertNull(trendPercent(straightTrend(listOf<Double?>(100.0, 101.0, 102.0, 103.0, 104.0), false)!!))
+        assertNull(percentChange(0.0, 3.0))
+        assertEquals(26, percentChange(2.7, 3.4))
+        assertEquals(-100, percentChange(2.0, 0.0))
+    }
 }

@@ -90,8 +90,8 @@ fun BarChart(
                     }
                     val floor = size.height - gap
                     val at = { of: Int, value: Float -> Offset((of - index + 0.5f) * size.width, floor - heightOf(value)) }
-                    straight?.let { drawTrend(it, colors.onSurface, dashed = true, floor, at) }
-                    smoothed?.let { drawTrend(it, extra.smooth, dashed = false, floor, at) }
+                    straight?.let { drawTrend(it, colors.onSurface, dashed = true, floor, at = at) }
+                    smoothed?.let { drawTrend(it, extra.smooth, dashed = false, floor, at = at) }
                     val textAt = Offset((size.width - text.size.width) / 2, top - gap - text.size.height)
                     // A trend would cross the value without a background of the card's colour.
                     drawRect(colors.surfaceContainer, textAt, text.size.toSize())
