@@ -130,15 +130,21 @@ internal fun AddictionMenu(
     )
     val currentAddictions by rememberUpdatedState(addictions)
     val currentSelected by rememberUpdatedState(selected)
+    // The last one dragged to, until the stored choice catches up with it.
+    var shownId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(selected.id) {
+        if (selected.id == shownId) shownId = null
+    }
     val drag = Modifier.dragSteps(Orientation.Vertical, NAME_STEP, onOver = { over = it }) {
-        // Held here, as the stored choice comes back later than the next step.
-        var index = currentAddictions.indexOfFirst { it.id == currentSelected.id }
+        // Held here, as the stored choice comes back later than the next step or even the next drag.
+        var index = currentAddictions.indexOfFirst { it.id == (shownId ?: currentSelected.id) }
         return@dragSteps { down ->
             // Like a wheel under the finger: going up brings the next one from below.
             val next = neighbour(index, currentAddictions.size, forward = !down)
             if (next != null) {
                 index = next
                 slide = if (down) -1 else 1
+                shownId = currentAddictions[next].id
                 onSelect(currentAddictions[next].id)
             }
             view.perform(if (next != null) Haptic.STEP else Haptic.LIMIT)
@@ -161,11 +167,12 @@ internal fun AddictionMenu(
             transitionSpec = {
                 val from = slide
                 if (from == 0) {
-                    EnterTransition.None togetherWith ExitTransition.None
+                    EnterTransition.None togetherWith ExitTransition.None using null
                 } else {
                     slideInVertically(tween(150)) { it * from } + fadeIn(tween(150)) togetherWith
-                        slideOutVertically(tween(150)) { -it * from } + fadeOut(tween(150))
-                } using SizeTransform(clip = false)
+                        slideOutVertically(tween(150)) { -it * from } + fadeOut(tween(150)) using
+                        SizeTransform(clip = false)
+                }
             },
             contentAlignment = Alignment.CenterStart,
             label = "name",
@@ -202,6 +209,7 @@ internal fun AddictionMenu(
                     onSelect = {
                         open = false
                         slide = 0
+                        shownId = null
                         onSelect(addiction.id)
                     },
                     onExport = {
