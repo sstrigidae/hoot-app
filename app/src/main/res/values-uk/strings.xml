@@ -156,7 +156,7 @@
     <string name="addiction_name">Назва</string>
     <string name="own_addiction_name">Своя назва</string>
     <string name="choose_addiction">Або вибери зі списку</string>
-    <string name="start">Початок</string>
+    <string name="last_time">Коли це було востаннє?</string>
     <string name="now">Зараз</string>
     <string name="name_taken">Така назва вже є</string>
     <string name="time_in_future">Час у майбутньому</string>

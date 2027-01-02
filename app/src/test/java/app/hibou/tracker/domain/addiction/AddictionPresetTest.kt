@@ -6,6 +6,16 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AddictionPresetTest {
+    /** The order of the list. The keys are what the database and the copies hold, so they never change. */
+    @Test
+    fun thePresetsAreInTheOrderOfTheListUnderTheirStoredKeys() = assertEquals(
+        listOf(
+            "SMOKING", "ALCOHOL", "SOCIAL", "SWEETS", "CAFFEINE", "PORN",
+            "GAMES", "FASTFOOD", "VAPING", "SHOPPING", "GAMBLING", "CANNABIS",
+        ),
+        AddictionPreset.entries.map { it.name },
+    )
+
     @Test
     fun aPresetIsFoundInBothLanguagesWithoutCaseAndSpaces() {
         for (preset in AddictionPreset.entries) for (name in listOf(preset.nameUk, preset.nameEn)) {

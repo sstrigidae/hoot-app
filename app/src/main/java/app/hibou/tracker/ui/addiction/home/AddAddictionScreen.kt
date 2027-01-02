@@ -116,7 +116,7 @@ fun AddAddictionScreen(
                 }
             }
             MomentRow(
-                label = stringResource(R.string.start),
+                label = stringResource(R.string.last_time),
                 value = start?.let { momentText(context, it) } ?: stringResource(R.string.now),
             ) {
                 focusManager.clearFocus()

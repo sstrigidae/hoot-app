@@ -147,7 +147,7 @@
     <string name="addiction_name">Name</string>
     <string name="own_addiction_name">Your own name</string>
     <string name="choose_addiction">Or choose from the list</string>
-    <string name="start">Start</string>
+    <string name="last_time">When was the last time?</string>
     <string name="now">Now</string>
     <string name="name_taken">This name already exists</string>
     <string name="time_in_future">The time is in the future</string>

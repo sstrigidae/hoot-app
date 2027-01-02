@@ -1,18 +1,18 @@
 package app.hibou.tracker.domain.addiction
 
-/** The popular addictions to choose from. The names of the entries are stored in the database. */
+/** The popular addictions to choose from. In the order of the list. The names of the entries are stored in the database. */
 enum class AddictionPreset(val nameUk: String, val nameEn: String, private vararg val otherNames: String) {
-    ALCOHOL("Алкоголь", "Alcohol"),
     SMOKING("Куріння", "Smoking"),
-    VAPING("Вейп", "Vaping"),
-    PORN("Порнографія", "Pornography", "Порно", "Porn"),
-    GAMBLING("Азартні ігри", "Gambling"),
+    ALCOHOL("Алкоголь", "Alcohol"),
     SOCIAL("Соцмережі", "Social media"),
-    GAMES("Відеоігри", "Video games"),
     SWEETS("Солодощі", "Sweets"),
-    FASTFOOD("Фастфуд", "Junk food", "Fast food"),
     CAFFEINE("Кофеїн", "Caffeine"),
+    PORN("Порнографія", "Pornography", "Порно", "Porn"),
+    GAMES("Відеоігри", "Video games"),
+    FASTFOOD("Фастфуд", "Junk food", "Fast food"),
+    VAPING("Вейп", "Vaping"),
     SHOPPING("Покупки", "Shopping"),
+    GAMBLING("Азартні ігри", "Gambling"),
     CANNABIS("Канабіс", "Cannabis"),
     ;
 
