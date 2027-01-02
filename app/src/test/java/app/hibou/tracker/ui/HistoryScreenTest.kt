@@ -28,6 +28,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -41,9 +42,11 @@ import org.robolectric.shadows.ShadowChoreographer
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w600dp-h2000dp")
 class HistoryScreenTest {
+    @get:Rule val noonZone = NoonZone()
     private lateinit var running: ActivityController<MainActivity>
     private val app = ApplicationProvider.getApplicationContext<App>()
-    private val yesterday = LocalDate.now().minusDays(1)
+    // Lazy, to be counted in the zone of the rule.
+    private val yesterday by lazy { LocalDate.now().minusDays(1) }
 
     private fun at(day: LocalDate, hour: Int) = day.atTime(LocalTime.of(hour, 0)).atZone(ZoneId.systemDefault()).toInstant()
 

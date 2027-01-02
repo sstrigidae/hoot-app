@@ -27,6 +27,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -44,6 +45,7 @@ import org.robolectric.shadows.ShadowChoreographer
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w412dp-h915dp-xhdpi")
 class TabsScreenTest {
+    @get:Rule val noonZone = NoonZone()
     private lateinit var running: ActivityController<MainActivity>
     private val app = ApplicationProvider.getApplicationContext<App>()
 

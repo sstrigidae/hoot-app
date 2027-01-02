@@ -25,6 +25,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -38,6 +39,7 @@ import org.robolectric.shadows.ShadowChoreographer
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w600dp-h900dp")
 class RepeatTapDialogTest {
+    @get:Rule val noonZone = NoonZone()
     private lateinit var running: ActivityController<MainActivity>
     private val app = ApplicationProvider.getApplicationContext<App>()
 
@@ -101,6 +103,14 @@ class RepeatTapDialogTest {
         idle(60)
     }
 
+    /** The relapse screen opens once the relapse is saved, and "Back" before that would leave the tab. */
+    private fun recordAndReturn() {
+        click("Record")
+        waitFor("Skip")
+        idle()
+        back()
+    }
+
     private fun addTap() = runBlocking {
         val id = app.container.addictionRepository.addictions.first().single().id
         app.container.addictionRepository.addRelapse(id, Instant.now())
@@ -129,15 +139,13 @@ class RepeatTapDialogTest {
         click("Relapse")
         waitFor("Record a relapse now?")
         assertNoSecondLine()
-        click("Record")
-        back()
+        recordAndReturn()
 
         click("Relapse")
         waitFor("2nd time today")
         // Two relapses at one second are refused.
         Thread.sleep(1_100)
-        click("Record")
-        back()
+        recordAndReturn()
 
         click("Relapse")
         waitFor("3rd time today")
