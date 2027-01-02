@@ -99,6 +99,7 @@ import java.util.Date
 @Composable
 fun AddSetScreen(
     onBack: () -> Unit,
+    onClose: () -> Unit,
     onEdit: (exerciseId: String) -> Unit,
     onProgress: (exerciseId: String) -> Unit,
     viewModel: AddSetViewModel = viewModel(factory = AddSetViewModel.Factory),
@@ -128,6 +129,7 @@ fun AddSetScreen(
             data?.exercise?.name(locale.language).orEmpty(),
             onBack,
             subtitle = data?.exercise?.englishSubtitle(locale.language),
+            onClose = onClose,
         ) {
             data?.let {
                 IconButton(

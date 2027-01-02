@@ -259,6 +259,11 @@ fun AppNav(navController: NavHostController, shortcut: Shortcut?, onShortcutOpen
             screen(ADD_SET) {
                 AddSetScreen(
                     onBack = { navController.popBackStack(ADD_SET, inclusive = true) },
+                    // Back to where adding started. A second tap during the transition finds nothing to pop.
+                    onClose = {
+                        val overUrge = runCatching { navController.getBackStackEntry(URGE) }.isSuccess
+                        navController.popBackStack(if (overUrge) URGE else TABS, inclusive = false)
+                    },
                     onEdit = editExercise,
                     onProgress = openProgress,
                 )

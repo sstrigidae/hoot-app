@@ -257,6 +257,54 @@ class MainActivityTest {
     }
 
     @Test
+    fun closeOnSetReturnsToSportInOneTap() {
+        // The picker lists a used exercise without a search.
+        addOldPullUps()
+        val activity = start().get()
+        click("Add set")
+        click("Pull-up")
+        waitFor("Progress and records")
+        finishSlide()
+
+        click("Close")
+        finishSlide()
+
+        waitFor("Nothing today yet")
+        assertFalse("Close" in texts())
+        assertFalse("Search exercise" in texts())
+        assertFalse(activity.onBackPressedDispatcher.hasEnabledCallbacks())
+    }
+
+    @Test
+    fun closeOnSetReturnsToTheUrgeItWasStartedFrom() {
+        // The picker lists a used exercise without a search.
+        addOldPullUps()
+        runBlocking { app.container.addictionRepository.addAddiction("Example", Instant.EPOCH) }
+        val activity = start().get()
+        click("Addiction")
+        click("I feel an urge")
+        waitFor("Do a set and put the phone down")
+        finishSlide()
+        click("Add set")
+        finishSlide()
+        click("Pull-up")
+        waitFor("Progress and records")
+        finishSlide()
+
+        click("Close")
+        // A second tap while the screen is still sliding away must not close the urge too.
+        click("Close")
+        finishSlide()
+
+        waitFor("Do a set and put the phone down")
+        assertFalse("Close" in texts())
+        assertFalse("Search exercise" in texts())
+        activity.onBackPressedDispatcher.onBackPressed()
+        finishSlide()
+        waitFor("I feel an urge")
+    }
+
+    @Test
     fun aPresetIsChosenAndFollowsTheLanguage() {
         start()
         click("Addiction")

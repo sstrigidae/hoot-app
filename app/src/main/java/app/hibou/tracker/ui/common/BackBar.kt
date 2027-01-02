@@ -34,6 +34,7 @@ internal fun BackBar(
     title: String,
     onBack: () -> Unit,
     subtitle: String? = null,
+    onClose: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -61,6 +62,12 @@ internal fun BackBar(
                 style = MaterialTheme.typography.titleLarge,
             )
             Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+        }
+        // Outside the actions, so that it stays in the corner when they go under the title.
+        if (onClose != null) {
+            IconButton(onClick = onClose) {
+                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close))
+            }
         }
     }
 }

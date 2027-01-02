@@ -6,6 +6,7 @@
     <string name="today_minutes">Сьогодні · %1$d хв</string>
     <string name="settings">Налаштування</string>
     <string name="back">Назад</string>
+    <string name="close">Закрити</string>
     <string name="add_set">Додати підхід</string>
     <string name="search_exercise">Пошук вправи</string>
     <string name="recent">Недавні</string>
