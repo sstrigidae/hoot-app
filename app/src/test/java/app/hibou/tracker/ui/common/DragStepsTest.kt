@@ -1,6 +1,8 @@
 package app.hibou.tracker.ui.common
 
+import app.hibou.tracker.ui.addiction.home.neighbour
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -68,6 +70,24 @@ class DragStepsTest {
         assertEquals(45f, drag.over, 0f)
         move(-20f, max = 2)
         assertEquals(0f, drag.over, 0f)
+    }
+
+    @Test
+    fun aDragStartsOnlyAlongItsAxis() {
+        assertNull(dragsAlong(8f, 0f, 8f))
+        assertNull(dragsAlong(5f, 5f, 8f))
+        assertEquals(true, dragsAlong(-9f, 4f, 8f))
+        assertEquals(false, dragsAlong(4f, -9f, 8f))
+        assertEquals(false, dragsAlong(9f, 9f, 8f))
+    }
+
+    @Test
+    fun aListStopsAtBothEnds() {
+        assertEquals(1, neighbour(0, 3, forward = true))
+        assertEquals(1, neighbour(2, 3, forward = false))
+        assertNull(neighbour(2, 3, forward = true))
+        assertNull(neighbour(0, 3, forward = false))
+        assertNull(neighbour(0, 1, forward = true))
     }
 
     @Test

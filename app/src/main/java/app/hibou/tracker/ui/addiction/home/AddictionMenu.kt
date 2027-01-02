@@ -1,9 +1,22 @@
 package app.hibou.tracker.ui.addiction.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -39,8 +52,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +67,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -67,15 +84,30 @@ import app.hibou.tracker.R
 import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.ui.addiction.addictionName
 import app.hibou.tracker.ui.addiction.addictionOwl
+import app.hibou.tracker.ui.common.Haptic
 import app.hibou.tracker.ui.common.OWL_HEIGHT
 import app.hibou.tracker.ui.common.OwlPicture
+import app.hibou.tracker.ui.common.dragSteps
+import app.hibou.tracker.ui.common.perform
+import app.hibou.tracker.ui.common.rubberBand
 import app.hibou.tracker.ui.settings.DataViewModel
 import app.hibou.tracker.ui.theme.LocalExtraColors
 
 private val MenuShape = RoundedCornerShape(topStart = 28.dp, topEnd = 12.dp, bottomEnd = 28.dp, bottomStart = 28.dp)
 private val RowShape = RoundedCornerShape(20.dp)
 
-/** The name of the selected addiction, which opens the list of all of them under it (design A7.3). */
+// How far the finger travels to the next addiction, and the most the name gives way at an end of the list.
+private val NAME_STEP = 32.dp
+private val NAME_STRETCH = 12.dp
+
+/** The place next to [index] in a list of [size], null past an end: the list does not go round. */
+internal fun neighbour(index: Int, size: Int, forward: Boolean): Int? =
+    (index + if (forward) 1 else -1).takeIf { it in 0 until size }
+
+/**
+ * The name of the selected addiction (design A7.3). A tap opens the list of all of them under it,
+ * dragging it up or down goes through them one by one.
+ */
 @Composable
 internal fun AddictionMenu(
     addictions: List<Addiction>,
@@ -86,8 +118,36 @@ internal fun AddictionMenu(
     onAdd: () -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
+    val view = LocalView.current
+    // Where the next name comes from: 1 from below, -1 from above, 0 without sliding.
+    var slide by remember { mutableIntStateOf(0) }
+    var over by remember { mutableFloatStateOf(0f) }
+    // Follows the finger past an end of the list, and springs back when it is lifted.
+    val stretch by animateFloatAsState(
+        rubberBand(over, with(LocalDensity.current) { NAME_STRETCH.toPx() }),
+        if (over == 0f) spring(dampingRatio = 0.5f, stiffness = 440f) else snap(),
+        label = "stretch",
+    )
+    val currentAddictions by rememberUpdatedState(addictions)
+    val currentSelected by rememberUpdatedState(selected)
+    val drag = Modifier.dragSteps(Orientation.Vertical, NAME_STEP, onOver = { over = it }) {
+        // Held here, as the stored choice comes back later than the next step.
+        var index = currentAddictions.indexOfFirst { it.id == currentSelected.id }
+        return@dragSteps { down ->
+            // Like a wheel under the finger: going up brings the next one from below.
+            val next = neighbour(index, currentAddictions.size, forward = !down)
+            if (next != null) {
+                index = next
+                slide = if (down) -1 else 1
+                onSelect(currentAddictions[next].id)
+            }
+            view.perform(if (next != null) Haptic.STEP else Haptic.LIMIT)
+            next != null
+        }
+    }
     Row(
         modifier = Modifier
+            .then(drag)
             .clip(RoundedCornerShape(24.dp))
             .clickable(role = Role.DropdownList) { open = true }
             .heightIn(min = 48.dp)
@@ -95,17 +155,33 @@ internal fun AddictionMenu(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val isPreset = selected.preset != null
-        Text(
-            addictionName(selected),
-            Modifier.weight(1f, fill = false),
-            // The names of the presets are short enough to shrink to one line; a custom one may take two.
-            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = LocalTextStyle.current.fontSize)
-                .takeIf { isPreset },
-            softWrap = !isPreset,
-            maxLines = if (isPreset) 1 else 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        AnimatedContent(
+            selected,
+            Modifier.weight(1f, fill = false).graphicsLayer { translationY = stretch },
+            transitionSpec = {
+                val from = slide
+                if (from == 0) {
+                    EnterTransition.None togetherWith ExitTransition.None
+                } else {
+                    slideInVertically(tween(150)) { it * from } + fadeIn(tween(150)) togetherWith
+                        slideOutVertically(tween(150)) { -it * from } + fadeOut(tween(150))
+                } using SizeTransform(clip = false)
+            },
+            contentAlignment = Alignment.CenterStart,
+            label = "name",
+            contentKey = { it.id },
+        ) { addiction ->
+            val isPreset = addiction.preset != null
+            Text(
+                addictionName(addiction),
+                // The names of the presets are short enough to shrink to one line; a custom one may take two.
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = LocalTextStyle.current.fontSize)
+                    .takeIf { isPreset },
+                softWrap = !isPreset,
+                maxLines = if (isPreset) 1 else 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Box(
             Modifier
                 .size(width = 24.dp, height = 40.dp)
@@ -125,6 +201,7 @@ internal fun AddictionMenu(
                     canExport = addiction.id in exportable && dataViewModel.running == null,
                     onSelect = {
                         open = false
+                        slide = 0
                         onSelect(addiction.id)
                     },
                     onExport = {

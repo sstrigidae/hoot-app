@@ -1,6 +1,8 @@
 package app.hibou.tracker.ui
 
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
@@ -171,6 +173,55 @@ class TabsScreenTest {
 
         assertTrue(find("Add addiction") == null)
         assertTrue(find("Another example") != null)
+    }
+
+    /** Drags the text by [down] dp, or by [right] dp sideways. */
+    private fun drag(text: String, down: Float, right: Float = 0f) {
+        val from = find(text)!!.boundsInWindow.center
+        val window = WindowInspector.getGlobalWindowViews().last()
+        val density = app.resources.displayMetrics.density
+        val start = SystemClock.uptimeMillis()
+        listOf(MotionEvent.ACTION_DOWN to 0f, MotionEvent.ACTION_MOVE to 1f, MotionEvent.ACTION_UP to 1f)
+            .forEach { (action, part) ->
+                val x = from.x + right * density * part
+                val y = from.y + down * density * part
+                val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0)
+                window.dispatchTouchEvent(event)
+                event.recycle()
+                frames(1)
+            }
+        frames(60)
+    }
+
+    @Test
+    fun draggingTheNameGoesThroughTheAddictionsAndStopsAtTheEnds() {
+        runBlocking {
+            val repository = app.container.addictionRepository
+            val first = repository.addAddiction("First", Instant.EPOCH)!!
+            repository.addAddiction("Second", Instant.EPOCH)
+            repository.addAddiction("Third", Instant.EPOCH)
+            app.container.settings.setLastAddictionId(first)
+        }
+        start()
+        click("Addiction")
+        waitFor("First")
+        frames(90)
+
+        // Already at the first one.
+        drag("First", 50f)
+        assertTrue(find("First") != null)
+        // Far enough for more steps than there are addictions.
+        drag("First", -200f)
+        waitFor("Third")
+        assertTrue(find("First") == null && find("Second") == null)
+        drag("Third", 45f)
+        waitFor("Second")
+        // A drag is not a tap.
+        assertTrue(find("Add addiction") == null)
+
+        // Sideways is left to the tabs.
+        drag("Second", down = 0f, right = 320f)
+        waitFor("Add set")
     }
 
     /** The text is whole, in one line and beside the button that comes after it. */

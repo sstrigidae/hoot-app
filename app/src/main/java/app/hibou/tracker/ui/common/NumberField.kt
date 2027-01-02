@@ -6,6 +6,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -52,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
@@ -251,9 +253,11 @@ private fun NumberInput(
     // Sideways, because the screen and the edit panel already take up and down.
     // While the number is being typed, a drag is left to the cursor.
     var over by remember { mutableFloatStateOf(0f) }
-    val drag = Modifier.dragSideways(enabled = !focused, onOver = { over = it }) { right ->
+    val currentLess by rememberUpdatedState(less)
+    val currentMore by rememberUpdatedState(more)
+    val drag = Modifier.dragSteps(Orientation.Horizontal, DRAG_STEP, enabled = !focused, onOver = { over = it }) {
         // Swiping left counts up.
-        (if (right) less else more).onStep()
+        { right -> (if (right) currentLess else currentMore).onStep() }
     }
     // Follows the finger at once, and springs back when it is lifted.
     val stretch by animateFloatAsState(
@@ -336,36 +340,54 @@ private fun NumberInput(
     }
 }
 
-/** [step] gets true for a drag to the right. A tap and an up or down swipe are left alone. */
+/**
+ * Whether a finger that went [along] the axis of a drag and [across] it is dragging. Null until it is
+ * out of the [slop], false for a movement across, which is left to others.
+ */
+internal fun dragsAlong(along: Float, across: Float, slop: Float): Boolean? = when {
+    abs(across) > slop && abs(across) >= abs(along) -> false
+    abs(along) > slop && abs(along) > abs(across) -> true
+    else -> null
+}
+
+/**
+ * Steps for each [size] of a drag along [orientation]. [start] is called when a drag begins and gives what
+ * takes its steps: true for one to the right or down, false back at a limit. A tap and a swipe across are
+ * left alone.
+ */
 @Composable
-private fun Modifier.dragSideways(
-    enabled: Boolean,
+internal fun Modifier.dragSteps(
+    orientation: Orientation,
+    size: Dp,
+    enabled: Boolean = true,
     onOver: (Float) -> Unit,
-    step: (right: Boolean) -> Boolean,
+    start: () -> (forward: Boolean) -> Boolean,
 ): Modifier {
     val isEnabled by rememberUpdatedState(enabled)
-    val onStep by rememberUpdatedState(step)
+    val onStart by rememberUpdatedState(start)
     return pointerInput(Unit) {
+        fun Offset.along() = if (orientation == Orientation.Horizontal) x else y
+        fun Offset.across() = if (orientation == Orientation.Horizontal) y else x
         awaitEachGesture {
-            // Seen before the text field and the scrolling around, to take the drag from both.
+            // Seen before what is inside and the scrolling around, to take the drag from both.
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             if (!isEnabled) return@awaitEachGesture
-            val steps = DragSteps(DRAG_STEP.toPx())
-            var dragging = false
+            val steps = DragSteps(size.toPx())
+            var step: ((Boolean) -> Boolean)? = null
             while (true) {
                 val change = awaitPointerEvent(PointerEventPass.Initial).changes.find { it.id == down.id } ?: break
-                val moved = change.position - down.position
-                if (!dragging) {
-                    val slop = viewConfiguration.touchSlop
-                    if (abs(moved.y) > slop && abs(moved.y) >= abs(moved.x)) break
-                    dragging = abs(moved.x) > slop && abs(moved.x) > abs(moved.y)
-                    if (dragging) steps.move(moved.x, onStep)
+                val taken = step
+                if (taken == null) {
+                    val moved = change.position - down.position
+                    val dragging = dragsAlong(moved.along(), moved.across(), viewConfiguration.touchSlop)
+                    if (dragging == false) break
+                    if (dragging == true) step = onStart().also { steps.move(moved.along(), it) }
                 } else {
-                    steps.move(change.position.x - change.previousPosition.x, onStep)
+                    steps.move((change.position - change.previousPosition).along(), taken)
                 }
                 onOver(steps.over)
                 // Lifting the finger after a drag is consumed too, so it does not count as a tap.
-                if (dragging) change.consume()
+                if (step != null) change.consume()
                 if (!change.pressed) break
             }
             onOver(0f)
