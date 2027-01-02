@@ -282,6 +282,8 @@ class MainActivityTest {
         runBlocking { app.container.addictionRepository.addAddiction("Example", Instant.EPOCH) }
         val activity = start().get()
         click("Addiction")
+        // The button has its label while the addiction is still loading, and then does nothing.
+        waitFor("History")
         click("I feel an urge")
         waitFor("Do a set and put the phone down")
         finishSlide()

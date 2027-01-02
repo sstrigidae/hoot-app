@@ -99,6 +99,20 @@ class HomeViewModelTest {
         assertEquals(Duration.ZERO, stats.currentStreak)
     }
 
+    @Test
+    fun theStateFollowsTheRecordsWhileTheScreenIsAway() {
+        val id = add("First")
+        val screen = viewModel.home.launchIn(scope)
+        waitFor { it.current != null }
+
+        screen.cancel()
+        // Longer than a short stop timeout would keep the records watched.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
+        runBlocking { repository.addRelapse(id, now) }
+
+        waitFor { it.current?.stats?.relapses7Days?.last == 1 }
+    }
+
     private fun relapses(id: Long) = runBlocking { repository.relapses(id).first() }
 
     private fun await(done: () -> Boolean) {

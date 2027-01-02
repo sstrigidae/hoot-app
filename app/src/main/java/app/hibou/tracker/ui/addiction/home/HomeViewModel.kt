@@ -90,7 +90,8 @@ class HomeViewModel(
                     }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        // Not stopped while the screen is away, or it would show the old state for a moment on the way back.
+        .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     /** The screen is in front again. The clock can move on while it is away, with no change in the database. */
     fun refresh() {
