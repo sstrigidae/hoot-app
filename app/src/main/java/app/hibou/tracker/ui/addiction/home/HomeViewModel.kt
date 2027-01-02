@@ -13,6 +13,7 @@ import app.hibou.tracker.data.AddictionRepository
 import app.hibou.tracker.data.settings.SettingsStore
 import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.domain.addiction.RelapseTimeError
+import app.hibou.tracker.domain.addiction.Shown
 import app.hibou.tracker.domain.addiction.Stats
 import app.hibou.tracker.domain.addiction.Urge
 import app.hibou.tracker.domain.addiction.isUrgeOpen
@@ -27,6 +28,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -39,7 +41,13 @@ import kotlinx.coroutines.launch
 data class Home(val addictions: List<Addiction>, val current: Current?)
 
 /** [urge] is the open one, which the screen asks about. */
-data class Current(val addiction: Addiction, val stats: Stats, val urge: Urge?, val relapseTimes: List<Instant>)
+data class Current(
+    val addiction: Addiction,
+    val stats: Stats,
+    val urge: Urge?,
+    val relapseTimes: List<Instant>,
+    val journeyShown: Shown?,
+)
 
 data class RecordedRelapse(val addictionId: Long, val relapseId: Long)
 
@@ -64,14 +72,19 @@ class HomeViewModel(
                 flowOf(Home(all, null))
             } else {
                 // A change of the records restarts the loop, so it is never counted with an old time.
-                combine(repository.relapses(selected.id), repository.latestUrge(selected.id), ::Pair)
-                    .transformLatest { (relapses, urge) ->
+                combine(
+                    repository.relapses(selected.id),
+                    repository.latestUrge(selected.id),
+                    settings.journeyShown(selected.id).distinctUntilChanged(),
+                    ::Triple,
+                )
+                    .transformLatest { (relapses, urge, shown) ->
                         val times = relapses.map { it.at }
                         while (true) {
                             val time = now()
                             val stats = stats(selected.startAt, times, time, ZoneId.systemDefault())
                             val open = urge?.takeIf { isUrgeOpen(it.at, it.outcome, time) }
-                            emit(Home(all, Current(selected, stats, open, times)))
+                            emit(Home(all, Current(selected, stats, open, times, shown)))
                             delay(untilNextMinute(stats.currentStreak))
                         }
                     }
@@ -212,6 +225,11 @@ class HomeViewModel(
     fun errorShown() {
         error = null
     }
+
+    /** What has been shown of the journey of the addiction, null if nothing yet. */
+    suspend fun journeyShown(addictionId: Long) = settings.journeyShown(addictionId).first()
+
+    suspend fun setJourneyShown(addictionId: Long, shown: Shown) = settings.setJourneyShown(addictionId, shown)
 
     fun select(addictionId: Long) {
         viewModelScope.launch { settings.setLastAddictionId(addictionId) }

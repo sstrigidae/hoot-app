@@ -137,9 +137,10 @@ fun AppNav(navController: NavHostController, shortcut: Shortcut?, onShortcutOpen
                             },
                         )
                     },
-                    addiction = { bottomBar ->
+                    addiction = { bottomBar, resting ->
                         HomeScreen(
                             bottomBar = bottomBar,
+                            resting = resting,
                             onAdd = { navController.navigate(NEW_ADDICTION) { launchSingleTop = true } },
                             onRelapse = { addictionId, relapseId ->
                                 navController.navigate("addiction/$addictionId/relapse/$relapseId") {

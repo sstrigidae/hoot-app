@@ -25,6 +25,8 @@ data class Stats(
     val recentPeriods: List<Duration>,
     /** Of the relapse days within the 30 days, null if there were none. */
     val tapsPerRelapseDay: Compared<Double?>,
+    /** When the period going on has started. */
+    val periodStart: Instant,
 )
 
 fun stats(startAt: Instant, relapses: List<Instant>, now: Instant, zone: ZoneId): Stats {
@@ -62,6 +64,7 @@ fun stats(startAt: Instant, relapses: List<Instant>, now: Instant, zone: ZoneId)
         tapsPerRelapseDay = compare(30) { ended ->
             ended.map { taps.getValue(it.end!!) }.takeIf { it.isNotEmpty() }?.average()
         },
+        periodStart = periods.last().start,
     )
 }
 

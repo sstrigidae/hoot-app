@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.hibou.tracker.App
 import app.hibou.tracker.data.AddictionRepository
+import app.hibou.tracker.data.settings.SettingsStore
 import app.hibou.tracker.domain.PaletteColor
 import app.hibou.tracker.domain.addiction.Addiction
 import app.hibou.tracker.ui.addiction.relapse.ADDICTION_ID
@@ -39,6 +40,7 @@ data class ManagedAddiction(val addiction: Addiction, val relapseCount: Int)
 
 class AddictionViewModel(
     private val repository: AddictionRepository,
+    private val settings: SettingsStore,
     private val addictionId: Long,
 ) : ViewModel() {
     /** The addiction is not there, deleted here or before. */
@@ -73,15 +75,20 @@ class AddictionViewModel(
     fun delete() {
         viewModelScope.launch {
             // Leaving the screen right after the tap must not drop the decision.
-            withContext(NonCancellable) { repository.deleteAddiction(addictionId) }
+            withContext(NonCancellable) {
+                repository.deleteAddiction(addictionId)
+                settings.forgetJourney(addictionId)
+            }
         }
     }
 
     companion object {
         val Factory = viewModelFactory {
             initializer {
+                val container = (this[APPLICATION_KEY] as App).container
                 AddictionViewModel(
-                    (this[APPLICATION_KEY] as App).container.addictionRepository,
+                    container.addictionRepository,
+                    container.settings,
                     checkNotNull(createSavedStateHandle().get<String>(ADDICTION_ID)).toLong(),
                 )
             }

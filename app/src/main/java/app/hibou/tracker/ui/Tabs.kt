@@ -105,7 +105,8 @@ internal fun Tabs(
     /** False while another screen is opening over the tabs: "Back" is then not theirs. */
     isOnTop: Boolean,
     sport: @Composable (bottomBar: Dp) -> Unit,
-    addiction: @Composable (bottomBar: Dp) -> Unit,
+    /** [resting] when its page stands still on the screen. */
+    addiction: @Composable (bottomBar: Dp, resting: Boolean) -> Unit,
     onAddSet: () -> Unit,
     onAddAddiction: () -> Unit,
 ) {
@@ -149,7 +150,7 @@ internal fun Tabs(
             Box(Modifier.fillMaxSize()) {
                 when (Tab.entries[page]) {
                     Tab.SPORT -> sport(bottomBar)
-                    Tab.ADDICTION -> addiction(bottomBar)
+                    Tab.ADDICTION -> addiction(bottomBar, !pager.isScrollInProgress && pager.settledPage == page)
                 }
             }
         }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -131,6 +132,8 @@ internal fun Owl(
     modifier: Modifier = Modifier,
     /** Of the picture; the [modifier] is of the area that can be tapped, which may be larger. */
     height: Dp = Dp.Unspecified,
+    /** What a tap does instead of moving the thing or blinking. */
+    onTap: (() -> Unit)? = null,
 ) {
     // Without a buffer a tap counts only while somebody waits for one, so taps never pile up.
     val blinks = remember { Channel<Unit>() }
@@ -150,11 +153,12 @@ internal fun Owl(
         listens = { index, _ -> index == 0 },
         answer = { moves -> moves.drop(1) },
     )
+    val tapped by rememberUpdatedState(onTap)
     Box(
         // Not clickable: the owl stays decoration for a screen reader, and shows no ripple.
         modifier.pointerInput(owl) {
             val taps = if (nextPropMoves(owl, Random) == null) blinks else bursts
-            detectTapGestures { taps.trySend(Unit) }
+            detectTapGestures { tapped?.invoke() ?: run { taps.trySend(Unit) } }
         },
         contentAlignment = Alignment.Center,
     ) {
@@ -211,13 +215,20 @@ private fun <T> moving(
 
 /** One of the owls, still. Only decoration, so a screen reader skips it. */
 @Composable
-internal fun OwlPicture(@DrawableRes picture: Int, modifier: Modifier = Modifier, eyes: Eyes = Eyes.AHEAD) {
+internal fun OwlPicture(
+    @DrawableRes picture: Int,
+    modifier: Modifier = Modifier,
+    eyes: Eyes = Eyes.AHEAD,
+    /** The body and the dark edge of the owl, to spread its wings; null to keep them folded. */
+    wings: Pair<Color, Color>? = null,
+) {
     Image(
         painterResource(picture),
         contentDescription = null,
         modifier = modifier.drawWithContent {
             drawContent()
             drawEyes(eyes)
+            wings?.let { (body, edge) -> drawWings(body, edge) }
         },
     )
 }
@@ -259,6 +270,25 @@ private fun DrawScope.drawEyes(eyes: Eyes) {
         pixels(x, 5, 1, 1, Glint)
     }
 }
+
+/** Seven pixels on each side of the body, partly out of the picture (design A9.1). */
+private fun DrawScope.drawWings(body: Color, edge: Color) {
+    val pixel = size.height / 13
+    fun pixels(x: Int, y: Int, width: Int, color: Color) =
+        drawRect(color, Offset(x * pixel, y * pixel), Size(width * pixel, pixel))
+    // Each row in one piece, so no seams show between its pixels.
+    for ((x, y, width) in WING) {
+        // The right one mirrors the left one, over a body of 14 pixels.
+        pixels(x, y, width, body)
+        pixels(14 - x - width, y, width, body)
+    }
+    // The dark tips, over the lowest row.
+    pixels(-3, 8, 1, edge)
+    pixels(16, 8, 1, edge)
+}
+
+/** The rows of the left wing: the first pixel from the left edge of the body, the row and the length. */
+private val WING = listOf(Triple(-2, 6, 2), Triple(-3, 7, 3), Triple(-3, 8, 2))
 
 private val Pupil = Color(0xFF0E0C0B)
 private val Glint = Color(0xFFF2EDEC)

@@ -71,10 +71,15 @@ internal fun treeSeat(i: Int, top: Int, pad: Float): Offset = when (i) {
     else -> Offset(40f, levelY(i.toDouble() / top, pad) + 3)
 }
 
+/** The platform of the last mark reached, 0 being the base of the scene. */
+internal fun reachedPlatform(journey: Journey): Int = journey.marks.indexOfLast { it <= (journey.reached ?: 0) }
+
 /** The owl sits on the platform of the last mark reached. */
-internal fun owlSeat(journey: Journey): Offset {
+internal fun owlSeat(journey: Journey): Offset = platformSeat(journey, reachedPlatform(journey))
+
+/** Where the owl sits on platform [i] of the scene. */
+internal fun platformSeat(journey: Journey, i: Int): Offset {
     val marks = journey.marks
-    val i = marks.indexOfLast { it <= (journey.reached ?: 0) }
     val pad = topPad(journey)
     val y = levelY(i.toDouble() / marks.lastIndex, pad)
     return when {

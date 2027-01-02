@@ -9,6 +9,11 @@ import android.provider.Settings
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.hibou.tracker.App
 import app.hibou.tracker.R
@@ -180,6 +185,30 @@ class OwlTest {
 
         assertEquals(still, prop())
         assertEquals("...##....##..", eyes().dropLast(1))
+    }
+
+    @Test
+    fun theWingsMirrorEachOtherInTheColoursOfTheOwl() {
+        running = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        running.get().setContent {
+            // Room of 3 pixels of the owl on both sides, as the wings reach out of the picture.
+            OwlPicture(R.drawable.owl, Modifier.padding(horizontal = 12.dp).height(52.dp), wings = Color.Red to Color.Blue)
+        }
+        pass(100)
+        val bitmap = picture()
+        fun at(x: Int, y: Int) = bitmap.getPixel((x + 3) * 8 + 4, y * 8 + 4)
+
+        val left = listOf(-2 to 6, -1 to 6, -3 to 7, -2 to 7, -1 to 7, -2 to 8)
+        for ((x, y) in left) {
+            assertEquals("$x $y", android.graphics.Color.RED, at(x, y))
+            assertEquals("${13 - x} $y", android.graphics.Color.RED, at(13 - x, y))
+        }
+        assertEquals(android.graphics.Color.BLUE, at(-3, 8))
+        assertEquals(android.graphics.Color.BLUE, at(16, 8))
+        // Nothing is there, as above the wing.
+        val background = at(-3, 0)
+        assertEquals(background, at(-3, 6))
+        assertEquals(background, at(16, 6))
     }
 
     @Test

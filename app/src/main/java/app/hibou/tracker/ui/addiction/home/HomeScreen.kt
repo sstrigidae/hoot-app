@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,10 +87,10 @@ import app.hibou.tracker.domain.addiction.Compared
 import app.hibou.tracker.domain.addiction.RECENT_PERIODS
 import app.hibou.tracker.domain.addiction.Stats
 import app.hibou.tracker.domain.addiction.Urge
-import app.hibou.tracker.domain.addiction.journey
 import app.hibou.tracker.domain.smoothedTrend
 import app.hibou.tracker.ui.addiction.addictionName
 import app.hibou.tracker.ui.addiction.addictionOwl
+import app.hibou.tracker.ui.addiction.owlBody
 import app.hibou.tracker.ui.addiction.journey.JourneyCard
 import app.hibou.tracker.ui.addiction.journey.PATH_WIDTH
 import app.hibou.tracker.ui.addiction.relapse.RelapseQuestion
@@ -119,6 +120,8 @@ import kotlin.math.roundToInt
 fun HomeScreen(
     /** Height of the floating bar that covers the bottom of the screen. */
     bottomBar: Dp,
+    /** Whether the screen stands still, not sliding with the tabs. The owl moves only then. */
+    resting: Boolean,
     onAdd: () -> Unit,
     onRelapse: (addictionId: Long, relapseId: Long) -> Unit,
     onUrge: (addictionId: Long, urgeId: Long) -> Unit,
@@ -194,7 +197,22 @@ fun HomeScreen(
             }
             else -> Counter(
                 current.stats,
-                addictionOwl(current.addiction.preset, current.addiction.owlColor),
+                path = { modifier ->
+                    val addiction = current.addiction
+                    JourneyCard(
+                        addiction.id,
+                        current.stats.periodStart,
+                        current.stats.currentStreak,
+                        current.stats.record,
+                        addictionOwl(addiction.preset, addiction.owlColor),
+                        owlBody(addiction.preset, addiction.owlColor, isSystemInDarkTheme()),
+                        resting,
+                        current.journeyShown,
+                        load = { viewModel.journeyShown(addiction.id) },
+                        save = { viewModel.setJourneyShown(addiction.id, it) },
+                        modifier,
+                    )
+                },
                 current.urge,
                 bottomBar,
                 onRelapse = viewModel::askRelapse,
@@ -300,7 +318,8 @@ private fun NoAddictions(
 @Composable
 private fun Counter(
     stats: Stats,
-    @DrawableRes owl: Int,
+    /** The owl's journey, as large as it is made. */
+    path: @Composable (Modifier) -> Unit,
     /** The urge to ask about, if any. */
     urge: Urge?,
     bottomBar: Dp,
@@ -329,7 +348,7 @@ private fun Counter(
                     .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                StreakCard(stats, owl, onCharts)
+                StreakCard(stats, path, onCharts)
                 fun count(value: Compared<Int>) =
                     trend(value.last.toDouble(), value.before.toDouble(), moreIsBetter = false)
                 StatGrid(
@@ -408,20 +427,14 @@ private fun UrgeRow(at: Instant, onPassed: () -> Unit, onRelapse: () -> Unit) {
 
 /** The owl's journey at the left, the numbers and the last periods at the right (design A7.2). */
 @Composable
-private fun StreakCard(stats: Stats, @DrawableRes owl: Int, onCharts: () -> Unit) {
+private fun StreakCard(stats: Stats, path: @Composable (Modifier) -> Unit, onCharts: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth().shelf(LargeCardShape),
         shape = LargeCardShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Box(Modifier.seam()) {
-            val streakDays = stats.currentStreak.toMillis() / Duration.ofDays(1).toMillis().toDouble()
-            JourneyCard(
-                journey(streakDays, stats.record),
-                stats.currentStreak.toDays(),
-                owl,
-                Modifier.matchParentSize(),
-            )
+            path(Modifier.matchParentSize())
             // At least 290 dp together with the padding.
             Column(
                 Modifier

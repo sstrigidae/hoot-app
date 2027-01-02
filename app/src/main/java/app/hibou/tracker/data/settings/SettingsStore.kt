@@ -7,7 +7,9 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.hibou.tracker.domain.addiction.Shown
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** Training days that a week needs to count in the series. */
 val WEEKLY_GOAL_RANGE = 1..7
@@ -42,8 +44,19 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         if (parts.size == 2) Shown(parts[0], parts[1]) else null
     }
 
+    // The screens change these two from the main thread. DataStore runs a change in the context it was asked
+    // from and holds later writes until then, so a Robolectric test that blocks its main looper to wait for
+    // a write of its own would wait forever. Hence Dispatchers.IO.
     suspend fun setJourneyShown(addictionId: Long, shown: Shown) {
-        store.edit { it[journeyKey(addictionId)] = "${shown.periodStart}:${shown.mark}" }
+        withContext(Dispatchers.IO) {
+            store.edit { it[journeyKey(addictionId)] = "${shown.periodStart}:${shown.mark}" }
+        }
+    }
+
+    suspend fun forgetJourney(addictionId: Long) {
+        withContext(Dispatchers.IO) {
+            store.edit { it.remove(journeyKey(addictionId)) }
+        }
     }
 
     suspend fun forgetJourneys() {

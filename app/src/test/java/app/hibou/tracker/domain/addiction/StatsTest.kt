@@ -17,7 +17,7 @@ class StatsTest {
     @Test
     fun withoutRelapsesTheCurrentStreakIsTheBest() {
         assertEquals(
-            Stats(days(4), days(4), null, 4,Compared(0, 0), Compared(0, 0), Compared(null, null), listOf(days(4)), Compared(null, null)),
+            Stats(days(4), days(4), null, 4,Compared(0, 0), Compared(0, 0), Compared(null, null), listOf(days(4)), Compared(null, null), ago(4)),
             stats(ago(4), emptyList(), now, zone),
         )
     }
